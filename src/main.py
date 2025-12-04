@@ -1,10 +1,34 @@
+from typing import Any
+
 from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel, Field
 
 from src.core.logging_config import setup_logging
 from src.core.trino_client import trino_client
 
 # Setup logging
 setup_logging()
+
+
+# Request/Response models
+class QueryRequest(BaseModel):
+    """Request model for SQL query execution."""
+
+    query: str = Field(..., description="SQL query to execute")
+    catalog: str | None = Field(None, description="Optional catalog name")
+    schema: str | None = Field(None, description="Optional schema name")
+    max_rows: int = Field(1000, ge=1, le=10000, description="Maximum rows to return")
+
+
+class QueryResponse(BaseModel):
+    """Response model for query execution."""
+
+    query: str
+    columns: list[str] | None = None
+    rows: list[list[Any]] | None = None
+    row_count: int = 0
+    execution_time_ms: float | None = None
+    error: str | None = None
 
 
 def create_app() -> FastAPI:
@@ -121,6 +145,47 @@ def create_app() -> FastAPI:
                     f" {str(exc)}"
                 ),
             ) from exc
+
+    @app.post("/fusion/query", tags=["fusion"], response_model=QueryResponse)
+    async def execute_query(request: QueryRequest) -> QueryResponse:
+        """
+        Execute a SQL query through Trino.
+
+        This endpoint allows executing SQL queries that can span multiple
+        catalogs and data sources, enabling data federation and virtualization.
+
+        Args:
+            request: Query request containing SQL query and optional parameters
+
+        Returns:
+            QueryResponse with results or error information
+
+        Example:
+            ```json
+            {
+                "query": "SELECT * FROM postgres.public.users LIMIT 10",
+                "catalog": null,
+                "schema": null,
+                "max_rows": 1000
+            }
+            ```
+        """
+        # TODO: Implement query execution
+        # - Validate query syntax
+        # - Execute query via Trino client
+        # - Format results (columns, rows)
+        # - Handle errors gracefully
+        # - Measure execution time
+        # - Apply max_rows limit
+
+        return QueryResponse(
+            query=request.query,
+            columns=None,
+            rows=None,
+            row_count=0,
+            execution_time_ms=None,
+            error="Query execution not yet implemented",
+        )
 
     return app
 

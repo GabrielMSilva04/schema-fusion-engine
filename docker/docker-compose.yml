@@ -39,8 +39,6 @@ services:
       - "8080:8080"
     volumes:
       - ./trino:/etc/trino
-    environment:
-      - TRINO_NODE_ID=${HOSTNAME}
     depends_on:
       - postgres
       - mongo

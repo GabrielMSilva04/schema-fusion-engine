@@ -1,23 +1,66 @@
+import sys
+
 import typer
+from rich.console import Console
+from rich.table import Table
+
+from src.core.health_check import check_all
 
 app = typer.Typer(help="SchemaFusion Configuration Manager CLI")
+console = Console()
 
 
 @app.command("check")
 def check_environment() -> None:
     """
-    Basic environment check placeholder.
+    Validate connectivity to Trino, Postgres, MongoDB, and Redis.
 
-    This will later validate connectivity to Trino, Postgres, Mongo, and Redis,
-    and verify that SchemaFusion configuration is consistent.
+    Performs health checks on all SchemaFusion services and reports
+    their status and configuration.
     """
-    typer.echo("SchemaFusion environment check: OK (skeleton)")
+    console.print("\n[bold blue]SchemaFusion Environment Check[/bold blue]\n")
+
+    results = check_all()
+
+    # Create a table for results
+    table = Table(show_header=True, header_style="bold magenta")
+    table.add_column("Service", style="cyan", no_wrap=True)
+    table.add_column("Status", justify="center")
+    table.add_column("Details", style="white")
+
+    # Add service checks
+    for service_name in ["trino", "postgres", "mongodb", "redis"]:
+        service_result = results[service_name]
+        status_icon = "✅" if service_result["healthy"] else "❌"
+        status_text = "[green]OK[/green]" if service_result["healthy"] else "[red]FAIL[/red]"
+        table.add_row(
+            service_name.upper(),
+            f"{status_icon} {status_text}",
+            service_result["message"],
+        )
+
+    console.print(table)
+
+    # Overall status
+    overall = results["overall"]
+    if overall["healthy"]:
+        console.print(
+            f"\n[bold green]✓ All services are healthy[/bold green] "
+            f"(checked in {overall['check_duration_ms']}ms)\n",
+        )
+        sys.exit(0)
+    else:
+        console.print(
+            f"\n[bold red]✗ Some services are unhealthy[/bold red] "
+            f"(checked in {overall['check_duration_ms']}ms)\n",
+        )
+        sys.exit(1)
 
 
 @app.command("version")
 def version() -> None:
     """Print SchemaFusion middleware version."""
-    typer.echo("SchemaFusion CLI version 0.1.0")
+    console.print("SchemaFusion CLI version 0.1.0")
 
 
 def main() -> None:
