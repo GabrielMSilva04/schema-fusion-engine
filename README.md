@@ -125,14 +125,6 @@ ruff check src/
 black src/
 ```
 
-## License
-
-See [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-This is a research/educational project implementing the EasyBDI 2.0 architecture. Contributions welcome!
-
 ## References
 
 - [Trino Documentation](https://trino.io/docs/)
