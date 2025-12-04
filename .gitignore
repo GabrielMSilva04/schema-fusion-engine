@@ -213,8 +213,6 @@ docker-compose.local.yml
 # Docker volumes and runtime data
 docker/volumes/
 docker/data/
-# Docker build context (if using custom Dockerfiles)
-.dockerignore
 # Docker secrets and environment files (if not already covered)
 docker/.env
 docker/.env.local
