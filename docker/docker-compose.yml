@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: schemafusion-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    networks:
+      - schemafusion-net
+
+  mongo:
+    image: mongo:7
+    container_name: schemafusion-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: trino
+      MONGO_INITDB_ROOT_PASSWORD: trino
+    ports:
+      - "27017:27017"
+    networks:
+      - schemafusion-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: schemafusion-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - schemafusion-net
+
+  trino:
+    image: trinodb/trino:435
+    container_name: schemafusion-trino
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino:/etc/trino
+    depends_on:
+      - postgres
+      - mongo
+    networks:
+      - schemafusion-net
+
+networks:
+  schemafusion-net:
+    driver: bridge
+
