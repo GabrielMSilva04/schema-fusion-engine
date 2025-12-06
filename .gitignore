@@ -216,3 +216,7 @@ docker/data/
 # Docker secrets and environment files (if not already covered)
 docker/.env
 docker/.env.local
+
+# SchemaFusion generated files
+matches.json
+PROJECT_ANALYSIS.md
