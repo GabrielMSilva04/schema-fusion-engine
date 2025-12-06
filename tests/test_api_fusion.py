@@ -110,3 +110,59 @@ class TestFusionViewEndpoint:
 
         assert response.status_code == 400
         assert "Failed to drop view" in response.json()["detail"]
+
+    @patch("src.api.fusion.update_fusion_view")
+    def test_update_view_success(self, mock_update, client: TestClient):
+        """Test successful fusion view update."""
+        mock_update.return_value = {
+            "status": "success",
+            "message": "View test_view updated successfully",
+            "view_name": "test_view",
+            "sql": "CREATE OR REPLACE VIEW memory.default.test_view AS SELECT ...",
+        }
+
+        response = client.put(
+            "/fusion/views/test_view",
+            json={
+                "view_name": "test_view",
+                "source_a": {
+                    "catalog": "postgres",
+                    "schema": "public",
+                    "table": "users",
+                },
+                "source_b": {
+                    "catalog": "mongo",
+                    "schema": "testdb",
+                    "table": "customers",
+                },
+                "matches": [
+                    {"source_col": "name", "target_col": "name", "confidence": 1.0},
+                ],
+                "join_key_a": "id",
+                "join_key_b": "_id",
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert "updated" in data["message"].lower()
+        assert data["view_name"] == "test_view"
+
+    @patch("src.api.fusion.update_fusion_view")
+    def test_update_view_name_mismatch(self, mock_update, client: TestClient):
+        """Test update fails when view name in path doesn't match request body."""
+        response = client.put(
+            "/fusion/views/test_view",
+            json={
+                "view_name": "different_view",
+                "source_a": {"catalog": "postgres", "schema": "public", "table": "users"},
+                "source_b": {"catalog": "mongo", "schema": "testdb", "table": "customers"},
+                "matches": [],
+                "join_key_a": "id",
+                "join_key_b": "_id",
+            },
+        )
+
+        assert response.status_code == 400
+        assert "does not match" in response.json()["detail"]

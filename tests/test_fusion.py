@@ -8,6 +8,10 @@ from src.core.fusion import (
     apply_fusion,
     generate_fusion_from_matches,
     generate_view_sql,
+    get_common_type,
+    normalize_trino_type,
+    update_fusion_view,
+    validate_sql,
 )
 
 
@@ -171,3 +175,112 @@ class TestGenerateFusionFromMatches:
         join_condition = call_args[1]["join_condition"]
         # Should contain CAST for MongoDB ObjectId
         assert "CAST" in join_condition or "VARCHAR" in join_condition
+
+
+class TestTypeCoercion:
+    """Test cases for type coercion functionality."""
+
+    def test_normalize_trino_type(self):
+        """Test Trino type normalization."""
+        assert normalize_trino_type("varchar(255)") == "varchar"
+        assert normalize_trino_type("integer") == "integer"
+        assert normalize_trino_type("array(varchar)") == "array"
+        assert normalize_trino_type("") == "VARCHAR"
+
+    def test_get_common_type_same_types(self):
+        """Test getting common type when types are the same."""
+        assert get_common_type("varchar", "varchar") == "VARCHAR"
+        assert get_common_type("integer", "integer") == "DOUBLE"
+
+    def test_get_common_type_different_types(self):
+        """Test getting common type when types differ."""
+        # Numeric types should map to DOUBLE
+        assert get_common_type("integer", "bigint") in ["DOUBLE", "VARCHAR"]
+        # String types should map to VARCHAR
+        assert get_common_type("varchar", "char") == "VARCHAR"
+
+
+class TestSQLValidation:
+    """Test cases for SQL validation."""
+
+    def test_validate_sql_empty(self):
+        """Test validation of empty SQL."""
+        is_valid, error = validate_sql("")
+        assert not is_valid
+        assert "empty" in error.lower()
+
+    def test_validate_sql_create_view(self):
+        """Test validation of CREATE VIEW statement."""
+        sql = "CREATE OR REPLACE VIEW memory.default.test AS SELECT 1"
+        is_valid, error = validate_sql(sql)
+        assert is_valid
+        assert error == ""
+
+    def test_validate_sql_drop_view(self):
+        """Test validation of DROP VIEW statement."""
+        sql = "DROP VIEW IF EXISTS memory.default.test"
+        is_valid, error = validate_sql(sql)
+        assert is_valid
+        assert error == ""
+
+    def test_validate_sql_dangerous_operations(self):
+        """Test validation rejects dangerous operations."""
+        dangerous_sqls = [
+            "DROP DATABASE test",
+            "DELETE FROM users",
+            "UPDATE users SET name = 'test'",
+            "TRUNCATE TABLE users",
+        ]
+
+        for sql in dangerous_sqls:
+            is_valid, error = validate_sql(sql)
+            assert not is_valid
+            assert "dangerous" in error.lower() or "operation" in error.lower()
+
+    def test_validate_sql_unbalanced_parentheses(self):
+        """Test validation detects unbalanced parentheses."""
+        sql = "CREATE VIEW test AS SELECT (1 + 2"
+        is_valid, error = validate_sql(sql)
+        assert not is_valid
+        assert "parentheses" in error.lower()
+
+
+class TestUpdateFusionView:
+    """Test cases for update_fusion_view function."""
+
+    @patch("src.core.fusion.apply_fusion")
+    @patch("src.core.fusion.generate_view_sql")
+    def test_update_fusion_view_success(
+        self,
+        mock_generate_sql,
+        mock_apply_fusion,
+    ):
+        """Test successful view update."""
+        mock_generate_sql.return_value = "CREATE OR REPLACE VIEW test_view AS SELECT 1"
+        mock_apply_fusion.return_value = {
+            "status": "success",
+            "message": "View created successfully",
+            "view_name": "test_view",
+            "sql": "CREATE OR REPLACE VIEW test_view AS SELECT 1",
+        }
+
+        mappings = [
+            {"global": "id", "source_a": "id", "source_b": "_id"},
+        ]
+        source_a = {"catalog": "postgres", "schema": "public", "table": "users"}
+        source_b = {"catalog": "mongo", "schema": "testdb", "table": "customers"}
+
+        result = update_fusion_view(
+            view_name="test_view",
+            mappings=mappings,
+            source_a=source_a,
+            source_b=source_b,
+            join_condition="p.id = m._id",
+        )
+
+        assert result["status"] == "success"
+        assert "updated" in result["message"].lower()
+        mock_generate_sql.assert_called_once()
+        mock_apply_fusion.assert_called_once()
+        # Check that validation was enabled
+        assert mock_apply_fusion.call_args[1]["validate"] is True

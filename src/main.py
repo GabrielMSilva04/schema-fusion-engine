@@ -17,7 +17,7 @@ def create_app() -> FastAPI:
     """
     app = FastAPI(
         title="SchemaFusion Headless API",
-        version="0.4.0",
+        version="0.5.0",
         description="Middleware layer for EasyBDI 2.0-style data virtualization and federation.",
     )
 

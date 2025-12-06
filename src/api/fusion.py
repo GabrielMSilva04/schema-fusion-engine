@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import CreateViewRequest, ViewResponse
 from src.core.config import settings
-from src.core.fusion import generate_fusion_from_matches
+from src.core.fusion import generate_fusion_from_matches, update_fusion_view
 from src.core.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
@@ -143,6 +143,167 @@ async def create_fusion_view(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create fusion view '{request.view_name}': {error_message}",
+        ) from exc
+
+
+@router.put("/views/{view_name}", response_model=ViewResponse)
+async def update_view(
+    view_name: str,
+    request: CreateViewRequest,
+    request_id: str = Depends(get_request_id),
+) -> ViewResponse:
+    """
+    Update an existing fusion view with new configuration.
+
+    This endpoint allows updating the column mappings, sources, or join conditions
+    of an existing view. The view will be replaced with the new configuration.
+
+    Args:
+        view_name: Name of the view to update (must match request.view_name)
+        request: Create view request with updated configuration
+
+    Returns:
+        ViewResponse with update status and SQL
+
+    Example:
+        ```json
+        {
+            "view_name": "global_customers",
+            "source_a": {"catalog": "postgres", "schema": "public", "table": "users"},
+            "source_b": {"catalog": "mongo", "schema": "testdb", "table": "customers"},
+            "matches": [
+                {"source_col": "email", "target_col": "email", "confidence": 1.0},
+                {"source_col": "name", "target_col": "name", "confidence": 1.0}
+            ],
+            "join_key_a": "id",
+            "join_key_b": "_id"
+        }
+        ```
+    """
+    if request.view_name != view_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"View name in path ({view_name}) does not match request body ({request.view_name})",
+        )
+
+    start_time = time.perf_counter()
+
+    source_a_ref = (
+        f"{request.source_a['catalog']}.{request.source_a['schema']}.{request.source_a['table']}"
+    )
+    source_b_ref = (
+        f"{request.source_b['catalog']}.{request.source_b['schema']}.{request.source_b['table']}"
+    )
+
+    logger.info(
+        f"Fusion view update started: {view_name}",
+        extra={
+            "extra_fields": {
+                "view_name": view_name,
+                "source_a": source_a_ref,
+                "source_b": source_b_ref,
+                "match_count": len(request.matches),
+                "join_key_a": request.join_key_a,
+                "join_key_b": request.join_key_b,
+            },
+        },
+    )
+
+    try:
+        # Convert matches to mappings format
+        mappings = []
+        for match in request.matches:
+            mappings.append(
+                {
+                    "global": match.get("source_col"),
+                    "source_a": match.get("source_col"),
+                    "source_b": match.get("target_col"),
+                },
+            )
+
+        # Generate join condition
+        join_key_a_expr = f"p.{request.join_key_a}"
+        join_key_b_expr = f"m.{request.join_key_b}"
+
+        # Handle MongoDB ObjectId casting
+        if request.source_b.get("catalog") == "mongo" and request.join_key_b == "_id":
+            join_key_a_expr = f"CAST(p.{request.join_key_a} AS VARCHAR)"
+            join_key_b_expr = f"CAST(m.{request.join_key_b} AS VARCHAR)"
+        elif request.source_a.get("catalog") == "mongo" and request.join_key_a == "_id":
+            join_key_a_expr = f"CAST(p.{request.join_key_a} AS VARCHAR)"
+            join_key_b_expr = f"CAST(m.{request.join_key_b} AS VARCHAR)"
+
+        join_condition = f"{join_key_a_expr} = {join_key_b_expr}"
+
+        # Update view
+        result = update_fusion_view(
+            view_name=view_name,
+            mappings=mappings,
+            source_a=request.source_a,
+            source_b=request.source_b,
+            join_condition=join_condition,
+            enable_type_coercion=True,
+        )
+
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+
+        if result["status"] == "error":
+            logger.error(
+                f"Fusion view update failed: {result['message']}",
+                extra={
+                    "extra_fields": {
+                        "view_name": view_name,
+                        "error_message": result["message"],
+                        "execution_time_ms": round(execution_time_ms, 2),
+                    },
+                },
+            )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Failed to update fusion view '{view_name}': {result['message']}",
+            )
+
+        logger.info(
+            f"Fusion view updated successfully: {view_name}",
+            extra={
+                "extra_fields": {
+                    "view_name": view_name,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "sql_length": len(result.get("sql", "")),
+                },
+            },
+        )
+
+        return ViewResponse(
+            status=result["status"],
+            message=result["message"],
+            view_name=result.get("view_name") or view_name,
+            sql=result["sql"],
+        )
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Fusion view update failed: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "view_name": view_name,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                },
+            },
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update fusion view '{view_name}': {error_message}",
         ) from exc
 
 
