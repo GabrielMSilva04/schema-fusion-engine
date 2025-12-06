@@ -11,6 +11,8 @@ SchemaFusion acts as a middleware layer that:
 - **Orchestrates** query planning and execution via Python-based FastAPI middleware
 - **Manages** configuration through a Typer-based CLI
 
+See [Architecture Documentation](docs/architecture.md) for detailed architecture diagrams and component descriptions.
+
 ## Components
 
 ### Infrastructure (Docker)
@@ -65,6 +67,8 @@ The project uses Docker Compose to orchestrate:
    ```
 
    The API will be available at `http://localhost:8000`
+   - Interactive API docs: `http://localhost:8000/docs`
+   - OpenAPI schema: `http://localhost:8000/openapi.json`
 
 5. **Use the CLI:**
 
@@ -85,14 +89,151 @@ schema-fusion-engine/
 ├── src/
 │   ├── main.py                 # FastAPI headless API
 │   ├── cli.py                  # Typer CLI configuration manager
-│   ├── api/                    # API modules (future)
-│   ├── cli/                    # CLI modules (future)
-│   └── core/                   # Core business logic (future)
+│   ├── api/                    # API modules
+│   ├── cli/                    # CLI modules
+│   └── core/                   # Core business logic
+├── docs/                       # Documentation
+│   └── architecture.md         # Architecture diagrams and design
 ├── scripts/
 │   └── check_fusion.py         # Trino connectivity verification
-├── tests/                      # Test suite (future)
+├── tests/                      # Test suite
 ├── requirements.txt            # Python dependencies
 └── README.md                   # This file
+```
+
+## API Reference
+
+### Query Execution
+
+Execute SQL queries across federated data sources:
+
+```bash
+curl -X POST "http://localhost:8000/fusion/query" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "SELECT * FROM postgres.public.users LIMIT 10",
+    "catalog": "postgres",
+    "schema": "public",
+    "max_rows": 100
+  }'
+```
+
+**Response:**
+```json
+{
+  "query": "SELECT * FROM postgres.public.users LIMIT 10",
+  "columns": ["id", "name", "email"],
+  "rows": [[1, "Alice", "alice@example.com"], [2, "Bob", "bob@example.com"]],
+  "row_count": 2,
+  "execution_time_ms": 45.23,
+  "error": null
+}
+```
+
+### Schema Discovery
+
+Discover available catalogs, schemas, and tables:
+
+```bash
+# List catalogs
+curl "http://localhost:8000/fusion/catalogs"
+
+# List schemas
+curl "http://localhost:8000/fusion/catalogs/postgres/schemas"
+
+# List tables
+curl "http://localhost:8000/fusion/catalogs/postgres/schemas/public/tables"
+
+# Get table info
+curl "http://localhost:8000/fusion/catalogs/postgres/schemas/public/tables/users"
+```
+
+### Schema Matching
+
+Automatically match columns between tables:
+
+```bash
+curl -X POST "http://localhost:8000/fusion/match" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source_catalog": "postgres",
+    "source_schema": "public",
+    "source_table": "users",
+    "target_catalog": "mongo",
+    "target_schema": "testdb",
+    "target_table": "customers",
+    "threshold": 0.8
+  }'
+```
+
+**Response:**
+```json
+{
+  "source": {
+    "catalog": "postgres",
+    "schema": "public",
+    "table": "users",
+    "columns": ["id", "name", "email"]
+  },
+  "target": {
+    "catalog": "mongo",
+    "schema": "testdb",
+    "table": "customers",
+    "columns": ["_id", "name", "email"]
+  },
+  "matches": [
+    {"source_col": "name", "target_col": "name", "confidence": 1.0},
+    {"source_col": "email", "target_col": "email", "confidence": 1.0}
+  ],
+  "match_count": 2,
+  "threshold": 0.8
+}
+```
+
+### Fusion Views
+
+Create federated views that combine data from multiple sources:
+
+```bash
+curl -X POST "http://localhost:8000/fusion/create-view" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "view_name": "global_customers",
+    "source_a": {"catalog": "postgres", "schema": "public", "table": "users"},
+    "source_b": {"catalog": "mongo", "schema": "testdb", "table": "customers"},
+    "matches": [
+      {"source_col": "name", "target_col": "name", "confidence": 1.0},
+      {"source_col": "email", "target_col": "email", "confidence": 1.0}
+    ],
+    "join_key_a": "id",
+    "join_key_b": "_id"
+  }'
+```
+
+**Response:**
+```json
+{
+  "status": "success",
+  "message": "View created successfully",
+  "view_name": "global_customers",
+  "sql": "CREATE OR REPLACE VIEW memory.default.global_customers AS ..."
+}
+```
+
+**List views:**
+```bash
+curl "http://localhost:8000/fusion/views?catalog=memory&schema=default"
+```
+
+**Delete view:**
+```bash
+curl -X DELETE "http://localhost:8000/fusion/views/global_customers?catalog=memory&schema=default"
+```
+
+### Health Check
+
+```bash
+curl "http://localhost:8000/health"
 ```
 
 ## Configuration
@@ -106,24 +247,49 @@ Trino connectors are configured in `docker/trino/`:
 
 ### Environment Variables
 
-Create a `.env` file (see `.env.example`) for local configuration overrides.
+Configuration is managed via environment variables or a `.env` file. See [Configuration Guide](docs/configuration.md) for all available options.
+
+**Quick reference:**
+- `TRINO_HOST` - Trino coordinator host (default: `localhost`)
+- `TRINO_PORT` - Trino coordinator port (default: `8080`)
+- `TRINO_USER` - Trino user (default: `schemafusion`)
+- `LOG_LEVEL` - Logging level (default: `INFO`)
+- `LOG_FORMAT` - Log format: `text` or `json` (default: `text`)
+- `VIEW_CATALOG` - Catalog for fusion views (default: `memory`)
+- `VIEW_SCHEMA` - Schema for fusion views (default: `default`)
 
 ## Development
 
 ### Running Tests
 
 ```bash
-# Placeholder for future test suite
 pytest tests/
+pytest tests/ --cov=src --cov-report=html
 ```
 
 ### Code Quality
 
 ```bash
-# Placeholder for future linting/formatting
+# Linting
 ruff check src/
-black src/
+ruff check src/ --fix
+
+# Formatting
+black src/ tests/
+
+# Type checking
+mypy src/
+
+# Pre-commit hooks (runs automatically on commit)
+pre-commit run --all-files
 ```
+
+## Documentation
+
+- [Architecture](docs/architecture.md) - System architecture and design
+- [Deployment Guide](docs/deployment.md) - Production deployment instructions
+- [Configuration](docs/configuration.md) - Environment variables and settings
+- [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
 
 ## References
 

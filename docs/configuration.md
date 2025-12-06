@@ -1,0 +1,215 @@
+# Configuration Guide
+
+SchemaFusion Engine configuration options and environment variables.
+
+## Environment Variables
+
+SchemaFusion uses Pydantic Settings for configuration management. All settings can be configured via environment variables or a `.env` file.
+
+### Trino Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `TRINO_HOST` | `localhost` | Trino coordinator hostname |
+| `TRINO_PORT` | `8080` | Trino coordinator port |
+| `TRINO_USER` | `schemafusion` | Trino user for authentication |
+
+**Example:**
+```bash
+export TRINO_HOST=trino.example.com
+export TRINO_PORT=8080
+export TRINO_USER=myuser
+```
+
+### FastAPI Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `API_HOST` | `0.0.0.0` | API server bind address |
+| `API_PORT` | `8000` | API server port |
+| `API_RELOAD` | `True` | Enable auto-reload (development) |
+
+**Example:**
+```bash
+export API_HOST=0.0.0.0
+export API_PORT=8000
+export API_RELOAD=false  # Set to false in production
+```
+
+### Logging Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `LOG_LEVEL` | `INFO` | Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL) |
+| `LOG_FORMAT` | `text` | Log format (`text` or `json`) |
+
+**Example:**
+```bash
+export LOG_LEVEL=INFO
+export LOG_FORMAT=json  # Use JSON for log aggregation
+```
+
+### View Catalog Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `VIEW_CATALOG` | `memory` | Catalog for storing fusion views |
+| `VIEW_SCHEMA` | `default` | Schema for storing fusion views |
+
+**Example:**
+```bash
+export VIEW_CATALOG=memory
+export VIEW_SCHEMA=default
+```
+
+## Configuration File
+
+Create a `.env` file in the project root:
+
+```bash
+# Trino Configuration
+TRINO_HOST=localhost
+TRINO_PORT=8080
+TRINO_USER=schemafusion
+
+# FastAPI Configuration
+API_HOST=0.0.0.0
+API_PORT=8000
+API_RELOAD=true
+
+# Logging
+LOG_LEVEL=INFO
+LOG_FORMAT=text
+
+# View Storage
+VIEW_CATALOG=memory
+VIEW_SCHEMA=default
+```
+
+## Trino Connector Configuration
+
+Trino connectors are configured in `docker/trino/catalog/`:
+
+### PostgreSQL Connector
+
+File: `docker/trino/catalog/postgres.properties`
+
+```properties
+connector.name=postgresql
+connection-url=jdbc:postgresql://postgres:5432/postgres
+connection-user=postgres
+connection-password=postgres
+```
+
+### MongoDB Connector
+
+File: `docker/trino/catalog/mongo.properties`
+
+```properties
+connector.name=mongodb
+mongodb.connection-url=mongodb://trino:trino@mongo:27017
+mongodb.connection-min-size=1
+mongodb.connection-max-size=10
+```
+
+### Memory Connector
+
+File: `docker/trino/catalog/memory.properties`
+
+```properties
+connector.name=memory
+```
+
+## Runtime Configuration
+
+### Python Settings
+
+Settings are loaded from:
+1. Environment variables (highest priority)
+2. `.env` file in project root
+3. Default values (lowest priority)
+
+### Configuration Precedence
+
+```python
+# 1. Environment variable (highest)
+export TRINO_HOST=production-trino
+
+# 2. .env file
+TRINO_HOST=dev-trino
+
+# 3. Default value (lowest)
+TRINO_HOST=localhost  # in src/core/config.py
+```
+
+## Production Configuration
+
+### Recommended Production Settings
+
+```bash
+# .env.production
+TRINO_HOST=trino.production.internal
+TRINO_PORT=8080
+TRINO_USER=schemafusion-prod
+
+API_HOST=0.0.0.0
+API_PORT=8000
+API_RELOAD=false
+
+LOG_LEVEL=INFO
+LOG_FORMAT=json
+
+VIEW_CATALOG=memory
+VIEW_SCHEMA=default
+```
+
+### Security Best Practices
+
+1. **Never commit `.env` files** - Add to `.gitignore`
+2. **Use secrets management** - Use Kubernetes secrets, AWS Secrets Manager, etc.
+3. **Rotate credentials** - Regularly update Trino and data source passwords
+4. **Restrict access** - Limit who can access configuration files
+
+## Validation
+
+Configuration is validated at startup. Invalid values will cause the application to fail with clear error messages.
+
+## Configuration Examples
+
+### Development
+
+```bash
+# .env.development
+TRINO_HOST=localhost
+TRINO_PORT=8080
+TRINO_USER=schemafusion
+LOG_LEVEL=DEBUG
+LOG_FORMAT=text
+API_RELOAD=true
+```
+
+### Production
+
+```bash
+# .env.production
+TRINO_HOST=trino-cluster.internal
+TRINO_PORT=8080
+TRINO_USER=schemafusion-prod
+LOG_LEVEL=INFO
+LOG_FORMAT=json
+API_RELOAD=false
+```
+
+### Docker Compose
+
+Environment variables can be set in `docker-compose.yml`:
+
+```yaml
+services:
+  api:
+    environment:
+      - TRINO_HOST=trino
+      - TRINO_PORT=8080
+      - LOG_LEVEL=INFO
+```
+
