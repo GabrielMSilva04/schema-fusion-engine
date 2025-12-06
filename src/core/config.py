@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     # Logging
     log_level: str = "INFO"
+    log_format: str = "text"  # "text" or "json"
 
     # View Catalog Configuration
     view_catalog: str = "memory"  # Catalog for storing fusion views

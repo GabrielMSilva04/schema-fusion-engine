@@ -4,7 +4,7 @@ import logging
 import time
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request
 
 from src.api.models import QueryRequest, QueryResponse
 from src.core.trino_client import trino_client
@@ -14,8 +14,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
 
 
+def get_request_id(request: Request) -> str:
+    """Dependency to get request ID from request state."""
+    return getattr(request.state, "request_id", "unknown")
+
+
 @router.post("/query", response_model=QueryResponse)
-async def execute_query(request: QueryRequest) -> QueryResponse:
+async def execute_query(
+    request: QueryRequest,
+    request_id: str = Depends(get_request_id),
+) -> QueryResponse:
     """
     Execute a SQL query through Trino.
 
@@ -39,9 +47,18 @@ async def execute_query(request: QueryRequest) -> QueryResponse:
         ```
     """
     start_time = time.perf_counter()
+
     logger.info(
-        f"Executing query: {request.query[:100]}... "
-        f"(catalog={request.catalog}, schema={request.schema}, max_rows={request.max_rows})",
+        f"Query execution started: {request.query[:100]}...",
+        extra={
+            "extra_fields": {
+                "query_preview": request.query[:200],
+                "catalog": request.catalog,
+                "schema": request.schema,
+                "max_rows": request.max_rows,
+                "query_length": len(request.query),
+            }
+        },
     )
 
     try:
@@ -67,8 +84,16 @@ async def execute_query(request: QueryRequest) -> QueryResponse:
             execution_time_ms = (time.perf_counter() - start_time) * 1000
 
             logger.info(
-                f"Query executed successfully: {len(rows_list)} rows returned "
-                f"in {execution_time_ms:.2f}ms",
+                f"Query executed successfully: {len(rows_list)} rows returned",
+                extra={
+                    "extra_fields": {
+                        "row_count": len(rows_list),
+                        "column_count": len(columns),
+                        "execution_time_ms": round(execution_time_ms, 2),
+                        "catalog": request.catalog,
+                        "schema": request.schema,
+                    }
+                },
             )
 
             return QueryResponse(
@@ -83,10 +108,21 @@ async def execute_query(request: QueryRequest) -> QueryResponse:
     except Exception as exc:
         execution_time_ms = (time.perf_counter() - start_time) * 1000
         error_message = str(exc)
+        error_type = type(exc).__name__
 
         logger.error(
-            f"Query execution failed after {execution_time_ms:.2f}ms: {error_message}",
+            f"Query execution failed: {error_type}",
             exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "catalog": request.catalog,
+                    "schema": request.schema,
+                    "query_preview": request.query[:200],
+                }
+            },
         )
 
         # Return error response instead of raising HTTPException

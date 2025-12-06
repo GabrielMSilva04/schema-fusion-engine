@@ -1,17 +1,29 @@
 """Fusion view management endpoints for SchemaFusion API."""
 
-from fastapi import APIRouter, HTTPException, status
+import logging
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import CreateViewRequest, ViewResponse
 from src.core.config import settings
 from src.core.fusion import generate_fusion_from_matches
 from src.core.trino_client import trino_client
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
 
 
+def get_request_id(request: Request) -> str:
+    """Dependency to get request ID from request state."""
+    return getattr(request.state, "request_id", "unknown")
+
+
 @router.post("/create-view", response_model=ViewResponse)
-async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
+async def create_fusion_view(
+    request: CreateViewRequest,
+    request_id: str = Depends(get_request_id),
+) -> ViewResponse:
     """
     Create a federated view that combines data from multiple sources.
 
@@ -39,6 +51,25 @@ async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
         }
         ```
     """
+    start_time = time.perf_counter()
+
+    source_a_ref = f"{request.source_a['catalog']}.{request.source_a['schema']}.{request.source_a['table']}"
+    source_b_ref = f"{request.source_b['catalog']}.{request.source_b['schema']}.{request.source_b['table']}"
+
+    logger.info(
+        f"Fusion view creation started: {request.view_name}",
+        extra={
+            "extra_fields": {
+                "view_name": request.view_name,
+                "source_a": source_a_ref,
+                "source_b": source_b_ref,
+                "match_count": len(request.matches),
+                "join_key_a": request.join_key_a,
+                "join_key_b": request.join_key_b,
+            }
+        },
+    )
+
     try:
         result = generate_fusion_from_matches(
             view_name=request.view_name,
@@ -49,11 +80,34 @@ async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
             join_key_b=request.join_key_b,
         )
 
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+
         if result["status"] == "error":
+            logger.error(
+                f"Fusion view creation failed: {result['message']}",
+                extra={
+                    "extra_fields": {
+                        "view_name": request.view_name,
+                        "error_message": result["message"],
+                        "execution_time_ms": round(execution_time_ms, 2),
+                    }
+                },
+            )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=result["message"],
+                detail=f"Failed to create fusion view '{request.view_name}': {result['message']}",
             )
+
+        logger.info(
+            f"Fusion view created successfully: {request.view_name}",
+            extra={
+                "extra_fields": {
+                    "view_name": request.view_name,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "sql_length": len(result.get("sql", "")),
+                }
+            },
+        )
 
         return ViewResponse(
             status=result["status"],
@@ -61,12 +115,30 @@ async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
             view_name=result.get("view_name") or request.view_name,
             sql=result["sql"],
         )
+
     except HTTPException:
         raise
     except Exception as exc:
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Fusion view creation failed: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "view_name": request.view_name,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                }
+            },
+        )
+
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create view: {str(exc)}",
+            detail=f"Failed to create fusion view '{request.view_name}': {error_message}",
         ) from exc
 
 
@@ -74,6 +146,7 @@ async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
 async def list_views(
     catalog: str | None = None,
     schema: str | None = None,
+    request_id: str = Depends(get_request_id),
 ) -> dict:
     """
     List all views in a catalog and schema.
@@ -88,11 +161,34 @@ async def list_views(
     # Use settings defaults if not provided
     catalog = catalog or settings.view_catalog
     schema = schema or settings.view_schema
+
+    logger.info(
+        f"Listing views: {catalog}.{schema}",
+        extra={
+            "extra_fields": {
+                "catalog": catalog,
+                "schema": schema,
+            }
+        },
+    )
+
     try:
         # Trino uses SHOW TABLES to list both tables and views
         views = trino_client.get_tables(catalog, schema)
         # Filter for views if possible, or return all
         # Note: Trino doesn't distinguish between tables and views in SHOW TABLES
+
+        logger.info(
+            f"Views listed successfully: {len(views)} found",
+            extra={
+                "extra_fields": {
+                    "catalog": catalog,
+                    "schema": schema,
+                    "view_count": len(views),
+                }
+            },
+        )
+
         return {
             "catalog": catalog,
             "schema": schema,
@@ -100,9 +196,25 @@ async def list_views(
             "count": len(views),
         }
     except Exception as exc:
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Failed to list views: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "catalog": catalog,
+                    "schema": schema,
+                }
+            },
+        )
+
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Failed to list views: {str(exc)}",
+            detail=f"Failed to list views from {catalog}.{schema}: {error_message}",
         ) from exc
 
 
@@ -111,6 +223,7 @@ async def delete_view(
     view_name: str,
     catalog: str | None = None,
     schema: str | None = None,
+    request_id: str = Depends(get_request_id),
 ) -> dict:
     """
     Drop a view from Trino.
@@ -126,17 +239,59 @@ async def delete_view(
     # Use settings defaults if not provided
     catalog = catalog or settings.view_catalog
     schema = schema or settings.view_schema
+    view_ref = f"{catalog}.{schema}.{view_name}"
+
+    logger.info(
+        f"Deleting view: {view_ref}",
+        extra={
+            "extra_fields": {
+                "view_name": view_name,
+                "catalog": catalog,
+                "schema": schema,
+            }
+        },
+    )
+
     try:
-        drop_sql = f"DROP VIEW IF EXISTS {catalog}.{schema}.{view_name}"
+        drop_sql = f"DROP VIEW IF EXISTS {view_ref}"
         trino_client.execute_query(drop_sql)
+
+        logger.info(
+            f"View deleted successfully: {view_ref}",
+            extra={
+                "extra_fields": {
+                    "view_name": view_name,
+                    "catalog": catalog,
+                    "schema": schema,
+                }
+            },
+        )
+
         return {
             "status": "success",
-            "message": f"View {catalog}.{schema}.{view_name} dropped successfully",
+            "message": f"View {view_ref} dropped successfully",
             "view_name": view_name,
         }
     except Exception as exc:
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Failed to delete view: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "view_name": view_name,
+                    "catalog": catalog,
+                    "schema": schema,
+                }
+            },
+        )
+
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to drop view: {str(exc)}",
+            detail=f"Failed to drop view {view_ref}: {error_message}",
         ) from exc
 
