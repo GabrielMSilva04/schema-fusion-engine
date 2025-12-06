@@ -6,6 +6,7 @@ import typer
 from rich.console import Console
 
 from src.core.fusion import generate_fusion_from_matches
+from src.core.matching import match_tables
 
 console = Console()
 
@@ -23,8 +24,14 @@ def register_fusion_commands(app: typer.Typer) -> None:
         source_b_schema: str = typer.Option(..., help="Source B schema"),
         source_b_table: str = typer.Option(..., help="Source B table"),
         matches_file: str = typer.Option(
-            ...,
-            help="Path to JSON file with matches (from match command)",
+            None,
+            "--matches-file",
+            "-m",
+            help="Path to JSON file with matches (from match command). If not provided, will auto-match.",
+        ),
+        threshold: float = typer.Option(
+            0.8,
+            help="Confidence threshold for auto-matching (used if matches-file not provided)",
         ),
         join_key_a: str = typer.Option("id", help="Join key column in source A"),
         join_key_b: str = typer.Option("_id", help="Join key column in source B"),
@@ -32,14 +39,11 @@ def register_fusion_commands(app: typer.Typer) -> None:
         """
         Create a federated view that combines data from multiple sources.
 
+        If --matches-file is not provided, will automatically run schema matching.
         The matches file should contain a JSON array of match objects:
         [{"source_col": "email", "target_col": "email", "confidence": 1.0}, ...]
         """
         try:
-            # Load matches from file
-            with open(matches_file, "r") as f:
-                matches = json.load(f)
-
             source_a = {
                 "catalog": source_a_catalog,
                 "schema": source_a_schema,
@@ -51,8 +55,39 @@ def register_fusion_commands(app: typer.Typer) -> None:
                 "table": source_b_table,
             }
 
+            # Load or generate matches
+            if matches_file:
+                console.print(f"[bold blue]Loading matches from:[/bold blue] {matches_file}\n")
+                try:
+                    with open(matches_file, "r") as f:
+                        matches = json.load(f)
+                except FileNotFoundError:
+                    console.print(
+                        f"\n[bold red]✗ Error:[/bold red] Matches file not found: {matches_file}\n",
+                    )
+                    raise typer.Exit(1)
+            else:
+                console.print(
+                    f"[bold blue]Auto-matching schemas:[/bold blue] "
+                    f"{source_a_catalog}.{source_a_schema}.{source_a_table} ↔ "
+                    f"{source_b_catalog}.{source_b_schema}.{source_b_table}\n",
+                )
+                match_result = match_tables(
+                    catalog_a=source_a_catalog,
+                    schema_a=source_a_schema,
+                    table_a=source_a_table,
+                    catalog_b=source_b_catalog,
+                    schema_b=source_b_schema,
+                    table_b=source_b_table,
+                    threshold=threshold,
+                )
+                matches = match_result["matches"]
+                console.print(
+                    f"[bold green]✓ Found {len(matches)} matches[/bold green]\n",
+                )
+
             console.print(
-                f"\n[bold blue]Creating fusion view:[/bold blue] {view_name}\n",
+                f"[bold blue]Creating fusion view:[/bold blue] {view_name}\n",
             )
 
             result = generate_fusion_from_matches(
@@ -70,9 +105,8 @@ def register_fusion_commands(app: typer.Typer) -> None:
 
             console.print(f"[bold green]✓ View created successfully[/bold green]")
             console.print(f"\nSQL:\n{result['sql']}\n")
-        except FileNotFoundError:
-            console.print(f"\n[bold red]✗ Error:[/bold red] Matches file not found: {matches_file}\n")
-            raise typer.Exit(1)
+        except typer.Exit:
+            raise
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)

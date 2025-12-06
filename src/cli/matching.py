@@ -1,5 +1,7 @@
 """Schema matching CLI commands."""
 
+import json
+
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -21,6 +23,12 @@ def register_matching_commands(app: typer.Typer) -> None:
         target_schema: str = typer.Option(..., help="Target schema name"),
         target_table: str = typer.Option(..., help="Target table name"),
         threshold: float = typer.Option(0.8, help="Confidence threshold (0.0-1.0)"),
+        output: str = typer.Option(
+            None,
+            "--output",
+            "-o",
+            help="Output file path to save matches as JSON",
+        ),
     ) -> None:
         """
         Match columns between two tables across different catalogs.
@@ -63,6 +71,12 @@ def register_matching_commands(app: typer.Typer) -> None:
                 f"\n[bold green]✓ Found {result['match_count']} matches[/bold green] "
                 f"(threshold: {result['threshold']})\n",
             )
+
+            # Save to file if output path provided
+            if output:
+                with open(output, "w") as f:
+                    json.dump(result["matches"], f, indent=2)
+                console.print(f"[bold green]✓ Matches saved to:[/bold green] {output}\n")
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)
