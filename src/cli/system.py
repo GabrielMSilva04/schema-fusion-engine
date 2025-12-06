@@ -13,4 +13,3 @@ def register_system_commands(app: typer.Typer) -> None:
     def version() -> None:
         """Print SchemaFusion middleware version."""
         console.print("SchemaFusion CLI version 0.1.0")
-

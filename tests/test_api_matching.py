@@ -73,4 +73,3 @@ class TestMatchingEndpoint:
 
         assert response.status_code == 400
         assert "Failed to match schemas" in response.json()["detail"]
-

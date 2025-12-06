@@ -50,7 +50,7 @@ def setup_logging() -> None:
     log_format = getattr(settings, "log_format", "text").lower()
 
     if log_format == "json":
-        formatter = StructuredFormatter()
+        formatter: logging.Formatter = StructuredFormatter()
     else:
         formatter = logging.Formatter(
             "%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] - %(message)s",
@@ -64,4 +64,3 @@ def setup_logging() -> None:
     root_logger = logging.getLogger()
     root_logger.setLevel(getattr(logging, settings.log_level.upper()))
     root_logger.handlers = [handler]
-

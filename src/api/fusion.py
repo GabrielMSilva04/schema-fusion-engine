@@ -53,8 +53,12 @@ async def create_fusion_view(
     """
     start_time = time.perf_counter()
 
-    source_a_ref = f"{request.source_a['catalog']}.{request.source_a['schema']}.{request.source_a['table']}"
-    source_b_ref = f"{request.source_b['catalog']}.{request.source_b['schema']}.{request.source_b['table']}"
+    source_a_ref = (
+        f"{request.source_a['catalog']}.{request.source_a['schema']}.{request.source_a['table']}"
+    )
+    source_b_ref = (
+        f"{request.source_b['catalog']}.{request.source_b['schema']}.{request.source_b['table']}"
+    )
 
     logger.info(
         f"Fusion view creation started: {request.view_name}",
@@ -294,4 +298,3 @@ async def delete_view(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to drop view {view_ref}: {error_message}",
         ) from exc
-

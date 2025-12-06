@@ -154,4 +154,3 @@ class TestMatchTables:
                 schema_b="testdb",
                 table_b="nonexistent",
             )
-

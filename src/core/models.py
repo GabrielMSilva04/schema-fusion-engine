@@ -18,7 +18,7 @@ from sqlalchemy.orm import relationship, sessionmaker
 Base = declarative_base()
 
 
-class GlobalEntity(Base):
+class GlobalEntity(Base):  # type: ignore[misc, valid-type]
     """
     Represents a logical business entity that spans multiple data sources.
 
@@ -40,7 +40,7 @@ class GlobalEntity(Base):
         return f"<GlobalEntity(id={self.id}, name='{self.name}')>"
 
 
-class DataFragment(Base):
+class DataFragment(Base):  # type: ignore[misc, valid-type]
     """
     Represents a fragment of data that belongs to a global entity.
 
@@ -69,7 +69,7 @@ class DataFragment(Base):
         )
 
 
-class SchemaMatch(Base):
+class SchemaMatch(Base):  # type: ignore[misc, valid-type]
     """
     Stores schema matching results between two tables.
 
@@ -122,8 +122,8 @@ def get_session(db_path: str = "schema_fusion.db") -> Any:
         SQLAlchemy session
     """
     engine = get_engine(db_path)
-    Session = sessionmaker(bind=engine)
-    return Session()
+    session_factory = sessionmaker(bind=engine)
+    return session_factory()
 
 
 def init_db(db_path: str = "schema_fusion.db") -> None:
@@ -145,4 +145,3 @@ def init_db(db_path: str = "schema_fusion.db") -> None:
 # TODO: Add database connection pooling
 # TODO: Add support for PostgreSQL/other databases instead of SQLite
 # TODO: Add indexes for performance
-

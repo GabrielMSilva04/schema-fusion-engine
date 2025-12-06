@@ -3,7 +3,8 @@
 import logging
 import time
 import uuid
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -66,7 +67,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
                 },
             )
 
-            return response
+            return response  # type: ignore[no-any-return]
 
         except Exception as exc:
             execution_time_ms = (time.perf_counter() - start_time) * 1000
@@ -92,4 +93,3 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         finally:
             # Restore original factory
             logging.setLogRecordFactory(old_factory)
-

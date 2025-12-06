@@ -9,4 +9,3 @@ router = APIRouter(tags=["system"])
 async def health() -> dict:
     """Health check endpoint."""
     return {"status": "ok", "service": "schemafusion-api"}
-

@@ -36,9 +36,7 @@ def register_health_commands(app: typer.Typer) -> None:
         for service_name in ["trino", "postgres", "mongodb", "redis"]:
             service_result = results[service_name]
             status_icon = "✅" if service_result["healthy"] else "❌"
-            status_text = (
-                "[green]OK[/green]" if service_result["healthy"] else "[red]FAIL[/red]"
-            )
+            status_text = "[green]OK[/green]" if service_result["healthy"] else "[red]FAIL[/red]"
             table.add_row(
                 service_name.upper(),
                 f"{status_icon} {status_text}",
@@ -61,4 +59,3 @@ def register_health_commands(app: typer.Typer) -> None:
                 f"(checked in {overall['check_duration_ms']}ms)\n",
             )
             sys.exit(1)
-

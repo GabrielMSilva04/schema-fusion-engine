@@ -171,4 +171,3 @@ class TestGenerateFusionFromMatches:
         join_condition = call_args[1]["join_condition"]
         # Should contain CAST for MongoDB ObjectId
         assert "CAST" in join_condition or "VARCHAR" in join_condition
-

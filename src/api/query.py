@@ -2,7 +2,6 @@
 
 import logging
 import time
-from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
@@ -135,4 +134,3 @@ async def execute_query(
             execution_time_ms=round(execution_time_ms, 2),
             error=error_message,
         )
-

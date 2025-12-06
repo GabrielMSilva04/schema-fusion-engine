@@ -1,7 +1,6 @@
 """Health check utilities for SchemaFusion services."""
 
 import logging
-import socket
 import time
 from typing import Any
 
@@ -73,7 +72,7 @@ def check_mongodb() -> tuple[bool, str]:
         Tuple of (is_healthy, message)
     """
     try:
-        client = MongoClient(
+        client: MongoClient = MongoClient(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
             port=27017,
             username="trino",
@@ -106,7 +105,7 @@ def check_redis() -> tuple[bool, str]:
         )
         # Test connection with ping
         r.ping()
-        info = r.info("server")
+        info: dict[str, Any] = r.info("server")  # type: ignore[assignment]
         version = info.get("redis_version", "unknown")
         return True, f"Redis connected: version {version}"
     except Exception as exc:
@@ -154,4 +153,3 @@ def check_all() -> dict[str, Any]:
     }
 
     return results
-

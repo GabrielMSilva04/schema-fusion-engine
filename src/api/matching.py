@@ -118,4 +118,3 @@ async def match_schemas(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to match schemas between {source_table} and {target_table}: {error_message}",
         ) from exc
-

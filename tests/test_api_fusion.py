@@ -110,4 +110,3 @@ class TestFusionViewEndpoint:
 
         assert response.status_code == 400
         assert "Failed to drop view" in response.json()["detail"]
-

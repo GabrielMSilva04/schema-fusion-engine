@@ -80,4 +80,3 @@ def register_matching_commands(app: typer.Typer) -> None:
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)
-

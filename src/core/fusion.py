@@ -112,7 +112,9 @@ def apply_fusion(view_sql: str) -> dict[str, Any]:
     try:
         # Execute DDL statement
         trino_client.execute_query(view_sql)
-        logger.info(f"View created successfully: {view_sql.split('VIEW')[1].split('AS')[0].strip()}")
+        logger.info(
+            f"View created successfully: {view_sql.split('VIEW')[1].split('AS')[0].strip()}"
+        )
         # Extract view name from SQL for better logging
         view_name = view_sql.split("VIEW")[1].split("AS")[0].strip()
         return {
@@ -201,4 +203,3 @@ def generate_fusion_from_matches(
 # TODO: Add support for Hive catalog or Memory catalog for views
 # TODO: Add validation of view SQL before execution
 # TODO: Add support for horizontal partitioning (UNION ALL)
-

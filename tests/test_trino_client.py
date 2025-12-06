@@ -131,4 +131,3 @@ class TestTrinoClient:
         client = TrinoClient()
         with pytest.raises(Exception, match="Connection failed"):
             client.get_catalogs()
-

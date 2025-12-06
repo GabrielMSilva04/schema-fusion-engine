@@ -236,4 +236,3 @@ async def get_table_info(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Failed to fetch table info for '{table_ref}': {error_message}",
         ) from exc
-

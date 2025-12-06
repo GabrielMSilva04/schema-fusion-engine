@@ -10,7 +10,7 @@ class QueryRequest(BaseModel):
 
     query: str = Field(..., description="SQL query to execute")
     catalog: str | None = Field(None, description="Optional catalog name")
-    schema: str | None = Field(None, description="Optional schema name")
+    schema: str | None = Field(None, description="Optional schema name")  # type: ignore[assignment]
     max_rows: int = Field(1000, ge=1, le=10000, description="Maximum rows to return")
 
 
@@ -74,4 +74,3 @@ class ViewResponse(BaseModel):
     message: str
     view_name: str | None = None
     sql: str | None = None
-

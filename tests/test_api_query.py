@@ -146,4 +146,3 @@ class TestQueryEndpoint:
             data = response.json()
             assert data["row_count"] == 0
             assert data["rows"] == []
-

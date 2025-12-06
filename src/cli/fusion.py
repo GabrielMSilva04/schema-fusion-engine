@@ -59,7 +59,7 @@ def register_fusion_commands(app: typer.Typer) -> None:
             if matches_file:
                 console.print(f"[bold blue]Loading matches from:[/bold blue] {matches_file}\n")
                 try:
-                    with open(matches_file, "r") as f:
+                    with open(matches_file) as f:
                         matches = json.load(f)
                 except FileNotFoundError:
                     console.print(
@@ -103,11 +103,10 @@ def register_fusion_commands(app: typer.Typer) -> None:
                 console.print(f"\n[bold red]✗ Error:[/bold red] {result['message']}\n")
                 raise typer.Exit(1)
 
-            console.print(f"[bold green]✓ View created successfully[/bold green]")
+            console.print("[bold green]✓ View created successfully[/bold green]")
             console.print(f"\nSQL:\n{result['sql']}\n")
         except typer.Exit:
             raise
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)
-

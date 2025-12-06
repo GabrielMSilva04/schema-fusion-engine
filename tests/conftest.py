@@ -88,4 +88,3 @@ def sample_query_result() -> tuple[list[str], list[tuple[Any, ...]]]:
         (3, "Charlie", "charlie@example.com"),
     ]
     return columns, rows
-

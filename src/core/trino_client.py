@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
-from typing import Any, Iterable
+from typing import Any
 
 import trino
-from trino.dbapi import Connection, Cursor
+from trino.dbapi import Connection
 
 from src.core.config import settings
 
@@ -86,7 +86,7 @@ class TrinoClient:
         with self.get_connection(catalog=catalog, schema=schema) as conn:
             cur = conn.cursor()
             cur.execute(query)
-            return cur.fetchall()
+            return cur.fetchall()  # type: ignore[no-any-return]
 
     def get_catalogs(self) -> list[str]:
         """
@@ -183,4 +183,3 @@ class TrinoClient:
 
 # Global Trino client instance
 trino_client = TrinoClient()
-
