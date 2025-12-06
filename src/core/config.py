@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     # Logging
     log_level: str = "INFO"
 
+    # View Catalog Configuration
+    view_catalog: str = "memory"  # Catalog for storing fusion views
+    view_schema: str = "default"  # Schema for storing fusion views
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

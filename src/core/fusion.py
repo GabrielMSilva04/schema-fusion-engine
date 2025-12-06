@@ -3,6 +3,7 @@
 import logging
 from typing import Any
 
+from src.core.config import settings
 from src.core.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
@@ -84,11 +85,12 @@ def generate_view_sql(
         """
 
     # Construct full SQL
-    # TODO: Support different catalogs for views (currently hardcoded to 'system')
-    # Note: Trino doesn't support CREATE VIEW in all catalogs
-    # For now, we'll use system catalog or need to configure Hive/Memory catalog
+    # Use memory catalog for views (supports CREATE VIEW)
+    # Can be configured via settings.view_catalog and settings.view_schema
+    view_catalog = settings.view_catalog
+    view_schema = settings.view_schema
     sql = f"""
-    CREATE OR REPLACE VIEW system.default.{view_name} AS
+    CREATE OR REPLACE VIEW {view_catalog}.{view_schema}.{view_name} AS
     SELECT
         {select_clause}
     {from_clause}
@@ -111,9 +113,12 @@ def apply_fusion(view_sql: str) -> dict[str, Any]:
         # Execute DDL statement
         trino_client.execute_query(view_sql)
         logger.info(f"View created successfully: {view_sql.split('VIEW')[1].split('AS')[0].strip()}")
+        # Extract view name from SQL for better logging
+        view_name = view_sql.split("VIEW")[1].split("AS")[0].strip()
         return {
             "status": "success",
             "message": "View created successfully",
+            "view_name": view_name,
             "sql": view_sql,
         }
     except Exception as exc:
@@ -158,8 +163,23 @@ def generate_fusion_from_matches(
             },
         )
 
-    # Generate join condition
-    join_condition = f"p.{join_key_a} = m.{join_key_b}"
+    # Generate join condition with type casting for compatibility
+    # MongoDB ObjectId needs to be cast to VARCHAR for comparison with other types
+    join_key_a_expr = f"p.{join_key_a}"
+    join_key_b_expr = f"m.{join_key_b}"
+
+    # If MongoDB is involved, cast ObjectId to VARCHAR
+    # Also cast the other side to VARCHAR for compatibility
+    if source_b.get("catalog") == "mongo" and join_key_b == "_id":
+        # MongoDB _id is ObjectId, cast both to VARCHAR
+        join_key_a_expr = f"CAST(p.{join_key_a} AS VARCHAR)"
+        join_key_b_expr = f"CAST(m.{join_key_b} AS VARCHAR)"
+    elif source_a.get("catalog") == "mongo" and join_key_a == "_id":
+        # MongoDB _id is ObjectId, cast both to VARCHAR
+        join_key_a_expr = f"CAST(p.{join_key_a} AS VARCHAR)"
+        join_key_b_expr = f"CAST(m.{join_key_b} AS VARCHAR)"
+
+    join_condition = f"{join_key_a_expr} = {join_key_b_expr}"
 
     # Generate SQL
     view_sql = generate_view_sql(

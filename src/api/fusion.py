@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, status
 
 from src.api.models import CreateViewRequest, ViewResponse
+from src.core.config import settings
 from src.core.fusion import generate_fusion_from_matches
 from src.core.trino_client import trino_client
 
@@ -57,7 +58,7 @@ async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
         return ViewResponse(
             status=result["status"],
             message=result["message"],
-            view_name=request.view_name,
+            view_name=result.get("view_name") or request.view_name,
             sql=result["sql"],
         )
     except HTTPException:
@@ -70,17 +71,23 @@ async def create_fusion_view(request: CreateViewRequest) -> ViewResponse:
 
 
 @router.get("/views")
-async def list_views(catalog: str = "system", schema: str = "default") -> dict:
+async def list_views(
+    catalog: str | None = None,
+    schema: str | None = None,
+) -> dict:
     """
     List all views in a catalog and schema.
 
     Args:
-        catalog: Catalog name (default: system)
-        schema: Schema name (default: default)
+        catalog: Catalog name (default: from settings, typically 'memory')
+        schema: Schema name (default: from settings, typically 'default')
 
     Returns:
         Dictionary with list of views
     """
+    # Use settings defaults if not provided
+    catalog = catalog or settings.view_catalog
+    schema = schema or settings.view_schema
     try:
         # Trino uses SHOW TABLES to list both tables and views
         views = trino_client.get_tables(catalog, schema)
@@ -102,20 +109,23 @@ async def list_views(catalog: str = "system", schema: str = "default") -> dict:
 @router.delete("/views/{view_name}")
 async def delete_view(
     view_name: str,
-    catalog: str = "system",
-    schema: str = "default",
+    catalog: str | None = None,
+    schema: str | None = None,
 ) -> dict:
     """
     Drop a view from Trino.
 
     Args:
         view_name: Name of the view to drop
-        catalog: Catalog name (default: system)
-        schema: Schema name (default: default)
+        catalog: Catalog name (default: from settings, typically 'memory')
+        schema: Schema name (default: from settings, typically 'default')
 
     Returns:
         Dictionary with deletion status
     """
+    # Use settings defaults if not provided
+    catalog = catalog or settings.view_catalog
+    schema = schema or settings.view_schema
     try:
         drop_sql = f"DROP VIEW IF EXISTS {catalog}.{schema}.{view_name}"
         trino_client.execute_query(drop_sql)
