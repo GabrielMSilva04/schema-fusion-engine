@@ -1,7 +1,12 @@
+import asyncio
+import logging
+import signal
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import discovery, fusion, matching, query, system
+from src.api import cache, discovery, fusion, matching, query, system
 from src.core.config import settings
 from src.core.logging_config import setup_logging
 from src.core.middleware import RequestIDMiddleware
@@ -10,6 +15,51 @@ from src.core.request_limit import RequestSizeLimitMiddleware
 
 # Setup logging
 setup_logging()
+logger = logging.getLogger(__name__)
+
+# Global shutdown event
+shutdown_event = asyncio.Event()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Lifespan context manager for FastAPI app.
+
+    Handles startup and shutdown events for graceful shutdown.
+    """
+    # Startup
+    logger.info("SchemaFusion API starting up...")
+
+    # Setup signal handlers for graceful shutdown
+    def signal_handler(signum, frame):
+        logger.info(f"Received signal {signum}, initiating graceful shutdown...")
+        shutdown_event.set()
+
+    signal.signal(signal.SIGTERM, signal_handler)
+    signal.signal(signal.SIGINT, signal_handler)
+
+    yield
+
+    # Shutdown
+    logger.info("SchemaFusion API shutting down...")
+
+    # Wait for in-flight requests to complete (with timeout)
+    try:
+        await asyncio.wait_for(shutdown_event.wait(), timeout=30.0)
+        logger.info("Graceful shutdown completed")
+    except TimeoutError:
+        logger.warning("Shutdown timeout reached, forcing shutdown")
+
+    # Close connections
+    try:
+        from src.core.trino_client import trino_client
+
+        if hasattr(trino_client, "_pool") and trino_client._pool:
+            trino_client._pool.close_all()
+            logger.info("Trino connection pool closed")
+    except Exception as exc:
+        logger.warning(f"Error closing connections: {exc}")
 
 
 def create_app() -> FastAPI:
@@ -23,6 +73,7 @@ def create_app() -> FastAPI:
         title="SchemaFusion Headless API",
         version="0.9.0",
         description="Middleware layer for EasyBDI 2.0-style data virtualization and federation.",
+        lifespan=lifespan,
     )
 
     # Add CORS middleware (if enabled) - should be first
@@ -67,6 +118,7 @@ def create_app() -> FastAPI:
     app.include_router(matching.router)
     app.include_router(fusion.router)
     app.include_router(query.router)
+    app.include_router(cache.router)
 
     return app
 

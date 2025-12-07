@@ -6,23 +6,95 @@ from pydantic import BaseModel, Field
 
 
 class QueryRequest(BaseModel):
-    """Request model for SQL query execution."""
+    """
+    Request model for SQL query execution.
 
-    query: str = Field(..., description="SQL query to execute")
-    catalog: str | None = Field(None, description="Optional catalog name")
-    schema: str | None = Field(None, description="Optional schema name")  # type: ignore[assignment]
-    max_rows: int = Field(1000, ge=1, le=10000, description="Maximum rows to return")
+    Example:
+        ```json
+        {
+            "query": "SELECT * FROM postgres.public.users LIMIT 10",
+            "catalog": "postgres",
+            "schema": "public",
+            "max_rows": 100
+        }
+        ```
+    """
+
+    query: str = Field(
+        ...,
+        description="SQL query to execute (SELECT statements only by default)",
+        examples=["SELECT * FROM postgres.public.users LIMIT 10"],
+    )
+    catalog: str | None = Field(
+        None,
+        description="Optional catalog name for the query context",
+        examples=["postgres", "mongo"],
+    )
+    schema: str | None = Field(
+        None,
+        description="Optional schema name for the query context",  # type: ignore[assignment]
+        examples=["public", "testdb"],
+    )
+    max_rows: int = Field(
+        1000,
+        ge=1,
+        le=10000,
+        description="Maximum number of rows to return",
+        examples=[100, 1000, 5000],
+    )
 
 
 class QueryResponse(BaseModel):
-    """Response model for query execution."""
+    """
+    Response model for query execution.
 
-    query: str
-    columns: list[str] | None = None
-    rows: list[list[Any]] | None = None
-    row_count: int = 0
-    execution_time_ms: float | None = None
-    error: str | None = None
+    Example (success):
+        ```json
+        {
+            "query": "SELECT * FROM postgres.public.users LIMIT 10",
+            "columns": ["id", "name", "email"],
+            "rows": [[1, "Alice", "alice@example.com"], [2, "Bob", "bob@example.com"]],
+            "row_count": 2,
+            "execution_time_ms": 45.2,
+            "error": null
+        }
+        ```
+
+    Example (error):
+        ```json
+        {
+            "query": "SELECT * FROM nonexistent.table",
+            "columns": null,
+            "rows": null,
+            "row_count": 0,
+            "execution_time_ms": 12.5,
+            "error": "Table 'nonexistent.table' does not exist"
+        }
+        ```
+    """
+
+    query: str = Field(..., description="The executed SQL query")
+    columns: list[str] | None = Field(
+        None,
+        description="List of column names (null on error)",
+        examples=[["id", "name", "email"]],
+    )
+    rows: list[list[Any]] | None = Field(
+        None,
+        description="Query results as array of arrays (null on error)",
+        examples=[[[1, "Alice", "alice@example.com"], [2, "Bob", "bob@example.com"]]],
+    )
+    row_count: int = Field(0, description="Number of rows returned")
+    execution_time_ms: float | None = Field(
+        None,
+        description="Query execution time in milliseconds",
+        examples=[45.2, 123.5],
+    )
+    error: str | None = Field(
+        None,
+        description="Error message if query failed (null on success)",
+        examples=[None, "Table 'nonexistent.table' does not exist"],
+    )
 
 
 class MatchRequest(BaseModel):
