@@ -35,6 +35,8 @@ class MatchRequest(BaseModel):
     target_schema: str = Field(..., description="Target schema name")
     target_table: str = Field(..., description="Target table name")
     threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
+    type_aware: bool = Field(True, description="Enable type-aware matching")
+    auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
 
 
 class MatchResponse(BaseModel):
@@ -45,6 +47,32 @@ class MatchResponse(BaseModel):
     matches: list[dict[str, Any]]
     match_count: int
     threshold: float
+    detected_join_keys: dict[str, str] | None = None
+
+
+class BatchMatchRequest(BaseModel):
+    """Request model for batch schema matching."""
+
+    source_tables: list[dict[str, str]] = Field(
+        ...,
+        description="List of source table definitions: [{'catalog': '...', 'schema': '...', 'table': '...'}]",
+    )
+    target_tables: list[dict[str, str]] = Field(
+        ...,
+        description="List of target table definitions: [{'catalog': '...', 'schema': '...', 'table': '...'}]",
+    )
+    threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
+    type_aware: bool = Field(True, description="Enable type-aware matching")
+    auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
+
+
+class BatchMatchResponse(BaseModel):
+    """Response model for batch schema matching."""
+
+    results: list[dict[str, Any]]
+    total_matches: int
+    successful_matches: int
+    failed_matches: int
 
 
 class CreateViewRequest(BaseModel):

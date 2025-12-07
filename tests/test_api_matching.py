@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 class TestMatchingEndpoint:
     """Test cases for POST /fusion/match endpoint."""
 
-    @patch("src.api.matching.match_tables")
+    @patch("src.api.matching.match_tables_with_cache")
     def test_match_schemas_success(self, mock_match, client: TestClient):
         """Test successful schema matching."""
         mock_match.return_value = {
@@ -53,7 +53,7 @@ class TestMatchingEndpoint:
         assert data["threshold"] == 0.8
         mock_match.assert_called_once()
 
-    @patch("src.api.matching.match_tables")
+    @patch("src.api.matching.match_tables_with_cache")
     def test_match_schemas_error(self, mock_match, client: TestClient):
         """Test error handling in schema matching."""
         mock_match.side_effect = Exception("Table not found")

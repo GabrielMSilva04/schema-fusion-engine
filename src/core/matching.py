@@ -1,6 +1,9 @@
 """Schema Matching Engine - Automatic column matching across data sources."""
 
+import hashlib
+import json
 import logging
+import re
 from typing import Any
 
 from Levenshtein import ratio
@@ -8,6 +11,28 @@ from Levenshtein import ratio
 from src.core.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
+
+# Common ID column patterns
+ID_PATTERNS = [
+    r"^id$",
+    r"^_id$",
+    r"^.*_id$",
+    r"^.*id$",
+    r"^uuid$",
+    r"^.*_uuid$",
+    r"^key$",
+    r"^.*_key$",
+    r"^pk$",
+    r"^.*_pk$",
+]
+
+# Type compatibility groups
+TYPE_COMPATIBILITY: dict[str, list[str]] = {
+    "numeric": ["integer", "bigint", "smallint", "tinyint", "decimal", "double", "real"],
+    "string": ["varchar", "char", "varbinary", "json"],
+    "date": ["date", "timestamp", "time"],
+    "boolean": ["boolean"],
+}
 
 
 def fetch_columns(catalog: str, schema: str, table: str) -> list[str]:
@@ -32,10 +57,168 @@ def fetch_columns(catalog: str, schema: str, table: str) -> list[str]:
         raise
 
 
+def fetch_columns_with_types(
+    catalog: str,
+    schema: str,
+    table: str,
+) -> dict[str, str]:
+    """
+    Fetch column names and types from a table using Trino.
+
+    Args:
+        catalog: Catalog name
+        schema: Schema name
+        table: Table name
+
+    Returns:
+        Dictionary mapping column names to types
+    """
+    try:
+        table_info = trino_client.get_table_info(catalog, schema, table)
+        return {
+            col["name"]: col["type"] for col in table_info.get("columns", [])
+        }
+    except Exception as exc:
+        logger.error(
+            f"Failed to fetch columns with types for {catalog}.{schema}.{table}: {exc}",
+        )
+        return {}
+
+
+def normalize_type_for_matching(type_str: str) -> str:
+    """
+    Normalize Trino type string for type-aware matching.
+
+    Args:
+        type_str: Trino type string (e.g., 'varchar(255)', 'integer')
+
+    Returns:
+        Normalized base type
+    """
+    if not type_str:
+        return "unknown"
+
+    type_lower = type_str.lower().strip()
+
+    # Remove size/precision
+    base_type = re.sub(r"\([^)]*\)", "", type_lower)
+
+    # Extract base type from parameterized types
+    if "." in base_type:
+        base_type = base_type.split(".")[-1]
+
+    # Map to compatibility groups
+    for group, types in TYPE_COMPATIBILITY.items():
+        for t in types:
+            if base_type.startswith(t):
+                return group
+
+    return base_type
+
+
+def are_types_compatible(type_a: str, type_b: str) -> bool:
+    """
+    Check if two types are compatible for matching.
+
+    Args:
+        type_a: Type from source A
+        type_b: Type from source B
+
+    Returns:
+        True if types are compatible
+    """
+    norm_a = normalize_type_for_matching(type_a)
+    norm_b = normalize_type_for_matching(type_b)
+
+    # Exact match
+    if norm_a == norm_b:
+        return True
+
+    # Check compatibility groups
+    for group, types in TYPE_COMPATIBILITY.items():
+        if norm_a in types and norm_b in types:
+            return True
+
+    return False
+
+
+def is_id_column(column_name: str) -> bool:
+    """
+    Check if a column name matches common ID column patterns.
+
+    Args:
+        column_name: Column name to check
+
+    Returns:
+        True if column appears to be an ID column
+    """
+    col_lower = column_name.lower()
+    return any(re.match(pattern, col_lower) for pattern in ID_PATTERNS)
+
+
+def detect_join_keys(
+    cols_a: list[str],
+    cols_b: list[str],
+    type_map_a: dict[str, str] | None = None,
+    type_map_b: dict[str, str] | None = None,
+) -> tuple[str | None, str | None]:
+    """
+    Automatically detect potential join keys between two tables.
+
+    Args:
+        cols_a: Column names from source A
+        cols_b: Column names from source B
+        type_map_a: Optional type map for source A
+        type_map_b: Optional type map for source B
+
+    Returns:
+        Tuple of (join_key_a, join_key_b) or (None, None) if not found
+    """
+    # Find ID columns in both sources
+    id_cols_a = [col for col in cols_a if is_id_column(col)]
+    id_cols_b = [col for col in cols_b if is_id_column(col)]
+
+    # Try to match ID columns by name similarity
+    for col_a in id_cols_a:
+        for col_b in id_cols_b:
+            # Check name similarity
+            similarity = ratio(col_a.lower(), col_b.lower())
+            if similarity >= 0.7:  # High similarity threshold for IDs
+                # If types are available, check compatibility
+                if type_map_a and type_map_b:
+                    type_a = type_map_a.get(col_a, "")
+                    type_b = type_map_b.get(col_b, "")
+                    if are_types_compatible(type_a, type_b):
+                        return col_a, col_b
+                else:
+                    return col_a, col_b
+
+    # Fallback: try exact name match for common ID patterns
+    for col_a in id_cols_a:
+        for col_b in id_cols_b:
+            if col_a.lower() == col_b.lower():
+                return col_a, col_b
+
+    # If no ID columns found, try matching any columns with high similarity
+    # that are likely to be keys (e.g., "user_id", "customer_id")
+    for col_a in cols_a:
+        if is_id_column(col_a):
+            for col_b in cols_b:
+                if is_id_column(col_b):
+                    similarity = ratio(col_a.lower(), col_b.lower())
+                    if similarity >= 0.8:
+                        return col_a, col_b
+
+    return None, None
+
+
 def find_matches(
     source_a_cols: list[str],
     source_b_cols: list[str],
     threshold: float = 0.8,
+    type_map_a: dict[str, str] | None = None,
+    type_map_b: dict[str, str] | None = None,
+    type_aware: bool = True,
 ) -> list[dict[str, Any]]:
     """
     Compare two lists of columns and return likely matches using Levenshtein distance.
@@ -44,6 +227,9 @@ def find_matches(
         source_a_cols: List of column names from source A
         source_b_cols: List of column names from source B
         threshold: Minimum confidence score (0.0 to 1.0) to consider a match
+        type_map_a: Optional type map for source A columns
+        type_map_b: Optional type map for source B columns
+        type_aware: Whether to consider column types when matching (default: True)
 
     Returns:
         List of match dictionaries with source_col, target_col, and confidence
@@ -55,14 +241,40 @@ def find_matches(
         best_match = None
         best_score = 0.0
 
+        type_a = type_map_a.get(col_a, "") if type_map_a else ""
+
         for col_b in source_b_cols:
             if col_b in used_target_cols:
                 continue  # Avoid duplicate matches
 
-            score = ratio(col_a.lower(), col_b.lower())
-            if score > best_score:
-                best_score = score
-                best_match = col_b
+            # Calculate name similarity
+            name_score = ratio(col_a.lower(), col_b.lower())
+
+            # If type-aware matching is enabled, adjust score based on type compatibility
+            if type_aware and type_map_a and type_map_b:
+                type_b = type_map_b.get(col_b, "")
+                if type_a and type_b:
+                    if are_types_compatible(type_a, type_b):
+                        # Boost score for compatible types
+                        type_boost = 0.1
+                        score = min(1.0, name_score + type_boost)
+                    else:
+                        # Penalize incompatible types
+                        type_penalty = 0.2
+                        score = max(0.0, name_score - type_penalty)
+                    if score > best_score:
+                        best_score = score
+                        best_match = col_b
+                else:
+                    # No type information, use name similarity only
+                    if name_score > best_score:
+                        best_score = name_score
+                        best_match = col_b
+            else:
+                # Non-type-aware matching
+                if name_score > best_score:
+                    best_score = name_score
+                    best_match = col_b
 
         if best_match and best_score >= threshold:
             matches.append(
@@ -85,6 +297,8 @@ def match_tables(
     schema_b: str,
     table_b: str,
     threshold: float = 0.8,
+    type_aware: bool = True,
+    auto_detect_join_keys: bool = True,
 ) -> dict[str, Any]:
     """
     Match columns between two tables across different catalogs.
@@ -97,17 +311,48 @@ def match_tables(
         schema_b: Target schema name
         table_b: Target table name
         threshold: Minimum confidence threshold for matches
+        type_aware: Whether to use type-aware matching (default: True)
+        auto_detect_join_keys: Whether to automatically detect join keys (default: True)
 
     Returns:
-        Dictionary with match results including matches and metadata
+        Dictionary with match results including matches, metadata, and detected join keys
     """
     try:
+        # Fetch columns
         cols_a = fetch_columns(catalog_a, schema_a, table_a)
         cols_b = fetch_columns(catalog_b, schema_b, table_b)
 
-        matches = find_matches(cols_a, cols_b, threshold)
+        # Fetch types if type-aware matching is enabled
+        type_map_a: dict[str, str] | None = None
+        type_map_b: dict[str, str] | None = None
 
-        return {
+        if type_aware:
+            type_map_a = fetch_columns_with_types(catalog_a, schema_a, table_a)
+            type_map_b = fetch_columns_with_types(catalog_b, schema_b, table_b)
+
+        # Find matches
+        matches = find_matches(
+            cols_a,
+            cols_b,
+            threshold,
+            type_map_a,
+            type_map_b,
+            type_aware,
+        )
+
+        # Auto-detect join keys
+        join_key_a: str | None = None
+        join_key_b: str | None = None
+
+        if auto_detect_join_keys:
+            join_key_a, join_key_b = detect_join_keys(
+                cols_a,
+                cols_b,
+                type_map_a,
+                type_map_b,
+            )
+
+        result = {
             "source": {
                 "catalog": catalog_a,
                 "schema": schema_a,
@@ -124,12 +369,191 @@ def match_tables(
             "match_count": len(matches),
             "threshold": threshold,
         }
+
+        # Add detected join keys if found
+        if join_key_a and join_key_b:
+            result["detected_join_keys"] = {
+                "source": join_key_a,
+                "target": join_key_b,
+            }
+
+        return result
     except Exception as exc:
         logger.error(f"Failed to match tables: {exc}")
         raise
 
 
-# TODO: Add function to match all tables across catalogs
-# TODO: Add function to find best join keys (ID columns, foreign keys)
-# TODO: Add support for type-aware matching (consider column types)
-# TODO: Add caching of match results to avoid re-computation
+def generate_cache_key(
+    catalog_a: str,
+    schema_a: str,
+    table_a: str,
+    catalog_b: str,
+    schema_b: str,
+    table_b: str,
+    threshold: float,
+    type_aware: bool,
+) -> str:
+    """
+    Generate a cache key for match results.
+
+    Args:
+        catalog_a: Source catalog
+        schema_a: Source schema
+        table_a: Source table
+        catalog_b: Target catalog
+        schema_b: Target schema
+        table_b: Target table
+        threshold: Confidence threshold
+        type_aware: Whether type-aware matching was used
+
+    Returns:
+        Cache key string
+    """
+    key_data = {
+        "catalog_a": catalog_a,
+        "schema_a": schema_a,
+        "table_a": table_a,
+        "catalog_b": catalog_b,
+        "schema_b": schema_b,
+        "table_b": table_b,
+        "threshold": threshold,
+        "type_aware": type_aware,
+    }
+    key_str = json.dumps(key_data, sort_keys=True)
+    return hashlib.md5(key_str.encode()).hexdigest()
+
+
+# Simple in-memory cache for match results
+_match_cache: dict[str, dict[str, Any]] = {}
+
+
+def clear_match_cache() -> None:
+    """Clear the match result cache."""
+    global _match_cache
+    _match_cache.clear()
+
+
+def match_tables_with_cache(
+    catalog_a: str,
+    schema_a: str,
+    table_a: str,
+    catalog_b: str,
+    schema_b: str,
+    table_b: str,
+    threshold: float = 0.8,
+    type_aware: bool = True,
+    auto_detect_join_keys: bool = True,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    """
+    Match tables with optional caching.
+
+    Args:
+        catalog_a: Source catalog name
+        schema_a: Source schema name
+        table_a: Source table name
+        catalog_b: Target catalog name
+        schema_b: Target schema name
+        table_b: Target table name
+        threshold: Minimum confidence threshold
+        type_aware: Whether to use type-aware matching
+        auto_detect_join_keys: Whether to auto-detect join keys
+        use_cache: Whether to use caching (default: True)
+
+    Returns:
+        Dictionary with match results
+    """
+    if use_cache:
+        cache_key = generate_cache_key(
+            catalog_a,
+            schema_a,
+            table_a,
+            catalog_b,
+            schema_b,
+            table_b,
+            threshold,
+            type_aware,
+        )
+
+        if cache_key in _match_cache:
+            logger.debug(f"Cache hit for match: {catalog_a}.{schema_a}.{table_a} ↔ {catalog_b}.{schema_b}.{table_b}")
+            return _match_cache[cache_key]
+
+    # Perform matching
+    result = match_tables(
+        catalog_a,
+        schema_a,
+        table_a,
+        catalog_b,
+        schema_b,
+        table_b,
+        threshold,
+        type_aware,
+        auto_detect_join_keys,
+    )
+
+    # Cache result
+    if use_cache:
+        cache_key = generate_cache_key(
+            catalog_a,
+            schema_a,
+            table_a,
+            catalog_b,
+            schema_b,
+            table_b,
+            threshold,
+            type_aware,
+        )
+        _match_cache[cache_key] = result
+        logger.debug(f"Cached match result: {cache_key}")
+
+    return result
+
+
+def batch_match_tables(
+    source_tables: list[dict[str, str]],
+    target_tables: list[dict[str, str]],
+    threshold: float = 0.8,
+    type_aware: bool = True,
+    auto_detect_join_keys: bool = True,
+) -> list[dict[str, Any]]:
+    """
+    Batch match multiple source tables against multiple target tables.
+
+    Args:
+        source_tables: List of source table definitions [{"catalog": "...", "schema": "...", "table": "..."}]
+        target_tables: List of target table definitions [{"catalog": "...", "schema": "...", "table": "..."}]
+        threshold: Minimum confidence threshold
+        type_aware: Whether to use type-aware matching
+        auto_detect_join_keys: Whether to auto-detect join keys
+
+    Returns:
+        List of match results
+    """
+    results = []
+
+    for source in source_tables:
+        for target in target_tables:
+            try:
+                match_result = match_tables_with_cache(
+                    catalog_a=source["catalog"],
+                    schema_a=source["schema"],
+                    table_a=source["table"],
+                    catalog_b=target["catalog"],
+                    schema_b=target["schema"],
+                    table_b=target["table"],
+                    threshold=threshold,
+                    type_aware=type_aware,
+                    auto_detect_join_keys=auto_detect_join_keys,
+                    use_cache=True,
+                )
+                results.append(match_result)
+            except Exception as exc:
+                logger.error(
+                    f"Failed to match {source['catalog']}.{source['schema']}.{source['table']} "
+                    f"↔ {target['catalog']}.{target['schema']}.{target['table']}: {exc}",
+                )
+                # Continue with other matches
+                continue
+
+    return results
