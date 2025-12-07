@@ -169,7 +169,7 @@ def validate_sql(sql: str) -> tuple[bool, str]:
 
     # Allow CREATE VIEW and DROP VIEW (these are expected)
     is_view_statement = sql_upper.startswith("CREATE VIEW") or sql_upper.startswith("DROP VIEW")
-    
+
     if is_view_statement:
         # Additional validation for CREATE VIEW
         if sql_upper.startswith("CREATE VIEW"):

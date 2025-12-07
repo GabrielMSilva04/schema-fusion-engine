@@ -2,8 +2,6 @@
 
 from unittest.mock import patch
 
-import pytest
-
 from src.core.fusion import (
     apply_fusion,
     generate_fusion_from_matches,

@@ -312,9 +312,9 @@ async def update_view(
 
 @router.get("/views")
 async def list_views(
+    api_key: APIKeyDep,
     catalog: str | None = None,
     schema: str | None = None,
-    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict:
     """

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Generator
-from unittest.mock import MagicMock, Mock, patch
+from collections.abc import Generator
+from typing import Any
+from unittest.mock import Mock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,7 +25,7 @@ def client(app: Any) -> TestClient:
 
 
 @pytest.fixture
-def mock_trino_connection() -> Generator[Mock, None, None]:
+def mock_trino_connection() -> Generator[Mock]:
     """Mock Trino connection for testing."""
     mock_conn = Mock()
     mock_cursor = Mock()
@@ -41,7 +42,7 @@ def mock_trino_cursor(mock_trino_connection: Mock) -> Mock:
 
 
 @pytest.fixture
-def mock_trino_client() -> Generator[Any, None, None]:
+def mock_trino_client() -> Generator[Any]:
     """Mock TrinoClient for testing."""
     with patch("src.core.trino_client.trino_client") as mock_client:
         yield mock_client

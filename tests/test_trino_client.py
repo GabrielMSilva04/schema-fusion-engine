@@ -3,7 +3,6 @@
 from unittest.mock import Mock, patch
 
 import pytest
-import trino
 
 from src.core.trino_client import TrinoClient
 

@@ -2,15 +2,12 @@
 
 import logging
 import threading
-import time
 from collections import deque
 from contextlib import contextmanager
 from typing import Any
 
 import trino
 from trino.dbapi import Connection
-
-from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
