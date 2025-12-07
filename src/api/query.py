@@ -1,12 +1,15 @@
 """Query execution endpoints for SchemaFusion API."""
 
+import asyncio
 import logging
 import time
+from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import QueryRequest, QueryResponse
 from src.core.auth import APIKeyDep
+from src.core.config import settings
 from src.core.fusion import validate_sql
 from src.core.query_cache import query_cache
 from src.core.trino_client import trino_client
@@ -114,68 +117,104 @@ async def execute_query(
             )
             return QueryResponse(**cached_result)
 
-        # Execute query via Trino client
-        with trino_client.get_connection(
-            catalog=request.catalog,
-            schema=request.schema,
-        ) as conn:
-            cur = conn.cursor()
+        # Execute query via Trino client with timeout
+        async def execute_query_async() -> tuple[list[str], list[list[Any]]]:
+            """Execute query in a thread pool to allow timeout."""
+            import concurrent.futures
 
-            # Execute query
-            cur.execute(request.query)
-
-            # Get column names from cursor description
-            columns = [desc[0] for desc in cur.description] if cur.description else []
-
-            # Fetch results with max_rows limit
-            rows = cur.fetchmany(request.max_rows)
-
-            # Convert tuples to lists for JSON serialization
-            rows_list = [list(row) for row in rows]
-
-            execution_time_ms = (time.perf_counter() - start_time) * 1000
-
-            response = QueryResponse(
-                query=request.query,
-                columns=columns,
-                rows=rows_list,
-                row_count=len(rows_list),
-                execution_time_ms=round(execution_time_ms, 2),
-                error=None,
-            )
-
-            # Cache result (only for SELECT queries)
-            if query_cache and request.query.strip().upper().startswith("SELECT"):
-                cache_data = {
-                    "query": request.query,
-                    "columns": columns,
-                    "rows": rows_list,
-                    "row_count": len(rows_list),
-                    "execution_time_ms": round(execution_time_ms, 2),
-                    "error": None,
-                }
-                query_cache.set(
-                    query=request.query,
-                    result=cache_data,
+            def _execute() -> tuple[list[str], list[list[Any]]]:
+                with trino_client.get_connection(
                     catalog=request.catalog,
                     schema=request.schema,
-                )
+                ) as conn:
+                    cur = conn.cursor()
 
-            logger.info(
-                f"Query executed successfully: {len(rows_list)} rows returned",
-                extra={
-                    "extra_fields": {
-                        "row_count": len(rows_list),
-                        "column_count": len(columns),
-                        "execution_time_ms": round(execution_time_ms, 2),
-                        "catalog": request.catalog,
-                        "schema": request.schema,
-                        "cached": False,
-                    }
-                },
+                    # Execute query
+                    cur.execute(request.query)
+
+                    # Get column names from cursor description
+                    columns = [desc[0] for desc in cur.description] if cur.description else []
+
+                    # Fetch results with max_rows limit
+                    rows = cur.fetchmany(request.max_rows)
+
+                    # Convert tuples to lists for JSON serialization
+                    rows_list = [list(row) for row in rows]
+                    return columns, rows_list
+
+            loop = asyncio.get_event_loop()
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                if settings.query_timeout_enabled:
+                    future = loop.run_in_executor(executor, _execute)
+                    try:
+                        columns, rows_list = await asyncio.wait_for(
+                            future,
+                            timeout=settings.query_timeout_seconds,
+                        )
+                    except TimeoutError:
+                        logger.warning(
+                            f"Query timeout after {settings.query_timeout_seconds}s",
+                            extra={
+                                "extra_fields": {
+                                    "query_preview": request.query[:200],
+                                    "timeout_seconds": settings.query_timeout_seconds,
+                                }
+                            },
+                        )
+                        raise HTTPException(
+                            status_code=status.HTTP_408_REQUEST_TIMEOUT,
+                            detail=f"Query execution exceeded timeout of {settings.query_timeout_seconds} seconds",
+                        )
+                else:
+                    columns, rows_list = await loop.run_in_executor(executor, _execute)
+
+            return columns, rows_list
+
+        columns, rows_list = await execute_query_async()
+
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+
+        response = QueryResponse(
+            query=request.query,
+            columns=columns,
+            rows=rows_list,
+            row_count=len(rows_list),
+            execution_time_ms=round(execution_time_ms, 2),
+            error=None,
+        )
+
+        # Cache result (only for SELECT queries)
+        if query_cache and request.query.strip().upper().startswith("SELECT"):
+            cache_data = {
+                "query": request.query,
+                "columns": columns,
+                "rows": rows_list,
+                "row_count": len(rows_list),
+                "execution_time_ms": round(execution_time_ms, 2),
+                "error": None,
+            }
+            query_cache.set(
+                query=request.query,
+                result=cache_data,
+                catalog=request.catalog,
+                schema=request.schema,
             )
 
-            return response
+        logger.info(
+            f"Query executed successfully: {len(rows_list)} rows returned",
+            extra={
+                "extra_fields": {
+                    "row_count": len(rows_list),
+                    "column_count": len(columns),
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "catalog": request.catalog,
+                    "schema": request.schema,
+                    "cached": False,
+                }
+            },
+        )
+
+        return response
 
     except Exception as exc:
         execution_time_ms = (time.perf_counter() - start_time) * 1000

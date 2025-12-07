@@ -22,7 +22,7 @@ async def stats() -> dict:
     """Get system statistics including cache and connection pool stats."""
     stats_data: dict[str, Any] = {
         "service": "schemafusion-api",
-        "version": "0.8.0",
+        "version": "0.9.0",
     }
 
     # Connection pool stats

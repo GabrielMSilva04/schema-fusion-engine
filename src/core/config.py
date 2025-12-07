@@ -38,6 +38,17 @@ class Settings(BaseSettings):
     api_key_enabled: bool = False  # Enable API key authentication (set to True in production)
     api_key: str = ""  # API key for authentication (set via SCHEMAFUSION_API_KEY env var)
 
+    # Query Configuration
+    query_timeout_seconds: int = 300  # Maximum query execution time in seconds (5 minutes)
+    query_timeout_enabled: bool = True  # Enable query timeout
+
+    # Request Configuration
+    max_request_size_mb: int = 10  # Maximum request body size in MB
+
+    # CORS Configuration
+    cors_enabled: bool = False  # Enable CORS (set to True if web frontend needed)
+    cors_origins: list[str] = ["*"]  # Allowed CORS origins (use ["*"] for all, or specific origins)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
