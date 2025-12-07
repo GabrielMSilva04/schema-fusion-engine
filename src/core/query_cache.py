@@ -1,0 +1,140 @@
+"""Query result caching."""
+
+import hashlib
+import json
+import logging
+import time
+from collections import OrderedDict
+from typing import Any
+
+from src.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+class QueryCache:
+    """Simple in-memory query result cache with TTL."""
+
+    def __init__(
+        self,
+        max_size: int = 1000,
+        ttl: int = 300,
+    ) -> None:
+        """
+        Initialize query cache.
+
+        Args:
+            max_size: Maximum number of cached queries
+            ttl: Time to live in seconds
+        """
+        self.max_size = max_size
+        self.ttl = ttl
+        self._cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._hits = 0
+        self._misses = 0
+
+    def _generate_key(
+        self,
+        query: str,
+        catalog: str | None = None,
+        schema: str | None = None,
+    ) -> str:
+        """Generate cache key from query and context."""
+        key_data = {
+            "query": query,
+            "catalog": catalog,
+            "schema": schema,
+        }
+        key_str = json.dumps(key_data, sort_keys=True)
+        return hashlib.md5(key_str.encode()).hexdigest()
+
+    def get(
+        self,
+        query: str,
+        catalog: str | None = None,
+        schema: str | None = None,
+    ) -> dict[str, Any] | None:
+        """
+        Get cached query result.
+
+        Args:
+            query: SQL query
+            catalog: Optional catalog name
+            schema: Optional schema name
+
+        Returns:
+            Cached result or None if not found or expired
+        """
+        key = self._generate_key(query, catalog, schema)
+
+        if key not in self._cache:
+            self._misses += 1
+            return None
+
+        entry = self._cache[key]
+
+        # Check if entry is expired
+        if time.time() - entry["timestamp"] > self.ttl:
+            del self._cache[key]
+            self._misses += 1
+            return None
+
+        # Move to end (LRU)
+        self._cache.move_to_end(key)
+        self._hits += 1
+        return entry["result"]
+
+    def set(
+        self,
+        query: str,
+        result: dict[str, Any],
+        catalog: str | None = None,
+        schema: str | None = None,
+    ) -> None:
+        """
+        Cache query result.
+
+        Args:
+            query: SQL query
+            result: Query result to cache
+            catalog: Optional catalog name
+            schema: Optional schema name
+        """
+        key = self._generate_key(query, catalog, schema)
+
+        # Remove oldest entry if cache is full
+        if len(self._cache) >= self.max_size:
+            self._cache.popitem(last=False)
+
+        self._cache[key] = {
+            "result": result,
+            "timestamp": time.time(),
+        }
+
+    def clear(self) -> None:
+        """Clear all cached entries."""
+        self._cache.clear()
+        self._hits = 0
+        self._misses = 0
+
+    def stats(self) -> dict[str, Any]:
+        """Get cache statistics."""
+        total = self._hits + self._misses
+        hit_rate = (self._hits / total * 100) if total > 0 else 0.0
+
+        return {
+            "size": len(self._cache),
+            "max_size": self.max_size,
+            "hits": self._hits,
+            "misses": self._misses,
+            "hit_rate": round(hit_rate, 2),
+            "ttl": self.ttl,
+        }
+
+
+# Global query cache instance
+query_cache = QueryCache(
+    max_size=settings.query_cache_max_size,
+    ttl=settings.query_cache_ttl,
+) if settings.query_cache_enabled else None
+

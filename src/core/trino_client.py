@@ -6,10 +6,10 @@ import logging
 from contextlib import contextmanager
 from typing import Any
 
-import trino
 from trino.dbapi import Connection
 
 from src.core.config import settings
+from src.core.connection_pool import TrinoConnectionPool
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +22,7 @@ class TrinoClient:
         host: str | None = None,
         port: int | None = None,
         user: str | None = None,
+        use_pool: bool = True,
     ) -> None:
         """
         Initialize Trino client.
@@ -30,10 +31,22 @@ class TrinoClient:
             host: Trino coordinator host (defaults to settings)
             port: Trino coordinator port (defaults to settings)
             user: Trino user (defaults to settings)
+            use_pool: Whether to use connection pooling (default: True)
         """
         self.host = host or settings.trino_host
         self.port = port or settings.trino_port
         self.user = user or settings.trino_user
+        self.use_pool = use_pool
+
+        if use_pool:
+            self._pool = TrinoConnectionPool(
+                host=self.host,
+                port=self.port,
+                user=self.user,
+                pool_size=settings.connection_pool_size,
+            )
+        else:
+            self._pool = None
 
     @contextmanager
     def get_connection(
@@ -44,6 +57,8 @@ class TrinoClient:
         """
         Get a Trino connection context manager.
 
+        Uses connection pool if enabled, otherwise creates new connections.
+
         Args:
             catalog: Optional catalog name
             schema: Optional schema name
@@ -51,17 +66,24 @@ class TrinoClient:
         Yields:
             Trino connection
         """
-        conn = trino.dbapi.connect(
-            host=self.host,
-            port=self.port,
-            user=self.user,
-            catalog=catalog,
-            schema=schema,
-        )
-        try:
-            yield conn
-        finally:
-            conn.close()
+        if self._pool:
+            with self._pool.get_connection(catalog=catalog, schema=schema) as conn:
+                yield conn
+        else:
+            # Fallback to direct connection (no pooling)
+            import trino  # noqa: PLC0415
+
+            conn = trino.dbapi.connect(
+                host=self.host,
+                port=self.port,
+                user=self.user,
+                catalog=catalog,
+                schema=schema,
+            )
+            try:
+                yield conn
+            finally:
+                conn.close()
 
     def execute_query(
         self,

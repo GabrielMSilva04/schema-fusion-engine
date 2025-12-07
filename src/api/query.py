@@ -6,6 +6,7 @@ import time
 from fastapi import APIRouter, Depends, Request
 
 from src.api.models import QueryRequest, QueryResponse
+from src.core.query_cache import query_cache
 from src.core.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,31 @@ async def execute_query(
     )
 
     try:
+        # Check cache first (only for SELECT queries)
+        cached_result = None
+        if query_cache and request.query.strip().upper().startswith("SELECT"):
+            cached_result = query_cache.get(
+                query=request.query,
+                catalog=request.catalog,
+                schema=request.schema,
+            )
+
+        if cached_result:
+            logger.info(
+                "Query result served from cache",
+                extra={
+                    "extra_fields": {
+                        "row_count": cached_result.get("row_count", 0),
+                        "column_count": len(cached_result.get("columns", [])),
+                        "execution_time_ms": cached_result.get("execution_time_ms", 0),
+                        "catalog": request.catalog,
+                        "schema": request.schema,
+                        "cached": True,
+                    }
+                },
+            )
+            return QueryResponse(**cached_result)
+
         # Execute query via Trino client
         with trino_client.get_connection(
             catalog=request.catalog,
@@ -82,6 +108,32 @@ async def execute_query(
 
             execution_time_ms = (time.perf_counter() - start_time) * 1000
 
+            response = QueryResponse(
+                query=request.query,
+                columns=columns,
+                rows=rows_list,
+                row_count=len(rows_list),
+                execution_time_ms=round(execution_time_ms, 2),
+                error=None,
+            )
+
+            # Cache result (only for SELECT queries)
+            if query_cache and request.query.strip().upper().startswith("SELECT"):
+                cache_data = {
+                    "query": request.query,
+                    "columns": columns,
+                    "rows": rows_list,
+                    "row_count": len(rows_list),
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "error": None,
+                }
+                query_cache.set(
+                    query=request.query,
+                    result=cache_data,
+                    catalog=request.catalog,
+                    schema=request.schema,
+                )
+
             logger.info(
                 f"Query executed successfully: {len(rows_list)} rows returned",
                 extra={
@@ -91,18 +143,12 @@ async def execute_query(
                         "execution_time_ms": round(execution_time_ms, 2),
                         "catalog": request.catalog,
                         "schema": request.schema,
+                        "cached": False,
                     }
                 },
             )
 
-            return QueryResponse(
-                query=request.query,
-                columns=columns,
-                rows=rows_list,
-                row_count=len(rows_list),
-                execution_time_ms=round(execution_time_ms, 2),
-                error=None,
-            )
+            return response
 
     except Exception as exc:
         execution_time_ms = (time.perf_counter() - start_time) * 1000

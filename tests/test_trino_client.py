@@ -17,6 +17,7 @@ class TestTrinoClient:
             mock_settings.trino_host = "localhost"
             mock_settings.trino_port = 8080
             mock_settings.trino_user = "test_user"
+            mock_settings.connection_pool_size = 5
 
             client = TrinoClient()
             assert client.host == "localhost"
@@ -30,7 +31,7 @@ class TestTrinoClient:
         assert client.port == 9000
         assert client.user == "custom_user"
 
-    @patch("src.core.trino_client.trino.dbapi.connect")
+    @patch("trino.dbapi.connect")
     def test_get_connection(self, mock_connect):
         """Test getting a Trino connection."""
         mock_conn = Mock()
@@ -38,7 +39,7 @@ class TestTrinoClient:
         mock_conn.__exit__ = Mock(return_value=False)
         mock_connect.return_value = mock_conn
 
-        client = TrinoClient(host="localhost", port=8080, user="test")
+        client = TrinoClient(host="localhost", port=8080, user="test", use_pool=False)
         with client.get_connection(catalog="test_catalog", schema="test_schema") as conn:
             assert conn == mock_conn
 
@@ -51,7 +52,7 @@ class TestTrinoClient:
         )
         mock_conn.close.assert_called_once()
 
-    @patch("src.core.trino_client.trino.dbapi.connect")
+    @patch("trino.dbapi.connect")
     def test_execute_query(self, mock_connect):
         """Test executing a query."""
         mock_conn = Mock()
