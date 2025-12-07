@@ -108,6 +108,9 @@ def create_app() -> FastAPI:
 
         instrumentator = Instrumentator()
         instrumentator.instrument(app).expose(app)
+
+        # Import custom metrics to register them
+        from src.core import metrics  # noqa: F401
     except ImportError:
         # Prometheus instrumentation is optional
         pass

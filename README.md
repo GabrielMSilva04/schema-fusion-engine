@@ -291,6 +291,8 @@ pre-commit run --all-files
 - [Configuration](docs/configuration.md) - Environment variables and settings
 - [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
 - [Security Guide](docs/security.md) - Security considerations and best practices
+- [Release Guide](docs/release.md) - How to create releases
+- [Monitoring Setup](docs/monitoring-setup.md) - Prometheus, Grafana, and AlertManager setup
 
 ## References
 

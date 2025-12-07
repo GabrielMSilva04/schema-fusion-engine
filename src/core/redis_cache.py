@@ -12,6 +12,14 @@ from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# Import metrics (optional, won't fail if prometheus_client not available)
+try:
+    from src.core.metrics import cache_hits_total, cache_misses_total, cache_size
+except ImportError:
+    cache_hits_total = None
+    cache_misses_total = None
+    cache_size = None
+
 
 class RedisQueryCache:
     """Redis-backed query result cache with TTL."""
@@ -60,7 +68,7 @@ class RedisQueryCache:
             # Test connection
             self._redis.ping()
             logger.info(f"Redis cache connected: {self.host}:{self.port}/{self.db}")
-        except (ConnectionError, RedisError) as exc:
+        except (ConnectionError, RedisError, Exception) as exc:
             logger.warning(f"Redis cache connection failed: {exc}. Cache will be disabled.")
             self._redis = None
 
@@ -118,11 +126,15 @@ class RedisQueryCache:
 
             if cached_data is None:
                 self._misses += 1
+                if cache_misses_total:
+                    cache_misses_total.labels(backend="redis").inc()
                 return None
 
             # Deserialize JSON
             result = json.loads(cached_data)
             self._hits += 1
+            if cache_hits_total:
+                cache_hits_total.labels(backend="redis").inc()
             return result
 
         except (json.JSONDecodeError, RedisError) as exc:
@@ -196,6 +208,9 @@ class RedisQueryCache:
                 pattern = f"{self.key_prefix}*"
                 key_count = len(self._redis.keys(pattern))
                 redis_info["key_count"] = key_count
+                # Update cache size metric
+                if cache_size:
+                    cache_size.labels(backend="redis").set(key_count)
             except RedisError:
                 redis_info = {"connected": False}
         else:

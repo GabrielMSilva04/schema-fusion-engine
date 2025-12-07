@@ -1,0 +1,88 @@
+groups:
+  - name: schemafusion_alerts
+    interval: 30s
+    rules:
+      # High error rate
+      - alert: HighErrorRate
+        expr: rate(schemafusion_errors_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }} errors/sec (threshold: 10 errors/sec)"
+
+      # Query execution failures
+      - alert: HighQueryFailureRate
+        expr: rate(schemafusion_queries_total{status="error"}[5m]) / rate(schemafusion_queries_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High query failure rate"
+          description: "{{ $value | humanizePercentage }} of queries are failing"
+
+      # Slow queries
+      - alert: SlowQueries
+        expr: histogram_quantile(0.95, rate(schemafusion_query_duration_seconds_bucket[5m])) > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow queries detected"
+          description: "p95 query duration is {{ $value }}s (threshold: 30s)"
+
+      # Low cache hit rate
+      - alert: LowCacheHitRate
+        expr: |
+          (
+            rate(schemafusion_cache_hits_total[5m]) /
+            (rate(schemafusion_cache_hits_total[5m]) + rate(schemafusion_cache_misses_total[5m]))
+          ) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 50%)"
+
+      # Connection pool exhaustion
+      - alert: ConnectionPoolExhausted
+        expr: (schemafusion_connection_pool_available / schemafusion_connection_pool_size) < 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Connection pool nearly exhausted"
+          description: "Only {{ $value | humanizePercentage }} of connections available"
+
+      # High request latency
+      - alert: HighRequestLatency
+        expr: histogram_quantile(0.95, rate(schemafusion_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High request latency"
+          description: "p95 request latency is {{ $value }}s (threshold: 2s)"
+
+      # Service down
+      - alert: ServiceDown
+        expr: up{job="schemafusion"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SchemaFusion service is down"
+          description: "Service has been down for more than 1 minute"
+
+      # High memory usage (if available)
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes / 1024 / 1024 / 1024 > 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value }}GB (threshold: 1.5GB)"
+
