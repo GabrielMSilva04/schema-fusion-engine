@@ -1,15 +1,46 @@
-"""Query result caching."""
+"""Query result caching with support for memory and Redis backends."""
 
 import hashlib
 import json
 import logging
 import time
 from collections import OrderedDict
-from typing import Any
+from typing import Any, Protocol
 
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+class CacheBackend(Protocol):
+    """Protocol for cache backends."""
+
+    def get(
+        self,
+        query: str,
+        catalog: str | None = None,
+        schema: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Get cached query result."""
+        ...
+
+    def set(
+        self,
+        query: str,
+        result: dict[str, Any],
+        catalog: str | None = None,
+        schema: str | None = None,
+    ) -> None:
+        """Cache query result."""
+        ...
+
+    def clear(self) -> None:
+        """Clear all cached entries."""
+        ...
+
+    def stats(self) -> dict[str, Any]:
+        """Get cache statistics."""
+        ...
 
 
 class QueryCache:
@@ -123,6 +154,7 @@ class QueryCache:
         hit_rate = (self._hits / total * 100) if total > 0 else 0.0
 
         return {
+            "backend": "memory",
             "size": len(self._cache),
             "max_size": self.max_size,
             "hits": self._hits,
@@ -132,9 +164,52 @@ class QueryCache:
         }
 
 
+def create_cache_backend() -> CacheBackend | None:
+    """
+    Create cache backend based on configuration.
+
+    Returns:
+        Cache backend instance or None if caching is disabled
+    """
+    if not settings.query_cache_enabled:
+        return None
+
+    backend = settings.query_cache_backend.lower()
+
+    if backend == "redis":
+        try:
+            from src.core.redis_cache import RedisQueryCache
+
+            return RedisQueryCache(
+                host=settings.redis_host,
+                port=settings.redis_port,
+                db=settings.redis_db,
+                password=settings.redis_password if settings.redis_password else None,
+                ttl=settings.query_cache_ttl,
+            )
+        except ImportError:
+            logger.warning(
+                "Redis backend requested but redis package not available. Falling back to memory cache."
+            )
+            return QueryCache(
+                max_size=settings.query_cache_max_size,
+                ttl=settings.query_cache_ttl,
+            )
+    elif backend == "memory":
+        return QueryCache(
+            max_size=settings.query_cache_max_size,
+            ttl=settings.query_cache_ttl,
+        )
+    else:
+        logger.warning(
+            f"Unknown cache backend '{backend}'. Falling back to memory cache."
+        )
+        return QueryCache(
+            max_size=settings.query_cache_max_size,
+            ttl=settings.query_cache_ttl,
+        )
+
+
 # Global query cache instance
-query_cache = QueryCache(
-    max_size=settings.query_cache_max_size,
-    ttl=settings.query_cache_ttl,
-) if settings.query_cache_enabled else None
+query_cache = create_cache_backend()
 

@@ -103,6 +103,44 @@ export QUERY_MAX_LENGTH=100000
 export QUERY_MAX_JOINS=  # Empty value = no limit
 ```
 
+### Cache Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `QUERY_CACHE_ENABLED` | `True` | Enable query result caching |
+| `QUERY_CACHE_BACKEND` | `memory` | Cache backend: `memory` or `redis` |
+| `QUERY_CACHE_TTL` | `300` | Cache TTL in seconds (5 minutes) |
+| `QUERY_CACHE_MAX_SIZE` | `1000` | Maximum number of cached queries (memory backend only) |
+
+**Example:**
+```bash
+export QUERY_CACHE_ENABLED=true
+export QUERY_CACHE_BACKEND=redis  # Use Redis for distributed caching
+export QUERY_CACHE_TTL=300
+export QUERY_CACHE_MAX_SIZE=1000  # Only used for memory backend
+```
+
+### Redis Configuration (for Redis cache backend)
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `REDIS_HOST` | `localhost` | Redis server hostname |
+| `REDIS_PORT` | `6379` | Redis server port |
+| `REDIS_DB` | `0` | Redis database number |
+| `REDIS_PASSWORD` | `` | Redis password (empty = no password) |
+| `REDIS_SOCKET_CONNECT_TIMEOUT` | `3` | Redis connection timeout in seconds |
+
+**Example:**
+```bash
+export REDIS_HOST=localhost
+export REDIS_PORT=6379
+export REDIS_DB=0
+export REDIS_PASSWORD=  # Empty for no password
+export REDIS_SOCKET_CONNECT_TIMEOUT=3
+```
+
+**Note:** When using Redis backend, the cache is distributed and shared across multiple API instances. This is ideal for production deployments with multiple replicas.
+
 ## Configuration File
 
 Create a `.env` file in the project root:
@@ -138,6 +176,19 @@ QUERY_MAX_SUBQUERIES=5
 QUERY_MAX_UNIONS=10
 QUERY_MAX_TABLES=20
 QUERY_MAX_LENGTH=100000
+
+# Cache Configuration
+QUERY_CACHE_ENABLED=true
+QUERY_CACHE_BACKEND=memory  # or "redis" for distributed caching
+QUERY_CACHE_TTL=300
+QUERY_CACHE_MAX_SIZE=1000
+
+# Redis Configuration (if using Redis backend)
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+REDIS_SOCKET_CONNECT_TIMEOUT=3
 ```
 
 ## Trino Connector Configuration

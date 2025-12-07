@@ -27,8 +27,16 @@ class Settings(BaseSettings):
     # Performance Configuration
     connection_pool_size: int = 5  # Size of Trino connection pool
     query_cache_enabled: bool = True  # Enable query result caching
+    query_cache_backend: str = "memory"  # Cache backend: "memory" or "redis"
     query_cache_ttl: int = 300  # Query cache TTL in seconds (5 minutes)
-    query_cache_max_size: int = 1000  # Maximum number of cached queries
+    query_cache_max_size: int = 1000  # Maximum number of cached queries (for memory backend)
+
+    # Redis Configuration (for cache backend)
+    redis_host: str = "localhost"  # Redis host
+    redis_port: int = 6379  # Redis port
+    redis_db: int = 0  # Redis database number
+    redis_password: str = ""  # Redis password (empty = no password)
+    redis_socket_connect_timeout: int = 3  # Redis connection timeout in seconds
 
     # Rate Limiting Configuration
     rate_limit_enabled: bool = True  # Enable rate limiting
