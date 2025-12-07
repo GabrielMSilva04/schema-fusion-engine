@@ -1,5 +1,5 @@
 # Multi-stage build for SchemaFusion Engine
-FROM python:3.12-slim AS builder
+FROM python:3.14-slim AS builder
 
 # Set working directory
 WORKDIR /build
@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir --upgrade pip build wheel && \
     pip install --no-cache-dir --user -e .
 
 # Production stage
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 # Set working directory
 WORKDIR /app
