@@ -62,6 +62,47 @@ export VIEW_CATALOG=memory
 export VIEW_SCHEMA=default
 ```
 
+### Query Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `QUERY_TIMEOUT_SECONDS` | `300` | Maximum query execution time in seconds (5 minutes) |
+| `QUERY_TIMEOUT_ENABLED` | `True` | Enable query timeout enforcement |
+
+**Example:**
+```bash
+export QUERY_TIMEOUT_SECONDS=600  # 10 minutes
+export QUERY_TIMEOUT_ENABLED=true
+```
+
+### Query Validation Configuration
+
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `QUERY_VALIDATION_ENABLED` | `True` | Enable enhanced query validation |
+| `QUERY_REQUIRE_SELECT` | `True` | Require queries to be SELECT statements only |
+| `QUERY_MAX_JOINS` | `10` | Maximum number of JOINs allowed (set to empty/null for no limit) |
+| `QUERY_MAX_SUBQUERIES` | `5` | Maximum number of subqueries allowed (set to empty/null for no limit) |
+| `QUERY_MAX_UNIONS` | `10` | Maximum number of UNION operations allowed (set to empty/null for no limit) |
+| `QUERY_MAX_TABLES` | `20` | Maximum number of tables allowed (set to empty/null for no limit) |
+| `QUERY_MAX_LENGTH` | `100000` | Maximum query length in characters (set to empty/null for no limit) |
+
+**Example:**
+```bash
+export QUERY_VALIDATION_ENABLED=true
+export QUERY_REQUIRE_SELECT=true
+export QUERY_MAX_JOINS=10
+export QUERY_MAX_SUBQUERIES=5
+export QUERY_MAX_UNIONS=10
+export QUERY_MAX_TABLES=20
+export QUERY_MAX_LENGTH=100000
+```
+
+**Note:** Setting a limit to an empty string or `null` disables that specific limit. For example, to allow unlimited JOINs:
+```bash
+export QUERY_MAX_JOINS=  # Empty value = no limit
+```
+
 ## Configuration File
 
 Create a `.env` file in the project root:
@@ -84,6 +125,19 @@ LOG_FORMAT=text
 # View Storage
 VIEW_CATALOG=memory
 VIEW_SCHEMA=default
+
+# Query Configuration
+QUERY_TIMEOUT_SECONDS=300
+QUERY_TIMEOUT_ENABLED=true
+
+# Query Validation
+QUERY_VALIDATION_ENABLED=true
+QUERY_REQUIRE_SELECT=true
+QUERY_MAX_JOINS=10
+QUERY_MAX_SUBQUERIES=5
+QUERY_MAX_UNIONS=10
+QUERY_MAX_TABLES=20
+QUERY_MAX_LENGTH=100000
 ```
 
 ## Trino Connector Configuration
