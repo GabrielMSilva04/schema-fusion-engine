@@ -68,7 +68,7 @@ class RedisQueryCache:
             # Test connection
             self._redis.ping()
             logger.info(f"Redis cache connected: {self.host}:{self.port}/{self.db}")
-        except (ConnectionError, RedisError) as exc:
+        except (ConnectionError, RedisError, Exception) as exc:
             logger.warning(f"Redis cache connection failed: {exc}. Cache will be disabled.")
             self._redis = None
 

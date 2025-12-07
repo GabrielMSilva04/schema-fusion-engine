@@ -157,6 +157,8 @@ class TestQueryEndpoint:
         mock_settings.query_max_unions = None
         mock_settings.query_max_tables = None
         mock_settings.query_max_length = None
+        mock_settings.query_timeout_enabled = False
+        mock_settings.query_timeout_seconds = 300
 
         response = client.post(
             "/fusion/query",
@@ -212,6 +214,9 @@ class TestQueryEndpoint:
         mock_settings.query_max_unions = 10
         mock_settings.query_max_tables = 20
         mock_settings.query_max_length = 100000
+        # Disable query timeout for this test
+        mock_settings.query_timeout_enabled = False
+        mock_settings.query_timeout_seconds = 300
 
         columns = ["id"]
         rows = [(1,)]
