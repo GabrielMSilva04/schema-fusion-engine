@@ -292,6 +292,14 @@ async def execute_query(
         columns, rows_list = await execute_query_async()
 
         execution_time_ms = (time.perf_counter() - start_time) * 1000
+        execution_time_seconds = execution_time_ms / 1000.0
+
+        # Record metrics
+        catalog_label = request.catalog or "unknown"
+        query_executions_total.labels(status="success", catalog=catalog_label).inc()
+        query_duration_seconds.labels(catalog=catalog_label).observe(execution_time_seconds)
+        if len(rows_list) > 0:  # Only record if rows were returned
+            query_rows_returned.labels(catalog=catalog_label).observe(len(rows_list))
 
         response = QueryResponse(
             query=request.query,
