@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     query_timeout_seconds: int = 300  # Maximum query execution time in seconds (5 minutes)
     query_timeout_enabled: bool = True  # Enable query timeout
 
+    # Query Validation Configuration
+    query_validation_enabled: bool = True  # Enable enhanced query validation
+    query_require_select: bool = True  # Require queries to be SELECT statements only
+    query_max_joins: int | None = 10  # Maximum number of JOINs allowed (None = no limit)
+    query_max_subqueries: int | None = 5  # Maximum number of subqueries allowed (None = no limit)
+    query_max_unions: int | None = 10  # Maximum number of UNION operations allowed (None = no limit)
+    query_max_tables: int | None = 20  # Maximum number of tables allowed (None = no limit)
+    query_max_length: int | None = 100000  # Maximum query length in characters (None = no limit)
+
     # Request Configuration
     max_request_size_mb: int = 10  # Maximum request body size in MB
 

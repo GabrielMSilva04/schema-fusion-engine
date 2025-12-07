@@ -145,3 +145,96 @@ class TestQueryEndpoint:
             data = response.json()
             assert data["row_count"] == 0
             assert data["rows"] == []
+
+    @patch("src.api.query.settings")
+    def test_query_validation_rejects_non_select(self, mock_settings, client: TestClient):
+        """Test that query validation rejects non-SELECT queries when enabled."""
+        # Enable query validation
+        mock_settings.query_validation_enabled = True
+        mock_settings.query_require_select = True
+        mock_settings.query_max_joins = None
+        mock_settings.query_max_subqueries = None
+        mock_settings.query_max_unions = None
+        mock_settings.query_max_tables = None
+        mock_settings.query_max_length = None
+
+        response = client.post(
+            "/fusion/query",
+            json={
+                "query": "INSERT INTO users VALUES (1, 'test')",
+                "max_rows": 100,
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["error"] is not None
+        assert "validation failed" in data["error"].lower()
+        assert data["row_count"] == 0
+
+    @patch("src.api.query.settings")
+    def test_query_validation_rejects_too_many_joins(self, mock_settings, client: TestClient):
+        """Test that query validation rejects queries with too many JOINs."""
+        # Enable query validation with JOIN limit
+        mock_settings.query_validation_enabled = True
+        mock_settings.query_require_select = True
+        mock_settings.query_max_joins = 2
+        mock_settings.query_max_subqueries = None
+        mock_settings.query_max_unions = None
+        mock_settings.query_max_tables = None
+        mock_settings.query_max_length = None
+
+        # Query with 3 JOINs
+        query = "SELECT * FROM a JOIN b ON a.id = b.id JOIN c ON b.id = c.id JOIN d ON c.id = d.id"
+
+        response = client.post(
+            "/fusion/query",
+            json={
+                "query": query,
+                "max_rows": 100,
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["error"] is not None
+        assert "JOIN" in data["error"]
+        assert data["row_count"] == 0
+
+    @patch("src.api.query.settings")
+    def test_query_validation_allows_valid_query(self, mock_settings, client: TestClient):
+        """Test that query validation allows valid queries."""
+        # Enable query validation
+        mock_settings.query_validation_enabled = True
+        mock_settings.query_require_select = True
+        mock_settings.query_max_joins = 10
+        mock_settings.query_max_subqueries = 5
+        mock_settings.query_max_unions = 10
+        mock_settings.query_max_tables = 20
+        mock_settings.query_max_length = 100000
+
+        columns = ["id"]
+        rows = [(1,)]
+
+        with patch("src.api.query.trino_client") as mock_client:
+            mock_conn = Mock()
+            mock_cursor = Mock()
+            mock_cursor.description = [(col,) for col in columns]
+            mock_cursor.fetchmany.return_value = rows
+            mock_conn.cursor.return_value = mock_cursor
+            mock_conn.__enter__ = Mock(return_value=mock_conn)
+            mock_conn.__exit__ = Mock(return_value=False)
+            mock_client.get_connection.return_value = mock_conn
+
+            response = client.post(
+                "/fusion/query",
+                json={
+                    "query": "SELECT * FROM users",
+                    "max_rows": 100,
+                },
+            )
+
+            assert response.status_code == 200
+            data = response.json()
+            assert data["error"] is None
+            assert data["row_count"] == 1

@@ -12,6 +12,7 @@ from src.core.auth import APIKeyDep
 from src.core.config import settings
 from src.core.fusion import validate_sql
 from src.core.query_cache import query_cache
+from src.core.query_validation import validate_query
 from src.core.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
@@ -68,29 +69,50 @@ async def execute_query(
     )
 
     try:
-        # Validate SQL query (basic validation)
-        # Note: Trino provides additional SQL injection protection
-        is_valid, validation_error = validate_sql(request.query)
-        if not is_valid:
-            logger.warning(
-                f"SQL validation failed: {validation_error}",
-                extra={
-                    "extra_fields": {
-                        "validation_error": validation_error,
-                        "query_preview": request.query[:200],
-                    }
-                },
+        # Enhanced query validation (if enabled)
+        if settings.query_validation_enabled:
+            is_valid, validation_error = validate_query(
+                request.query,
+                require_select=settings.query_require_select,
+                max_joins=settings.query_max_joins,
+                max_subqueries=settings.query_max_subqueries,
+                max_unions=settings.query_max_unions,
+                max_tables=settings.query_max_tables,
+                max_query_length=settings.query_max_length,
             )
-            # For query endpoint, we allow queries but log warnings
-            # In production, you may want to reject invalid queries
-            # return QueryResponse(
-            #     query=request.query,
-            #     columns=None,
-            #     rows=None,
-            #     row_count=0,
-            #     execution_time_ms=0,
-            #     error=f"SQL validation failed: {validation_error}",
-            # )
+            if not is_valid:
+                logger.warning(
+                    f"Query validation failed: {validation_error}",
+                    extra={
+                        "extra_fields": {
+                            "validation_error": validation_error,
+                            "query_preview": request.query[:200],
+                        }
+                    },
+                )
+                return QueryResponse(
+                    query=request.query,
+                    columns=None,
+                    rows=None,
+                    row_count=0,
+                    execution_time_ms=0,
+                    error=f"Query validation failed: {validation_error}",
+                )
+        else:
+            # Basic SQL validation (fallback)
+            is_valid, validation_error = validate_sql(request.query)
+            if not is_valid:
+                logger.warning(
+                    f"SQL validation failed: {validation_error}",
+                    extra={
+                        "extra_fields": {
+                            "validation_error": validation_error,
+                            "query_preview": request.query[:200],
+                        }
+                    },
+                )
+                # For query endpoint, we allow queries but log warnings when validation is disabled
+                # When enhanced validation is enabled, we reject invalid queries
 
         # Check cache first (only for SELECT queries)
         cached_result = None
