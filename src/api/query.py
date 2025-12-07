@@ -11,6 +11,12 @@ from src.api.models import QueryRequest, QueryResponse
 from src.core.auth import APIKeyDep
 from src.core.config import settings
 from src.core.fusion import validate_sql
+from src.core.metrics import (
+    errors_total,
+    query_duration_seconds,
+    query_executions_total,
+    query_rows_returned,
+)
 from src.core.query_cache import query_cache
 from src.core.query_validation import validate_query
 from src.core.trino_client import trino_client
@@ -331,8 +337,15 @@ async def execute_query(
 
     except Exception as exc:
         execution_time_ms = (time.perf_counter() - start_time) * 1000
+        execution_time_seconds = execution_time_ms / 1000.0
         error_message = str(exc)
         error_type = type(exc).__name__
+
+        # Record error metrics
+        catalog_label = request.catalog or "unknown"
+        query_executions_total.labels(status="error", catalog=catalog_label).inc()
+        errors_total.labels(type=error_type, endpoint="/fusion/query").inc()
+        query_duration_seconds.labels(catalog=catalog_label).observe(execution_time_seconds)
 
         logger.error(
             f"Query execution failed: {error_type}",

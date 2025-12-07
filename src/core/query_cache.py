@@ -11,6 +11,14 @@ from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# Import metrics (optional, won't fail if prometheus_client not available)
+try:
+    from src.core.metrics import cache_hits_total, cache_misses_total, cache_size
+except ImportError:
+    cache_hits_total = None
+    cache_misses_total = None
+    cache_size = None
+
 
 class CacheBackend(Protocol):
     """Protocol for cache backends."""
@@ -100,6 +108,8 @@ class QueryCache:
 
         if key not in self._cache:
             self._misses += 1
+            if cache_misses_total:
+                cache_misses_total.labels(backend="memory").inc()
             return None
 
         entry = self._cache[key]
@@ -108,11 +118,17 @@ class QueryCache:
         if time.time() - entry["timestamp"] > self.ttl:
             del self._cache[key]
             self._misses += 1
+            if cache_misses_total:
+                cache_misses_total.labels(backend="memory").inc()
+            if cache_size:
+                cache_size.labels(backend="memory").set(len(self._cache))
             return None
 
         # Move to end (LRU)
         self._cache.move_to_end(key)
         self._hits += 1
+        if cache_hits_total:
+            cache_hits_total.labels(backend="memory").inc()
         return entry["result"]
 
     def set(
@@ -141,6 +157,10 @@ class QueryCache:
             "result": result,
             "timestamp": time.time(),
         }
+
+        # Update cache size metric
+        if cache_size:
+            cache_size.labels(backend="memory").set(len(self._cache))
 
     def clear(self) -> None:
         """Clear all cached entries."""

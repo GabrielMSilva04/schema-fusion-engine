@@ -11,6 +11,18 @@ from trino.dbapi import Connection
 
 logger = logging.getLogger(__name__)
 
+# Import metrics (optional, won't fail if prometheus_client not available)
+try:
+    from src.core.metrics import (
+        connection_pool_available,
+        connection_pool_created_total,
+        connection_pool_size,
+    )
+except ImportError:
+    connection_pool_size = None
+    connection_pool_available = None
+    connection_pool_created_total = None
+
 
 class TrinoConnectionPool:
     """Simple connection pool for Trino connections."""
@@ -89,6 +101,8 @@ class TrinoConnectionPool:
             conn = self._create_connection(catalog=catalog, schema=schema)
             with self._lock:
                 self._created += 1
+                if connection_pool_created_total:
+                    connection_pool_created_total.inc()
 
         try:
             yield conn
@@ -124,9 +138,15 @@ class TrinoConnectionPool:
     def stats(self) -> dict[str, Any]:
         """Get pool statistics."""
         with self._lock:
+            available = len(self._pool)
+            # Update metrics
+            if connection_pool_size:
+                connection_pool_size.set(self.pool_size)
+            if connection_pool_available:
+                connection_pool_available.set(available)
             return {
                 "pool_size": self.pool_size,
-                "available": len(self._pool),
+                "available": available,
                 "created": self._created,
             }
 

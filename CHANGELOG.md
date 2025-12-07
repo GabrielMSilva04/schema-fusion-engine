@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved health checks with readiness/liveness probes
 - Production Docker Compose configuration
 - Enhanced API documentation with examples
+- Custom Prometheus metrics for detailed monitoring
+- Grafana dashboard templates for visualization
+- AlertManager rules for automated alerting
+- Release automation workflow (GitHub Actions)
+- Automated version bumping and changelog generation
 
 ### Changed
 - Query cache now supports both memory and Redis backends
