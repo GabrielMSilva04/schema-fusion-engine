@@ -6,6 +6,8 @@ import time
 from fastapi import APIRouter, Depends, Request
 
 from src.api.models import QueryRequest, QueryResponse
+from src.core.auth import APIKeyDep
+from src.core.fusion import validate_sql
 from src.core.query_cache import query_cache
 from src.core.trino_client import trino_client
 
@@ -22,6 +24,7 @@ def get_request_id(request: Request) -> str:
 @router.post("/query", response_model=QueryResponse)
 async def execute_query(
     request: QueryRequest,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> QueryResponse:
     """
@@ -62,6 +65,30 @@ async def execute_query(
     )
 
     try:
+        # Validate SQL query (basic validation)
+        # Note: Trino provides additional SQL injection protection
+        is_valid, validation_error = validate_sql(request.query)
+        if not is_valid:
+            logger.warning(
+                f"SQL validation failed: {validation_error}",
+                extra={
+                    "extra_fields": {
+                        "validation_error": validation_error,
+                        "query_preview": request.query[:200],
+                    }
+                },
+            )
+            # For query endpoint, we allow queries but log warnings
+            # In production, you may want to reject invalid queries
+            # return QueryResponse(
+            #     query=request.query,
+            #     columns=None,
+            #     rows=None,
+            #     row_count=0,
+            #     execution_time_ms=0,
+            #     error=f"SQL validation failed: {validation_error}",
+            # )
+
         # Check cache first (only for SELECT queries)
         cached_result = None
         if query_cache and request.query.strip().upper().startswith("SELECT"):

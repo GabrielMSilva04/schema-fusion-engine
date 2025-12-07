@@ -290,6 +290,7 @@ pre-commit run --all-files
 - [Deployment Guide](docs/deployment.md) - Production deployment instructions
 - [Configuration](docs/configuration.md) - Environment variables and settings
 - [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
+- [Security Guide](docs/security.md) - Security considerations and best practices
 
 ## References
 

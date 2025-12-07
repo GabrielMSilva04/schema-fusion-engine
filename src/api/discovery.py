@@ -4,6 +4,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from src.core.auth import APIKeyDep
 from src.core.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,10 @@ def get_request_id(request: Request) -> str:
 
 
 @router.get("/catalogs")
-async def list_catalogs(request_id: str = Depends(get_request_id)) -> dict:
+async def list_catalogs(
+    api_key: APIKeyDep,
+    request_id: str = Depends(get_request_id),
+) -> dict:
     """
     List all available catalogs (data sources) in Trino.
 
@@ -62,6 +66,7 @@ async def list_catalogs(request_id: str = Depends(get_request_id)) -> dict:
 @router.get("/catalogs/{catalog}/schemas")
 async def list_schemas(
     catalog: str,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict:
     """
@@ -119,6 +124,7 @@ async def list_schemas(
 async def list_tables(
     catalog: str,
     schema: str,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict:
     """
@@ -182,6 +188,7 @@ async def get_table_info(
     catalog: str,
     schema: str,
     table: str,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict:
     """

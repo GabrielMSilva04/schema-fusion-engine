@@ -11,6 +11,7 @@ from src.api.models import (
     MatchRequest,
     MatchResponse,
 )
+from src.core.auth import APIKeyDep
 from src.core.matching import (
     batch_match_tables,
     clear_match_cache,
@@ -29,6 +30,7 @@ def get_request_id(request: Request) -> str:
 @router.post("/match", response_model=MatchResponse)
 async def match_schemas(
     request: MatchRequest,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> MatchResponse:
     """
@@ -135,6 +137,7 @@ async def match_schemas(
 @router.post("/match/batch", response_model=BatchMatchResponse)
 async def batch_match_schemas(
     request: BatchMatchRequest,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> BatchMatchResponse:
     """
@@ -240,6 +243,7 @@ async def batch_match_schemas(
 
 @router.delete("/match/cache")
 async def clear_match_cache_endpoint(
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict[str, str]:
     """

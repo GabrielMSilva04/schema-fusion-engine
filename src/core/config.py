@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True  # Enable rate limiting
     rate_limit_per_minute: int = 60  # Requests per minute per IP
 
+    # Authentication Configuration
+    api_key_enabled: bool = False  # Enable API key authentication (set to True in production)
+    api_key: str = ""  # API key for authentication (set via SCHEMAFUSION_API_KEY env var)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

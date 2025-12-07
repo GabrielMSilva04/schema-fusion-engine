@@ -6,6 +6,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import CreateViewRequest, ViewResponse
+from src.core.auth import APIKeyDep
 from src.core.config import settings
 from src.core.fusion import generate_fusion_from_matches, update_fusion_view
 from src.core.trino_client import trino_client
@@ -22,6 +23,7 @@ def get_request_id(request: Request) -> str:
 @router.post("/create-view", response_model=ViewResponse)
 async def create_fusion_view(
     request: CreateViewRequest,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> ViewResponse:
     """
@@ -150,6 +152,7 @@ async def create_fusion_view(
 async def update_view(
     view_name: str,
     request: CreateViewRequest,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> ViewResponse:
     """
@@ -311,6 +314,7 @@ async def update_view(
 async def list_views(
     catalog: str | None = None,
     schema: str | None = None,
+    api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict:
     """
@@ -386,6 +390,7 @@ async def list_views(
 @router.delete("/views/{view_name}")
 async def delete_view(
     view_name: str,
+    api_key: APIKeyDep,
     catalog: str | None = None,
     schema: str | None = None,
     request_id: str = Depends(get_request_id),
