@@ -106,3 +106,4 @@ Default alert thresholds (configurable in `alertmanager-rules.yml`):
 
 Adjust thresholds based on your production requirements.
 
+

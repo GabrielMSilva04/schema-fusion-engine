@@ -4,9 +4,20 @@ import logging
 import time
 from typing import Any
 
-import psycopg2
-import redis
-from pymongo import MongoClient
+try:
+    import psycopg2
+except ImportError:
+    psycopg2 = None  # type: ignore[assignment, misc]
+
+try:
+    import redis
+except ImportError:
+    redis = None  # type: ignore[assignment, misc]
+
+try:
+    from pymongo import MongoClient
+except ImportError:
+    MongoClient = None  # type: ignore[assignment, misc]
 
 from src.core.config import settings
 from src.core.trino_client import trino_client
@@ -45,6 +56,8 @@ def check_postgres() -> tuple[bool, str]:
     Returns:
         Tuple of (is_healthy, message)
     """
+    if psycopg2 is None:
+        return False, "PostgreSQL check unavailable: psycopg2 not installed"
     try:
         conn = psycopg2.connect(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
@@ -71,6 +84,8 @@ def check_mongodb() -> tuple[bool, str]:
     Returns:
         Tuple of (is_healthy, message)
     """
+    if MongoClient is None:
+        return False, "MongoDB check unavailable: pymongo not installed"
     try:
         client: MongoClient = MongoClient(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
@@ -96,6 +111,8 @@ def check_redis() -> tuple[bool, str]:
     Returns:
         Tuple of (is_healthy, message)
     """
+    if redis is None:
+        return False, "Redis check unavailable: redis not installed"
     try:
         r = redis.Redis(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)

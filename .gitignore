@@ -6,6 +6,9 @@ __pycache__/
 # C extensions
 *.so
 
+# Local binaries (e.g., act)
+bin/
+
 # Distribution / packaging
 .Python
 build/
