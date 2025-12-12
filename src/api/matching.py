@@ -11,8 +11,8 @@ from src.api.models import (
     MatchRequest,
     MatchResponse,
 )
-from src.core.auth import APIKeyDep
-from src.core.matching import (
+from src.core.middleware.auth import APIKeyDep
+from src.core.matching.matching import (
     batch_match_tables,
     clear_match_cache,
     match_tables_with_cache,

@@ -11,8 +11,8 @@ from src.api.models import (
     StarSchemaQueryRequest,
     StarSchemaResponse,
 )
-from src.core.auth import APIKeyDep
-from src.core.star_schema import (
+from src.core.middleware.auth import APIKeyDep
+from src.core.fusion.star_schema import (
     create_star_schema,
     delete_star_schema,
     generate_star_schema_query,

@@ -7,5 +7,11 @@ Domain models represent the core business logic and are independent of
 infrastructure concerns (API, database, etc.).
 """
 
-__all__ = []
+from src.domain.entities import DataFragment, GlobalEntity, SchemaMatch
+
+__all__ = [
+    "GlobalEntity",
+    "DataFragment",
+    "SchemaMatch",
+]
 

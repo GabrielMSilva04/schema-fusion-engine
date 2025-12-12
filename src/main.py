@@ -7,11 +7,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.api import cache, discovery, fusion, matching, query, star_schema, system
-from src.core.config import settings
-from src.core.logging_config import setup_logging
-from src.core.middleware import RequestIDMiddleware
-from src.core.rate_limit import RateLimitMiddleware
-from src.core.request_limit import RequestSizeLimitMiddleware
+from src.core.infrastructure.config import settings
+from src.core.monitoring.logging_config import setup_logging
+from src.core.middleware.middleware import RequestIDMiddleware
+from src.core.middleware.rate_limit import RateLimitMiddleware
+from src.core.middleware.request_limit import RequestSizeLimitMiddleware
 
 # Setup logging
 setup_logging()
@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
 
     # Close connections
     try:
-        from src.core.trino_client import trino_client
+        from src.core.query.trino_client import trino_client
 
         if hasattr(trino_client, "_pool") and trino_client._pool:
             trino_client._pool.close_all()

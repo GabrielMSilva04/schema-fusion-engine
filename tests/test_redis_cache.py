@@ -4,13 +4,13 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from src.core.redis_cache import RedisQueryCache
+from src.core.query.redis_cache import RedisQueryCache
 
 
 class TestRedisQueryCache:
     """Test cases for RedisQueryCache."""
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_init_redis_cache(self, mock_redis_class):
         """Test Redis cache initialization."""
         mock_redis = Mock()
@@ -26,7 +26,7 @@ class TestRedisQueryCache:
         mock_redis_class.assert_called_once()
         mock_redis.ping.assert_called_once()
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_init_redis_cache_connection_failure(self, mock_redis_class):
         """Test Redis cache initialization with connection failure."""
         mock_redis = Mock()
@@ -37,7 +37,7 @@ class TestRedisQueryCache:
 
         assert cache._redis is None
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_generate_key(self, mock_redis_class):
         """Test cache key generation."""
         mock_redis = Mock()
@@ -53,7 +53,7 @@ class TestRedisQueryCache:
         assert key1 != key3  # Different queries should generate different keys
         assert key1.startswith("schemafusion:query:")
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_get_cache_hit(self, mock_redis_class):
         """Test getting cached result (cache hit)."""
         mock_redis = Mock()
@@ -70,7 +70,7 @@ class TestRedisQueryCache:
         assert cache._hits == 1
         assert cache._misses == 0
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_get_cache_miss(self, mock_redis_class):
         """Test getting cached result (cache miss)."""
         mock_redis = Mock()
@@ -85,7 +85,7 @@ class TestRedisQueryCache:
         assert cache._hits == 0
         assert cache._misses == 1
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_set_cache(self, mock_redis_class):
         """Test setting cache value."""
         mock_redis = Mock()
@@ -102,7 +102,7 @@ class TestRedisQueryCache:
         assert call_args[0][1] == 300  # TTL
         assert "SELECT 1" in call_args[0][2]  # JSON contains query
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_clear_cache(self, mock_redis_class):
         """Test clearing cache."""
         mock_redis = Mock()
@@ -121,7 +121,7 @@ class TestRedisQueryCache:
         assert cache._hits == 0
         assert cache._misses == 0
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_stats(self, mock_redis_class):
         """Test cache statistics."""
         mock_redis = Mock()
@@ -145,7 +145,7 @@ class TestRedisQueryCache:
         assert stats["redis"]["port"] == 6379
         assert stats["redis"]["db"] == 0
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_get_with_connection_error(self, mock_redis_class):
         """Test get operation when Redis connection fails."""
         mock_redis = Mock()
@@ -160,7 +160,7 @@ class TestRedisQueryCache:
         assert result is None
         assert cache._misses == 1
 
-    @patch("src.core.redis_cache.redis.Redis")
+    @patch("src.core.query.redis_cache.redis.Redis")
     def test_set_with_connection_error(self, mock_redis_class):
         """Test set operation when Redis connection fails."""
         mock_redis = Mock()

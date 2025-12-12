@@ -4,10 +4,10 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from src.core.config import settings
-from src.core.health_check import check_all, check_trino
-from src.core.query_cache import query_cache
-from src.core.trino_client import trino_client
+from src.core.infrastructure.config import settings
+from src.core.monitoring.health_check import check_all, check_trino
+from src.core.query.query_cache import query_cache
+from src.core.query.trino_client import trino_client
 
 router = APIRouter(tags=["system"])
 

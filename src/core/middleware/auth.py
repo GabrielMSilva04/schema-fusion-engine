@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import APIKeyHeader
 
-from src.core.config import settings
+from src.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
 

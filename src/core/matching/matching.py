@@ -8,31 +8,13 @@ from typing import Any
 
 from Levenshtein import ratio
 
-from src.core.trino_client import trino_client
+from src.core.query.trino_client import trino_client
+from src.exceptions.matching import ColumnFetchError
+from src.utils.constants import ID_PATTERNS, TYPE_COMPATIBILITY
 
 logger = logging.getLogger(__name__)
 
-# Common ID column patterns
-ID_PATTERNS = [
-    r"^id$",
-    r"^_id$",
-    r"^.*_id$",
-    r"^.*id$",
-    r"^uuid$",
-    r"^.*_uuid$",
-    r"^key$",
-    r"^.*_key$",
-    r"^pk$",
-    r"^.*_pk$",
-]
-
-# Type compatibility groups
-TYPE_COMPATIBILITY: dict[str, list[str]] = {
-    "numeric": ["integer", "bigint", "smallint", "tinyint", "decimal", "double", "real"],
-    "string": ["varchar", "char", "varbinary", "json"],
-    "date": ["date", "timestamp", "time"],
-    "boolean": ["boolean"],
-}
+from src.utils.constants import ID_PATTERNS, TYPE_COMPATIBILITY
 
 
 def fetch_columns(catalog: str, schema: str, table: str) -> list[str]:
@@ -54,7 +36,10 @@ def fetch_columns(catalog: str, schema: str, table: str) -> list[str]:
         logger.error(
             f"Failed to fetch columns for {catalog}.{schema}.{table}: {exc}",
         )
-        raise
+        raise ColumnFetchError(
+            f"Failed to fetch columns for {catalog}.{schema}.{table}",
+            details={"catalog": catalog, "schema": schema, "table": table},
+        ) from exc
 
 
 def fetch_columns_with_types(

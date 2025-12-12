@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 # Import metrics (optional, won't fail if prometheus_client not available)
 try:
-    from src.core.metrics import (
+    from src.core.monitoring.metrics import (
         connection_pool_available,
         connection_pool_created_total,
         connection_pool_size,

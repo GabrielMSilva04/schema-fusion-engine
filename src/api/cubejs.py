@@ -8,8 +8,8 @@ import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from src.core.auth import APIKeyDep
-from src.core.config import settings
+from src.core.middleware.auth import APIKeyDep
+from src.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
 

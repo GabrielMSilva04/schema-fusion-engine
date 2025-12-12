@@ -6,8 +6,8 @@ from typing import Any
 
 import redis
 
-from src.core.config import settings
-from src.core.trino_client import trino_client
+from src.core.infrastructure.config import settings
+from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 

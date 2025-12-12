@@ -7,8 +7,9 @@ by EasyBDI 2.0 architecture. Star schemas enable OLAP-style queries over fusion 
 import logging
 from typing import Any
 
-from src.core.config import settings
-from src.core.trino_client import trino_client
+from src.core.infrastructure.config import settings
+from src.core.query.trino_client import trino_client
+from src.exceptions.fusion import StarSchemaError
 
 logger = logging.getLogger(__name__)
 
@@ -73,12 +74,11 @@ def create_star_schema(star_schema_def: dict[str, Any]) -> dict[str, Any]:
 
     except Exception as exc:
         logger.error(f"Failed to create star schema: {exc}", exc_info=True)
-        return {
-            "status": "error",
-            "message": f"Failed to create star schema: {str(exc)}",
-            "star_schema_name": schema_name,
-            "sql": None,
-        }
+        error_msg = f"Failed to create star schema: {str(exc)}"
+        raise StarSchemaError(
+            error_msg,
+            details={"star_schema_name": schema_name},
+        ) from exc
 
 
 def generate_star_schema_query(

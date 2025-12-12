@@ -6,7 +6,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from src.core.matching import match_tables
+from src.core.matching.matching import match_tables
 
 console = Console()
 

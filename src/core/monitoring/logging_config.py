@@ -5,7 +5,7 @@ import logging
 import sys
 from typing import Any
 
-from src.core.config import settings
+from src.core.infrastructure.config import settings
 
 
 class StructuredFormatter(logging.Formatter):

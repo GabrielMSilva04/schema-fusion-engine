@@ -5,8 +5,8 @@ import json
 import typer
 from rich.console import Console
 
-from src.core.fusion import generate_fusion_from_matches
-from src.core.matching import match_tables
+from src.core.fusion.fusion import generate_fusion_from_matches
+from src.core.matching.matching import match_tables
 
 console = Console()
 

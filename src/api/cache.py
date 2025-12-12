@@ -5,8 +5,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
-from src.core.auth import APIKeyDep
-from src.core.query_cache import query_cache
+from src.core.middleware.auth import APIKeyDep
+from src.core.query.query_cache import query_cache
 
 logger = logging.getLogger(__name__)
 

@@ -8,8 +8,8 @@ from typing import Any
 
 from trino.dbapi import Connection
 
-from src.core.config import settings
-from src.core.connection_pool import TrinoConnectionPool
+from src.core.infrastructure.config import settings
+from src.core.infrastructure.connection_pool import TrinoConnectionPool
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +122,12 @@ class TrinoClient:
             return [row[0] for row in rows]
         except Exception as exc:
             logger.error(f"Failed to fetch catalogs: {exc}")
-            raise
+            from src.exceptions.trino import TrinoConnectionError
+
+            raise TrinoConnectionError(
+                "Failed to fetch catalogs from Trino",
+                details={"error": str(exc)},
+            ) from exc
 
     def get_schemas(self, catalog: str) -> list[str]:
         """

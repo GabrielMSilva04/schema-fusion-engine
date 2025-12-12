@@ -1,6 +1,6 @@
 """Tests for enhanced query validation."""
 
-from src.core.query_validation import (
+from src.core.query.query_validation import (
     analyze_query_complexity,
     validate_query,
     validate_query_complexity,
