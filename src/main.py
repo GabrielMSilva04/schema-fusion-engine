@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import cache, discovery, fusion, matching, query, system
+from src.api import cache, discovery, fusion, matching, query, star_schema, system
 from src.core.config import settings
 from src.core.logging_config import setup_logging
 from src.core.middleware import RequestIDMiddleware
@@ -122,6 +122,7 @@ def create_app() -> FastAPI:
     app.include_router(fusion.router)
     app.include_router(query.router)
     app.include_router(cache.router)
+    app.include_router(star_schema.router)  # Star schema endpoints
 
     # Register Cube.js router if enabled
     if settings.cubejs_enabled:
