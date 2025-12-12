@@ -1,0 +1,94 @@
+"""Request and Response models for multi-source fusion views (3+ sources)."""
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class MultiSourceViewRequest(BaseModel):
+    """
+    Request model for creating fusion views with 3+ sources.
+
+    Example:
+        ```json
+        {
+            "view_name": "global_customers",
+            "sources": [
+                {"catalog": "postgres", "schema": "public", "table": "users", "alias": "pg"},
+                {"catalog": "mongo", "schema": "testdb", "table": "customers", "alias": "mongo"},
+                {"catalog": "mysql", "schema": "app", "table": "users", "alias": "mysql"}
+            ],
+            "matches": [
+                {
+                    "global": "email",
+                    "mappings": [
+                        {"source": "pg", "column": "email"},
+                        {"source": "mongo", "column": "email"},
+                        {"source": "mysql", "column": "email"}
+                    ]
+                }
+            ],
+            "join_keys": [
+                {"source": "pg", "column": "id"},
+                {"source": "mongo", "column": "_id"},
+                {"source": "mysql", "column": "user_id"}
+            ],
+            "fusion_type": "join"  # or "union"
+        }
+        ```
+    """
+
+    view_name: str = Field(..., description="Name for the view")
+    sources: list[dict[str, str]] = Field(
+        ...,
+        min_length=2,
+        description="List of source definitions: [{catalog, schema, table, alias}]",
+    )
+    matches: list[dict[str, Any]] = Field(
+        ...,
+        description="List of column matches across all sources",
+    )
+    join_keys: list[dict[str, str]] | None = Field(
+        None,
+        description="Join key columns for each source (required for JOIN fusion)",
+    )
+    fusion_type: str = Field(
+        "join",
+        description="Fusion type: 'join' for vertical partitioning, 'union' for horizontal",
+    )
+    enable_type_coercion: bool = Field(
+        True,
+        description="Enable type coercion for UNION ALL scenarios",
+    )
+
+
+class MultiSourceMatchRequest(BaseModel):
+    """Request model for matching schemas across 3+ sources."""
+
+    sources: list[dict[str, str]] = Field(
+        ...,
+        min_length=2,
+        description="List of source table definitions",
+    )
+    threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
+    type_aware: bool = Field(True, description="Enable type-aware matching")
+    auto_detect_join_keys: bool = Field(
+        True,
+        description="Automatically detect join keys across sources",
+    )
+
+
+class MultiSourceMatchResponse(BaseModel):
+    """Response model for multi-source schema matching."""
+
+    sources: list[dict[str, str]]
+    matches: list[dict[str, Any]]
+    match_count: int
+    threshold: float
+    detected_join_keys: list[dict[str, str]] | None = None
+
+
+
+
+
+

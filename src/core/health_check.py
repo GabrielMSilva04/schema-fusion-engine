@@ -4,9 +4,7 @@ import logging
 import time
 from typing import Any
 
-import psycopg2
 import redis
-from pymongo import MongoClient
 
 from src.core.config import settings
 from src.core.trino_client import trino_client
@@ -46,6 +44,11 @@ def check_postgres() -> tuple[bool, str]:
         Tuple of (is_healthy, message)
     """
     try:
+        try:
+            import psycopg2
+        except ImportError:
+            return False, "PostgreSQL driver (psycopg2) not installed"
+        
         conn = psycopg2.connect(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
             port=5432,
@@ -72,6 +75,11 @@ def check_mongodb() -> tuple[bool, str]:
         Tuple of (is_healthy, message)
     """
     try:
+        try:
+            from pymongo import MongoClient
+        except ImportError:
+            return False, "MongoDB driver (pymongo) not installed"
+        
         client: MongoClient = MongoClient(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
             port=27017,
@@ -98,9 +106,11 @@ def check_redis() -> tuple[bool, str]:
     """
     try:
         r = redis.Redis(
-            host=settings.trino_host,  # Using same host as Trino (localhost in dev)
-            port=6379,
-            socket_connect_timeout=3,
+            host=settings.redis_host,
+            port=settings.redis_port,
+            db=settings.redis_db,
+            password=settings.redis_password if settings.redis_password else None,
+            socket_connect_timeout=settings.redis_socket_connect_timeout,
             decode_responses=True,
         )
         # Test connection with ping

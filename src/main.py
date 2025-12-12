@@ -123,6 +123,16 @@ def create_app() -> FastAPI:
     app.include_router(query.router)
     app.include_router(cache.router)
 
+    # Register Cube.js router if enabled
+    if settings.cubejs_enabled:
+        try:
+            from src.api import cubejs
+
+            app.include_router(cubejs.router)
+            logger.info("Cube.js integration enabled")
+        except ImportError as exc:
+            logger.warning(f"Cube.js integration not available: {exc}")
+
     return app
 
 
