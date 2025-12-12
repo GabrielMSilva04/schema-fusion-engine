@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Google Sheets connector support (requires OAuth2 credentials)
+- Google Sheets setup documentation
+- Google Sheets connector configuration
+
 ## [0.11.0] - 2025-12-12
 
 ### Added

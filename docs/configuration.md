@@ -225,6 +225,41 @@ File: `docker/trino/catalog/memory.properties`
 connector.name=memory
 ```
 
+### Google Sheets Connector
+
+File: `docker/trino/catalog/gsheets.properties`
+
+```properties
+connector.name=gsheets
+gsheets.credentials-path=/etc/trino/gsheets-credentials.json
+gsheets.metadata-sheet-id=${ENV:GSHEETS_METADATA_SHEET_ID}
+```
+
+**Setup Requirements:**
+1. Enable Google Sheets API in Google Cloud Console
+2. Create OAuth2 credentials (Service Account recommended)
+3. Place credentials JSON file at `docker/trino/gsheets-credentials.json`
+4. Create metadata sheet listing all queryable sheets (see [Google Sheets Setup Guide](google-sheets-setup.md))
+5. Set `GSHEETS_METADATA_SHEET_ID` environment variable in `.env` or `docker-compose.yml`
+6. Share Google Sheets with service account email
+
+**Configuration:**
+- Set `GSHEETS_METADATA_SHEET_ID` in `.env` file or `docker-compose.yml`
+- Default value is set in `docker-compose.yml` for development
+
+**Usage:**
+```sql
+-- List available tables (sheets)
+SHOW TABLES FROM gsheets.default;
+
+-- Query a Google Sheet (using table name from metadata sheet)
+SELECT * FROM gsheets.default.test;
+```
+
+For detailed setup instructions, see [Google Sheets Setup Guide](google-sheets-setup.md) and [Simple Guide](google-sheets-simple-guide.md).
+
+**Note:** Credentials file is excluded from version control (see `.gitignore`).
+
 ### CSV Support
 
 **Note**: Trino does not include a native CSV connector. CSV files are imported into PostgreSQL and accessed via the PostgreSQL connector.

@@ -1,0 +1,22 @@
+connector.name=gsheets
+# Google Sheets connector configuration
+# Requires Google OAuth2 credentials
+
+# Google Sheets credentials file path (JSON format)
+# This file should contain OAuth2 credentials for Google Sheets API access
+# See: https://developers.google.com/sheets/api/guides/authorizing
+gsheets.credentials-path=/etc/trino/gsheets-credentials.json
+
+# Metadata sheet ID - this sheet contains the list of all queryable sheets
+# Format: Table Name | Sheet ID | Sheet Name | Owner | Notes
+# Set via environment variable GSHEETS_METADATA_SHEET_ID in docker-compose.yml or .env
+gsheets.metadata-sheet-id=${ENV:GSHEETS_METADATA_SHEET_ID}
+
+# Optional: Sheet ID pattern (if you want to restrict access to specific sheets)
+# gsheets.sheets-pattern=.*
+
+# NOTE: To enable Google Sheets connector:
+# 1. Copy this file to gsheets.properties
+# 2. Set GSHEETS_METADATA_SHEET_ID environment variable
+# 3. Place credentials file at docker/trino/gsheets-credentials.json
+# 4. Restart Trino

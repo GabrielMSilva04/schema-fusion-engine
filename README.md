@@ -22,7 +22,8 @@ The project uses Docker Compose to orchestrate:
 - **Trino** (port 8080): Distributed query engine
 - **PostgreSQL** (port 5432): Relational data source (Vertical Partition A)
 - **MongoDB** (port 27017): NoSQL data source (Vertical Partition B)
-- **CSV Files**: CSV files can be imported into PostgreSQL or MongoDB (example files in `docker/trino/csv-data/`)
+- **CSV Files**: CSV files can be imported into PostgreSQL (example files in `docker/trino/csv-data/`)
+- **Google Sheets**: Query Google Sheets as tables (requires OAuth2 credentials)
 - **Redis** (port 6379): Caching layer
 
 ### Middleware (Python)

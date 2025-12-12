@@ -89,6 +89,8 @@ services:
       - "${TRINO_PORT:-8080}:8080"
     volumes:
       - ./docker/trino:/etc/trino
+      # Google Sheets credentials
+      - ./docker/trino/gsheets-credentials.json:/etc/trino/gsheets-credentials.json:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -113,6 +115,9 @@ services:
           memory: 1G
     environment:
       - JAVA_OPTS=-Xmx3G -Xms1G
+      # Google Sheets configuration (optional - only set if using Google Sheets connector)
+      # Set GSHEETS_METADATA_SHEET_ID in .env file to enable Google Sheets connector
+      - GSHEETS_METADATA_SHEET_ID=${GSHEETS_METADATA_SHEET_ID}
 
   # Trino Coordinator (for cluster mode)
   # Use: docker compose --profile cluster up -d
