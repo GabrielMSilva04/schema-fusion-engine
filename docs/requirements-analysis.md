@@ -1,7 +1,7 @@
 # Requirements Analysis: SchemaFusion vs EasyBDI 2.0
 
 **Last Updated:** 2025-12-12
-**Current Version:** 0.11.0
+**Current Version:** 0.12.0
 
 This document analyzes the requirements based on:
 1. **EasyBDI Paper** (p190.pdf) - State-of-the-art reference
