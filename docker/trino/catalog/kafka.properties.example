@@ -1,0 +1,34 @@
+connector.name=kafka
+# Kafka connector configuration
+# Requires Kafka broker to be running
+
+# Kafka broker nodes (comma-separated list of host:port)
+# Use 'kafka:29092' for internal Docker network access
+# Use 'localhost:9092' for external access
+kafka.nodes=kafka:29092
+
+# List of Kafka topics to expose as tables
+# Format: schema.table (schema is optional, defaults to 'default')
+# Example: kafka.table-names=tpch.customer,tpch.orders,events.sales
+# Leave empty to auto-discover all topics (not recommended for production)
+kafka.table-names=
+
+# Hide internal Kafka columns (_partition_id, _partition_offset, _message_corrupt, _message)
+# Set to false to see internal columns (useful for debugging)
+kafka.hide-internal-columns=true
+
+# Kafka security configuration (optional)
+# kafka.security-protocol=SASL_PLAINTEXT
+# kafka.sasl.mechanism=PLAIN
+# kafka.sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="user" password="pass";
+
+# Kafka schema registry (optional - for Avro/JSON Schema support)
+# kafka.table-description-supplier=CONFLUENT
+# kafka.confluent-schema-registry-url=http://schema-registry:8081
+
+# NOTE: To enable Kafka connector:
+# 1. Copy this file to kafka.properties
+# 2. Configure kafka.nodes to point to your Kafka broker
+# 3. Set kafka.table-names to list the topics you want to query
+# 4. Ensure Kafka service is running in docker-compose.yml
+# 5. Restart Trino

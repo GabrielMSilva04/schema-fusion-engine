@@ -79,6 +79,67 @@ services:
     volumes:
       - redis_data:/data
 
+  # Zookeeper (required for Kafka)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: schemafusion-zookeeper
+    ports:
+      - "${ZOOKEEPER_PORT:-2181}:2181"
+    networks:
+      - schemafusion-net
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 2181 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Kafka (optional - for streaming data sources)
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: schemafusion-kafka
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    networks:
+      - schemafusion-net
+    restart: unless-stopped
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   # Single-node Trino (default - for development)
   # Use: docker compose up -d
   # Note: When using cluster profile, stop this service: docker compose stop trino
@@ -89,6 +150,8 @@ services:
       - "${TRINO_PORT:-8080}:8080"
     volumes:
       - ./docker/trino:/etc/trino
+      # Google Sheets credentials
+      - ./docker/trino/gsheets-credentials.json:/etc/trino/gsheets-credentials.json:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -113,6 +176,9 @@ services:
           memory: 1G
     environment:
       - JAVA_OPTS=-Xmx3G -Xms1G
+      # Google Sheets configuration (optional - only set if using Google Sheets connector)
+      # Set GSHEETS_METADATA_SHEET_ID in .env file to enable Google Sheets connector
+      - GSHEETS_METADATA_SHEET_ID=${GSHEETS_METADATA_SHEET_ID}
 
   # Trino Coordinator (for cluster mode)
   # Use: docker compose --profile cluster up -d
