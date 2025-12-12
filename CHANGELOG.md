@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2025-12-12
+
+### Added
+- CSV connector support for Trino
+- CSV data directory with example files (customers.csv, products.csv, sales.csv)
+- CSV connector configuration documentation
+- Trino cluster mode support with Docker Compose profiles (coordinator + workers)
+
+### Changed
+- Updated requirements analysis to mark CSV support as complete
+- Updated configuration documentation with CSV connector details
+- Updated README.md with CSV support information
+
 ## [0.10.0] - 2025-12-12
 
 ### Added
@@ -141,4 +154,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.3.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/releases/tag/v0.1.0
-

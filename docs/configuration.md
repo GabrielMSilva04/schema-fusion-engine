@@ -225,6 +225,27 @@ File: `docker/trino/catalog/memory.properties`
 connector.name=memory
 ```
 
+### CSV Connector
+
+File: `docker/trino/catalog/csv.properties`
+
+```properties
+connector.name=csv
+csv.directory=/etc/trino/csv-data
+```
+
+CSV files should be placed in `docker/trino/csv-data/` directory. Each CSV file becomes a table in Trino. The CSV connector automatically detects CSV files and exposes them as tables.
+
+**Example CSV file structure:**
+```
+docker/trino/csv-data/
+├── customers.csv
+├── products.csv
+└── sales.csv
+```
+
+Each CSV file will be accessible as a table: `csv.default.customers`, `csv.default.products`, etc.
+
 ## Runtime Configuration
 
 ### Python Settings
@@ -317,4 +338,3 @@ services:
       - TRINO_PORT=8080
       - LOG_LEVEL=INFO
 ```
-

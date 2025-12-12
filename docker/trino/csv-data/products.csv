@@ -1,0 +1,6 @@
+product_id,product_name,category,price,stock_quantity
+101,Laptop,Electronics,999.99,50
+102,Smartphone,Electronics,699.99,100
+103,Desk Chair,Furniture,199.99,75
+104,Monitor,Electronics,299.99,60
+105,Keyboard,Electronics,79.99,200

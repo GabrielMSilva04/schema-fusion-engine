@@ -22,9 +22,10 @@ This document analyzes the requirements based on:
 
 ### 3. **Heterogeneous Data Sources**
 - ✅ **Status**: Implemented
-- **Current**: PostgreSQL, MongoDB
+- **Current**: PostgreSQL, MongoDB, CSV files (v0.11.0+)
 - **EasyBDI supports**: PostgreSQL, MongoDB, MySQL, CSV, Kafka, Redis, Google Sheets
-- **Gap**: Missing CSV, Kafka, Google Sheets connectors
+- **Implementation**: CSV connector configured in Trino, CSV files in `docker/trino/csv-data/`
+- **Gap**: Missing Kafka, Google Sheets connectors (MySQL can be added via Trino connector)
 
 ### 4. **Global Schema Creation**
 - ⚠️ **Status**: Partially Implemented
@@ -100,7 +101,7 @@ This document analyzes the requirements based on:
 | REST API | ✅ | ✅ | ✅ | ✅ Complete |
 | Cube.js Integration | ✅ | ✅ | ✅ | ✅ Complete (UI enabled v0.10.0) |
 | Multi-source (3+) | ✅ | ✅ | ⚠️ | ⚠️ Skeleton only |
-| CSV Support | ✅ | ✅ | ❌ | ❌ Missing |
+| CSV Support | ✅ | ✅ | ✅ | ✅ Complete (v0.11.0+) |
 | Kafka Support | ✅ | ✅ | ❌ | ❌ Missing |
 | Google Sheets | ✅ | ✅ | ❌ | ❌ Missing |
 
@@ -142,7 +143,7 @@ This document analyzes the requirements based on:
 ### Low Priority (Future Enhancements)
 
 6. **Additional Data Sources** 🟢
-   - CSV files
+   - ✅ CSV files (completed v0.11.0+)
    - Kafka streams
    - Google Sheets
    - **Impact**: Low (assignment doesn't require all)
