@@ -7,10 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2025-12-12
+
 ### Added
+- Multi-source fusion support (3+ sources) with N-way JOIN and UNION ALL
+- Multi-source fusion API endpoint (`POST /fusion/create-multi-view`)
+- Automatic join key detection for multi-source fusion
+- Kafka connector support (Confluent Platform 7.6.0)
+- Kafka and Zookeeper services in Docker Compose
+- Kafka setup documentation (`docs/kafka-setup.md`)
 - Google Sheets connector support (requires OAuth2 credentials)
 - Google Sheets setup documentation
 - Google Sheets connector configuration
+- Enhanced environment configuration template (`env.example`)
+
+### Changed
+- Refactored `TYPE_COERCION_MAP` to `src/utils/type_converters.py` (removed duplication)
+- Updated `fusion.py` to import `TYPE_COERCION_MAP` from utils
+- Updated `fusion_multi_source.py` to import `TYPE_COERCION_MAP` from utils
+- Streamlined PROJECT_ANALYSIS.md (removed redundant information)
+- Updated requirements analysis to mark multi-source fusion and Kafka as complete
+
+### Fixed
+- Removed code duplication for type coercion mapping
 
 ## [0.11.0] - 2025-12-12
 

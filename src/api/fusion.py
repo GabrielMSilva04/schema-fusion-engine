@@ -5,10 +5,15 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from src.api.models import CreateViewRequest, ViewResponse
-from src.core.middleware.auth import APIKeyDep
-from src.core.infrastructure.config import settings
+from src.api.models import (
+    CreateViewRequest,
+    MultiSourceViewRequest,
+    ViewResponse,
+)
 from src.core.fusion.fusion import generate_fusion_from_matches, update_fusion_view
+from src.core.fusion.fusion_multi_source import generate_multi_source_fusion
+from src.core.infrastructure.config import settings
+from src.core.middleware.auth import APIKeyDep
 from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
@@ -145,6 +150,142 @@ async def create_fusion_view(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create fusion view '{request.view_name}': {error_message}",
+        ) from exc
+
+
+@router.post("/create-multi-view", response_model=ViewResponse)
+async def create_multi_source_fusion_view(
+    request: MultiSourceViewRequest,
+    api_key: APIKeyDep,
+    request_id: str = Depends(get_request_id),
+) -> ViewResponse:
+    """
+    Create a federated view that combines data from 3+ sources.
+
+    Generates a Trino view that joins or unions data from multiple tables
+    based on schema matching results.
+
+    Args:
+        request: Multi-source view request with sources, matches, and join keys
+
+    Returns:
+        ViewResponse with creation status and SQL
+
+    Example:
+        ```json
+        {
+            "view_name": "global_customers",
+            "sources": [
+                {"catalog": "postgres", "schema": "public", "table": "users", "alias": "pg"},
+                {"catalog": "mongo", "schema": "testdb", "table": "customers", "alias": "mongo"},
+                {"catalog": "kafka", "schema": "default", "table": "user-events", "alias": "kafka"}
+            ],
+            "matches": [
+                {
+                    "global": "email",
+                    "mappings": [
+                        {"source": "pg", "column": "email"},
+                        {"source": "mongo", "column": "email"},
+                        {"source": "kafka", "column": "user_email"}
+                    ]
+                }
+            ],
+            "join_keys": [
+                {"source": "pg", "column": "id"},
+                {"source": "mongo", "column": "_id"},
+                {"source": "kafka", "column": "user_id"}
+            ],
+            "fusion_type": "join"
+        }
+        ```
+    """
+    start_time = time.perf_counter()
+
+    source_refs = [f"{s['catalog']}.{s['schema']}.{s['table']}" for s in request.sources]
+
+    logger.info(
+        f"Multi-source fusion view creation started: {request.view_name}",
+        extra={
+            "extra_fields": {
+                "view_name": request.view_name,
+                "source_count": len(request.sources),
+                "sources": source_refs,
+                "match_count": len(request.matches),
+                "fusion_type": request.fusion_type,
+            }
+        },
+    )
+
+    try:
+        result = generate_multi_source_fusion(
+            view_name=request.view_name,
+            sources=request.sources,
+            matches=request.matches,
+            join_keys=request.join_keys,
+            fusion_type=request.fusion_type,
+            enable_type_coercion=request.enable_type_coercion,
+        )
+
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+
+        if result["status"] == "error":
+            logger.error(
+                f"Multi-source fusion view creation failed: {result['message']}",
+                extra={
+                    "extra_fields": {
+                        "view_name": request.view_name,
+                        "error_message": result["message"],
+                        "execution_time_ms": round(execution_time_ms, 2),
+                    }
+                },
+            )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Failed to create multi-source fusion view '{request.view_name}': {result['message']}",
+            )
+
+        logger.info(
+            f"Multi-source fusion view created successfully: {request.view_name}",
+            extra={
+                "extra_fields": {
+                    "view_name": request.view_name,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "sql_length": len(result.get("sql", "")),
+                    "source_count": len(request.sources),
+                }
+            },
+        )
+
+        return ViewResponse(
+            status=result["status"],
+            message=result["message"],
+            view_name=result.get("view_name") or request.view_name,
+            sql=result["sql"],
+        )
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        execution_time_ms = (time.perf_counter() - start_time) * 1000
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Multi-source fusion view creation failed: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "view_name": request.view_name,
+                    "execution_time_ms": round(execution_time_ms, 2),
+                }
+            },
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create multi-source fusion view '{request.view_name}': {error_message}",
         ) from exc
 
 

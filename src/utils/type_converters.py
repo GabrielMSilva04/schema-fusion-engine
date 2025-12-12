@@ -2,6 +2,36 @@
 
 import re
 
+# Type coercion mapping: maps Trino types to a common type for UNION ALL
+TYPE_COERCION_MAP: dict[str, str] = {
+    # Numeric types -> DOUBLE
+    "tinyint": "DOUBLE",
+    "smallint": "DOUBLE",
+    "integer": "DOUBLE",
+    "bigint": "DOUBLE",
+    "decimal": "DOUBLE",
+    "real": "DOUBLE",
+    "double": "DOUBLE",
+    # String types -> VARCHAR
+    "varchar": "VARCHAR",
+    "char": "VARCHAR",
+    "varbinary": "VARCHAR",
+    # Date/time types -> TIMESTAMP
+    "date": "TIMESTAMP",
+    "time": "TIMESTAMP",
+    "timestamp": "TIMESTAMP",
+    # Boolean -> BOOLEAN
+    "boolean": "BOOLEAN",
+    # JSON -> JSON
+    "json": "JSON",
+    # MongoDB ObjectId -> VARCHAR
+    "objectid": "VARCHAR",
+    # Arrays -> JSON
+    "array": "JSON",
+    # Maps -> JSON
+    "map": "JSON",
+}
+
 
 def normalize_trino_type(type_str: str) -> str:
     """
