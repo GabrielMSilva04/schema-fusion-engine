@@ -15,6 +15,7 @@ These catalogs are required for SchemaFusion to function:
 These catalogs are optional and can be removed if not needed:
 
 - `gsheets.properties` - Google Sheets connector (optional)
+- `kafka.properties` - Kafka connector (optional)
 
 ### Google Sheets Connector
 
@@ -53,6 +54,52 @@ To disable Google Sheets:
 **Important:**
 - If `gsheets.properties` exists but `GSHEETS_METADATA_SHEET_ID` is not set, Trino will fail to start
 - To avoid this, only create `gsheets.properties` when you're ready to configure Google Sheets
+- By default, the file doesn't exist, so Trino starts fine without it
+
+### Kafka Connector
+
+**By default, Kafka connector is DISABLED** (no `kafka.properties` file exists).
+
+To enable Kafka:
+
+1. Ensure Kafka and Zookeeper services are running in `docker-compose.yml`:
+   ```bash
+   docker compose up -d zookeeper kafka
+   ```
+
+2. Copy the example file:
+   ```bash
+   cp docker/trino/catalog/kafka.properties.example docker/trino/catalog/kafka.properties
+   ```
+
+3. Edit `kafka.properties` and configure:
+   - `kafka.nodes` - Kafka broker address (use `kafka:29092` for Docker)
+   - `kafka.table-names` - List of topics to expose as tables (comma-separated)
+
+4. Restart Trino:
+   ```bash
+   docker compose restart trino
+   ```
+
+5. Query Kafka topics:
+   ```sql
+   SHOW TABLES FROM kafka.default;
+   SELECT * FROM kafka.default."your-topic-name";
+   ```
+
+To disable Kafka:
+
+1. Remove `kafka.properties`:
+   ```bash
+   rm docker/trino/catalog/kafka.properties
+   ```
+2. Restart Trino
+
+**Note:** The `kafka.properties.example` file is a template and can be kept. Only remove `kafka.properties` if you want to disable the connector.
+
+**Important:**
+- Kafka connector requires Kafka broker to be running
+- If `kafka.properties` exists but Kafka is not available, queries will fail (but Trino will start)
 - By default, the file doesn't exist, so Trino starts fine without it
 
 ## Adding New Connectors
