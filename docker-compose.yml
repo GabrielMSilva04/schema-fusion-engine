@@ -85,7 +85,7 @@ services:
     ports:
       - "${TRINO_PORT:-8080}:8080"
     volumes:
-      - ./trino:/etc/trino
+      - ./docker/trino:/etc/trino
     depends_on:
       postgres:
         condition: service_healthy
@@ -154,7 +154,7 @@ services:
       - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
       - CORS_ENABLED=${CORS_ENABLED:-false}
     env_file:
-      - ../.env
+      - .env
 
   cubejs:
     image: cubejs/cube:latest
@@ -184,7 +184,7 @@ services:
           cpus: '0.5'
           memory: 512M
     environment:
-      - CUBEJS_DEV_MODE=${CUBEJS_DEV_MODE:-false}
+      - CUBEJS_DEV_MODE=${CUBEJS_DEV_MODE:-true}
       - CUBEJS_API_SECRET=${CUBEJS_API_SECRET:-test-secret-change-in-production}
       - CUBEJS_DB_TYPE=trino
       - CUBEJS_DB_HOST=trino
@@ -197,9 +197,9 @@ services:
       - CUBEJS_SCHEDULED_REFRESH_DEFAULT=true
       - CUBEJS_SCHEDULED_REFRESH_TIMEZONE=UTC
     volumes:
-      - ./cubejs/cube.js:/cube/conf/cube.js:ro
-      - ./cubejs/schema:/cube/conf/schema
-      - ./cubejs/.cubestore:/cube/.cubestore
+      - ./docker/cubejs/cube.js:/cube/conf/cube.js:ro
+      - ./docker/cubejs/schema:/cube/conf/schema
+      - ./docker/cubejs/.cubestore:/cube/.cubestore
 
 networks:
   schemafusion-net:
