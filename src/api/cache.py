@@ -284,4 +284,3 @@ async def invalidate_cache_pattern(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={"status": "error", "message": f"Failed to invalidate cache: {str(exc)}"},
         ) from exc
-

@@ -31,4 +31,3 @@ class TableNotFoundError(QueryExecutionError):
     """Raised when a table is not found."""
 
     pass
-

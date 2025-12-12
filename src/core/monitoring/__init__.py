@@ -1,6 +1,12 @@
 """Monitoring and observability modules for SchemaFusion."""
 
-from src.core.monitoring.health_check import check_all, check_mongodb, check_postgres, check_redis, check_trino
+from src.core.monitoring.health_check import (
+    check_all,
+    check_mongodb,
+    check_postgres,
+    check_redis,
+    check_trino,
+)
 from src.core.monitoring.logging_config import setup_logging
 from src.core.monitoring.metrics import (
     cache_hits_total,
@@ -49,4 +55,3 @@ __all__ = [
     "requests_total",
     "request_duration_seconds",
 ]
-

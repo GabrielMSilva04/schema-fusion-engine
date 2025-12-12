@@ -96,4 +96,3 @@ class SchemaMatch:
     def target_name(self) -> str:
         """Get target table full name."""
         return f"{self.target_catalog}.{self.target_schema}.{self.target_table}"
-

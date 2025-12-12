@@ -9,7 +9,7 @@ are visible to the query engine.
 from __future__ import annotations
 
 import sys
-from typing import Iterable
+from collections.abc import Iterable
 
 import trino
 from trino.dbapi import Connection
@@ -63,5 +63,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-

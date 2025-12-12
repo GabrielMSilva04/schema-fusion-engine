@@ -13,4 +13,3 @@ __all__ = [
     "normalize_trino_type",
     "get_common_type",
 ]
-

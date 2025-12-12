@@ -42,4 +42,3 @@ __all__ = [
     "get_star_schema",
     "delete_star_schema",
 ]
-

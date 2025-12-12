@@ -20,9 +20,7 @@ router = APIRouter(tags=["system"])
         200: {
             "description": "Service is alive",
             "content": {
-                "application/json": {
-                    "example": {"status": "ok", "service": "schemafusion-api"}
-                }
+                "application/json": {"example": {"status": "ok", "service": "schemafusion-api"}}
             },
         }
     },

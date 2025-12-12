@@ -19,4 +19,3 @@ __all__ = [
     "fetch_columns",
     "fetch_columns_with_types",
 ]
-

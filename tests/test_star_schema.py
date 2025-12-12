@@ -2,8 +2,6 @@
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from src.core.fusion.star_schema import (
     create_star_schema,
     delete_star_schema,
@@ -30,7 +28,9 @@ class TestCreateStarSchema:
         # Mock database session
         mock_session = MagicMock()
         mock_get_session.return_value = mock_session
-        mock_session.query.return_value.filter_by.return_value.first.return_value = None  # No existing schema
+        mock_session.query.return_value.filter_by.return_value.first.return_value = (
+            None  # No existing schema
+        )
 
         star_schema_def = {
             "name": "sales_star",
@@ -47,9 +47,7 @@ class TestCreateStarSchema:
                     "name": "customer_dim",
                     "source_view": "customer_fusion_view",
                     "key_column": "customer_id",
-                    "attributes": [
-                        {"name": "customer_name", "source_column": "name"}
-                    ],
+                    "attributes": [{"name": "customer_name", "source_column": "name"}],
                 }
             ],
         }
@@ -116,9 +114,7 @@ class TestGenerateStarSchemaQuery:
         mock_schema.fact_table_def = {
             "name": "sales_facts",
             "source_view": "test_fusion_view",
-            "measures": [
-                {"name": "total_sales", "aggregation": "SUM", "source_column": "amount"}
-            ],
+            "measures": [{"name": "total_sales", "aggregation": "SUM", "source_column": "amount"}],
             "dimension_keys": ["customer_id"],
         }
         mock_schema.dimensions_def = [
@@ -126,9 +122,7 @@ class TestGenerateStarSchemaQuery:
                 "name": "customer_dim",
                 "source_view": "customer_fusion_view",
                 "key_column": "customer_id",
-                "attributes": [
-                    {"name": "customer_name", "source_column": "name"}
-                ],
+                "attributes": [{"name": "customer_name", "source_column": "name"}],
             }
         ]
         mock_schema.fact_view_name = "sales_star_sales_facts"
@@ -278,4 +272,3 @@ class TestDeleteStarSchema:
 
         assert result["status"] == "error"
         assert "not found" in result["message"]
-

@@ -44,9 +44,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         cutoff_time = current_time - 60  # Keep only last minute
 
         for ip in list(self._requests.keys()):
-            self._requests[ip] = [
-                ts for ts in self._requests[ip] if ts > cutoff_time
-            ]
+            self._requests[ip] = [ts for ts in self._requests[ip] if ts > cutoff_time]
             if not self._requests[ip]:
                 del self._requests[ip]
 
@@ -58,9 +56,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         cutoff_time = current_time - 60  # Last minute
 
         # Clean up old entries
-        self._requests[client_ip] = [
-            ts for ts in self._requests[client_ip] if ts > cutoff_time
-        ]
+        self._requests[client_ip] = [ts for ts in self._requests[client_ip] if ts > cutoff_time]
 
         # Check if limit exceeded
         if len(self._requests[client_ip]) >= self.requests_per_minute:
@@ -108,4 +104,3 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._cleanup_old_entries()
 
         return await call_next(request)
-

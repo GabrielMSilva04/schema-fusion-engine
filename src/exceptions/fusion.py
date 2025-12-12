@@ -19,4 +19,3 @@ class StarSchemaError(FusionError):
     """Raised when star schema operations fail."""
 
     pass
-

@@ -117,7 +117,9 @@ class TestRedisQueryCache:
         cache.clear()
 
         mock_redis.keys.assert_called_once_with("schemafusion:query:*")
-        mock_redis.delete.assert_called_once_with("schemafusion:query:key1", "schemafusion:query:key2")
+        mock_redis.delete.assert_called_once_with(
+            "schemafusion:query:key1", "schemafusion:query:key2"
+        )
         assert cache._hits == 0
         assert cache._misses == 0
 
@@ -173,4 +175,3 @@ class TestRedisQueryCache:
         # Should not raise exception, just silently fail
         cache.set("SELECT 1", result)
         # No assertion needed, just verify no exception
-

@@ -5,7 +5,6 @@ from typing import Any
 
 from src.core.infrastructure.config import settings
 from src.core.query.trino_client import trino_client
-from src.exceptions.fusion import ViewCreationError
 from src.utils.type_converters import get_common_type, normalize_trino_type
 
 logger = logging.getLogger(__name__)
@@ -41,8 +40,6 @@ TYPE_COERCION_MAP: dict[str, str] = {
 }
 
 
-
-
 def get_column_type_map(
     catalog: str,
     schema: str,
@@ -61,9 +58,7 @@ def get_column_type_map(
     """
     try:
         table_info = trino_client.get_table_info(catalog, schema, table)
-        return {
-            col["name"]: col["type"] for col in table_info.get("columns", [])
-        }
+        return {col["name"]: col["type"] for col in table_info.get("columns", [])}
     except Exception as exc:
         logger.warning(
             f"Failed to fetch column types for {catalog}.{schema}.{table}: {exc}",
@@ -317,7 +312,7 @@ def apply_fusion(view_sql: str, validate: bool = True) -> dict[str, Any]:
         view_name = view_sql.split("VIEW")[1].split("AS")[0].strip()
     except (IndexError, AttributeError):
         view_name = "unknown"
-    
+
     try:
         # Execute DDL statement
         trino_client.execute_query(view_sql)

@@ -86,15 +86,11 @@ class TestQueryWhitelist:
     def test_validate_multiple_allowed_operations(self):
         """Test validation with multiple allowed operations."""
         sql = "SELECT * FROM users"
-        is_valid, error = validate_query_whitelist(
-            sql, allowed_operations=["SELECT", "WITH"]
-        )
+        is_valid, error = validate_query_whitelist(sql, allowed_operations=["SELECT", "WITH"])
         assert is_valid
 
         sql2 = "WITH temp AS (SELECT 1) SELECT * FROM temp"
-        is_valid2, error2 = validate_query_whitelist(
-            sql2, allowed_operations=["SELECT", "WITH"]
-        )
+        is_valid2, error2 = validate_query_whitelist(sql2, allowed_operations=["SELECT", "WITH"])
         assert is_valid2
 
 
@@ -212,4 +208,3 @@ class TestComprehensiveQueryValidation:
             max_query_length=10000,
         )
         assert is_valid
-

@@ -13,4 +13,3 @@ class ColumnFetchError(MatchingError):
     """Raised when fetching column information fails."""
 
     pass
-

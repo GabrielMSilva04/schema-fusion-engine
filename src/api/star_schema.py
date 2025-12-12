@@ -11,7 +11,6 @@ from src.api.models import (
     StarSchemaQueryRequest,
     StarSchemaResponse,
 )
-from src.core.middleware.auth import APIKeyDep
 from src.core.fusion.star_schema import (
     create_star_schema,
     delete_star_schema,
@@ -19,6 +18,7 @@ from src.core.fusion.star_schema import (
     get_star_schema,
     list_star_schemas,
 )
+from src.core.middleware.auth import APIKeyDep
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/star-schema", tags=["star-schema"])
@@ -243,4 +243,3 @@ async def delete_star_schema_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete star schema: {str(exc)}",
         ) from exc
-

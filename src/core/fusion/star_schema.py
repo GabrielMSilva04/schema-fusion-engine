@@ -430,7 +430,11 @@ def generate_star_schema_query(
                 fk_col = fk
                 break
         if not fk_col and fact_table_def.get("dimension_keys"):
-            fk_col = fact_table_def["dimension_keys"][i] if i < len(fact_table_def["dimension_keys"]) else fact_table_def["dimension_keys"][0]
+            fk_col = (
+                fact_table_def["dimension_keys"][i]
+                if i < len(fact_table_def["dimension_keys"])
+                else fact_table_def["dimension_keys"][0]
+            )
 
         if fk_col:
             joins.append(f"LEFT JOIN {dim_view_ref} d{i} ON f.{fk_col} = d{i}.{dim_key}")

@@ -33,15 +33,9 @@ class DimensionDefinition(BaseModel):
     """Definition of a dimension table."""
 
     name: str = Field(..., description="Dimension name (e.g., 'customer_dim')")
-    source_view: str = Field(
-        ..., description="Source fusion view name (must exist in Trino)"
-    )
-    attributes: list[DimensionAttribute] = Field(
-        ..., description="List of dimension attributes"
-    )
-    key_column: str = Field(
-        ..., description="Primary key column name (e.g., 'customer_id')"
-    )
+    source_view: str = Field(..., description="Source fusion view name (must exist in Trino)")
+    attributes: list[DimensionAttribute] = Field(..., description="List of dimension attributes")
+    key_column: str = Field(..., description="Primary key column name (e.g., 'customer_id')")
     description: str | None = Field(default=None, description="Dimension description")
 
 
@@ -49,13 +43,9 @@ class FactTableDefinition(BaseModel):
     """Definition of a fact table in a star schema."""
 
     name: str = Field(..., description="Fact table name (e.g., 'sales_facts')")
-    source_view: str = Field(
-        ..., description="Source fusion view name (must exist in Trino)"
-    )
+    source_view: str = Field(..., description="Source fusion view name (must exist in Trino)")
     measures: list[MeasureDefinition] = Field(..., description="List of measures")
-    dimension_keys: list[str] = Field(
-        ..., description="List of foreign key columns to dimensions"
-    )
+    dimension_keys: list[str] = Field(..., description="List of foreign key columns to dimensions")
     grain: str | None = Field(
         default=None,
         description="Grain description (e.g., 'One row per sale transaction')",
@@ -68,9 +58,7 @@ class StarSchemaDefinition(BaseModel):
 
     name: str = Field(..., description="Star schema name (e.g., 'sales_star_schema')")
     fact_table: FactTableDefinition = Field(..., description="Fact table definition")
-    dimensions: list[DimensionDefinition] = Field(
-        ..., description="List of dimension tables"
-    )
+    dimensions: list[DimensionDefinition] = Field(..., description="List of dimension tables")
     description: str | None = Field(default=None, description="Star schema description")
 
 
@@ -88,9 +76,7 @@ class StarSchemaQueryRequest(BaseModel):
     dimensions: list[str] = Field(
         default=[], description="List of dimension attributes to group by"
     )
-    filters: dict[str, Any] = Field(
-        default={}, description="Filters on dimension attributes"
-    )
+    filters: dict[str, Any] = Field(default={}, description="Filters on dimension attributes")
     limit: int | None = Field(default=None, description="Maximum number of rows")
 
 
@@ -106,7 +92,4 @@ class StarSchemaResponse(BaseModel):
 class StarSchemaListResponse(BaseModel):
     """Response listing all star schemas."""
 
-    star_schemas: list[dict[str, Any]] = Field(
-        ..., description="List of star schema metadata"
-    )
-
+    star_schemas: list[dict[str, Any]] = Field(..., description="List of star schema metadata")

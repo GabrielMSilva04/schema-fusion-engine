@@ -23,4 +23,3 @@ __all__ = [
     "create_cache_backend",
     "RedisQueryCache",
 ]
-

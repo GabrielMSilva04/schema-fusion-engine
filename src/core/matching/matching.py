@@ -14,8 +14,6 @@ from src.utils.constants import ID_PATTERNS, TYPE_COMPATIBILITY
 
 logger = logging.getLogger(__name__)
 
-from src.utils.constants import ID_PATTERNS, TYPE_COMPATIBILITY
-
 
 def fetch_columns(catalog: str, schema: str, table: str) -> list[str]:
     """
@@ -60,9 +58,7 @@ def fetch_columns_with_types(
     """
     try:
         table_info = trino_client.get_table_info(catalog, schema, table)
-        return {
-            col["name"]: col["type"] for col in table_info.get("columns", [])
-        }
+        return {col["name"]: col["type"] for col in table_info.get("columns", [])}
     except Exception as exc:
         logger.error(
             f"Failed to fetch columns with types for {catalog}.{schema}.{table}: {exc}",
@@ -461,7 +457,9 @@ def match_tables_with_cache(
         )
 
         if cache_key in _match_cache:
-            logger.debug(f"Cache hit for match: {catalog_a}.{schema_a}.{table_a} ↔ {catalog_b}.{schema_b}.{table_b}")
+            logger.debug(
+                f"Cache hit for match: {catalog_a}.{schema_a}.{table_a} ↔ {catalog_b}.{schema_b}.{table_b}"
+            )
             return _match_cache[cache_key]
 
     # Perform matching

@@ -71,4 +71,3 @@ def get_common_type(type_a: str, type_b: str, type_coercion_map: dict[str, str])
 
     # Default to VARCHAR
     return "VARCHAR"
-

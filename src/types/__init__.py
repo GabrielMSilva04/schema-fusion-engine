@@ -4,21 +4,27 @@ This package contains type aliases, protocols, and type definitions used
 throughout the application for better type safety and code clarity.
 """
 
-from typing import Any, Protocol
+from typing import Any
 
 # Source and table definitions
 SourceDefinition = dict[str, str]  # {"catalog": "...", "schema": "...", "table": "..."}
 TableReference = dict[str, str]  # Same as SourceDefinition, alias for clarity
 
 # Column and schema types
-ColumnMapping = dict[str, Any]  # Column mapping structure: {"global": "...", "source_a": "...", "source_b": "..."}
+ColumnMapping = dict[
+    str, Any
+]  # Column mapping structure: {"global": "...", "source_a": "...", "source_b": "..."}
 ColumnTypeMap = dict[str, str]  # Mapping of column names to types: {"col_name": "VARCHAR"}
 ColumnInfo = dict[str, Any]  # Column information from Trino: {"name": "...", "type": "..."}
 
 # Matching and fusion types
 MatchResult = dict[str, Any]  # Schema matching result
-MatchPair = dict[str, Any]  # Single match pair: {"source_col": "...", "target_col": "...", "confidence": 0.9}
-FusionResult = dict[str, Any]  # Fusion view creation result: {"status": "...", "message": "...", "sql": "..."}
+MatchPair = dict[
+    str, Any
+]  # Single match pair: {"source_col": "...", "target_col": "...", "confidence": 0.9}
+FusionResult = dict[
+    str, Any
+]  # Fusion view creation result: {"status": "...", "message": "...", "sql": "..."}
 
 # View and schema types
 ViewDefinition = dict[str, Any]  # View definition structure
@@ -51,4 +57,3 @@ __all__ = [
     "SchemaInfo",
     "TableInfo",
 ]
-

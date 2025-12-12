@@ -44,4 +44,3 @@ class FusionError(SchemaFusionError):
     """Raised when fusion view creation or management fails."""
 
     pass
-

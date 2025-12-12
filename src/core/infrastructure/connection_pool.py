@@ -149,4 +149,3 @@ class TrinoConnectionPool:
                 "available": available,
                 "created": self._created,
             }
-

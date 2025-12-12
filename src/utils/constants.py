@@ -21,4 +21,3 @@ TYPE_COMPATIBILITY: dict[str, list[str]] = {
     "date": ["date", "timestamp", "time"],
     "boolean": ["boolean"],
 }
-
