@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import APIKeyHeader
 
-from src.core.config import settings
+from src.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,9 @@ async def verify_api_key(api_key: Annotated[str | None, Security(api_key_header)
 
     # Validate the API key
     if api_key != settings.api_key:
-        logger.warning(f"API key authentication failed: Invalid API key (key length: {len(api_key)})")
+        logger.warning(
+            f"API key authentication failed: Invalid API key (key length: {len(api_key)})"
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid API key",
@@ -61,4 +63,3 @@ async def verify_api_key(api_key: Annotated[str | None, Security(api_key_header)
 
 # Dependency type alias for easier use in endpoints
 APIKeyDep = Annotated[str, Depends(verify_api_key)]
-

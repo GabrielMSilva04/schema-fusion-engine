@@ -6,7 +6,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from src.core.health_check import check_all
+from src.core.monitoring.health_check import check_all
 
 console = Console()
 

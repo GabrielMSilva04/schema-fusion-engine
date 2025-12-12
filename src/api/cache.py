@@ -5,8 +5,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
-from src.core.auth import APIKeyDep
-from src.core.query_cache import query_cache
+from src.core.middleware.auth import APIKeyDep
+from src.core.query.query_cache import query_cache
 
 logger = logging.getLogger(__name__)
 
@@ -284,4 +284,3 @@ async def invalidate_cache_pattern(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={"status": "error", "message": f"Failed to invalidate cache: {str(exc)}"},
         ) from exc
-

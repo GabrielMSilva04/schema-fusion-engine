@@ -113,7 +113,7 @@ services:
 
   api:
     build:
-      context: ..
+      context: .
       dockerfile: Dockerfile
     container_name: schemafusion-api
     ports:
@@ -140,6 +140,31 @@ services:
         reservations:
           cpus: '0.5'
           memory: 512M
+    # Docker Compose Watch for hot reload (replaces bind mounts)
+    # Note: When using watch, don't use volumes bind mounts - watch handles syncing
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+          ignore:
+            - __pycache__/
+            - "*.pyc"
+            - "*.pyo"
+            - .pytest_cache/
+            - "*.pyi"
+        - action: sync
+          path: ./pyproject.toml
+          target: /app/pyproject.toml
+    # Override command for development with hot reload
+    command: >
+      sh -c "
+      if [ \"$${DEV_RELOAD:-false}\" = \"true\" ]; then
+        uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/src
+      else
+        uvicorn src.main:app --host 0.0.0.0 --port 8000
+      fi
+      "
     environment:
       - TRINO_HOST=trino
       - TRINO_PORT=8080
@@ -153,6 +178,7 @@ services:
       - LOG_FORMAT=${LOG_FORMAT:-json}
       - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
       - CORS_ENABLED=${CORS_ENABLED:-false}
+      - DEV_RELOAD=${DEV_RELOAD:-false}
     env_file:
       - .env
 

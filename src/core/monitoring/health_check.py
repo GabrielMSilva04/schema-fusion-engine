@@ -6,8 +6,8 @@ from typing import Any
 
 import redis
 
-from src.core.config import settings
-from src.core.trino_client import trino_client
+from src.core.infrastructure.config import settings
+from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ def check_postgres() -> tuple[bool, str]:
             import psycopg2
         except ImportError:
             return False, "PostgreSQL driver (psycopg2) not installed"
-        
+
         conn = psycopg2.connect(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
             port=5432,
@@ -79,7 +79,7 @@ def check_mongodb() -> tuple[bool, str]:
             from pymongo import MongoClient
         except ImportError:
             return False, "MongoDB driver (pymongo) not installed"
-        
+
         client: MongoClient = MongoClient(
             host=settings.trino_host,  # Using same host as Trino (localhost in dev)
             port=27017,

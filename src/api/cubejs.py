@@ -8,26 +8,28 @@ import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from src.core.auth import APIKeyDep
-from src.core.config import settings
+from src.core.infrastructure.config import settings
+from src.core.middleware.auth import APIKeyDep
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/cubejs", tags=["cubejs"])
 
 # Cube.js configuration
-CUBEJS_API_URL = f"http://cubejs:4000"  # Internal Docker network
-CUBEJS_PUBLIC_URL = f"http://localhost:{settings.cubejs_port if hasattr(settings, 'cubejs_port') else 4000}"
+CUBEJS_API_URL = "http://cubejs:4000"  # Internal Docker network
+CUBEJS_PUBLIC_URL = (
+    f"http://localhost:{settings.cubejs_port if hasattr(settings, 'cubejs_port') else 4000}"
+)
 
 
 def generate_cubejs_token() -> str:
     """
     Generate a JWT token for Cube.js authentication.
-    
+
     Returns:
         JWT token string
     """
-    secret = getattr(settings, 'cubejs_api_secret', 'your-secret-key-change-in-production')
+    secret = getattr(settings, "cubejs_api_secret", "your-secret-key-change-in-production")
     payload = {
         "iat": int(time.time()),
         "exp": int(time.time()) + 3600,  # Token expires in 1 hour
@@ -39,7 +41,7 @@ def generate_cubejs_token() -> str:
 def get_cubejs_headers() -> dict[str, str]:
     """
     Get headers for Cube.js API requests including authentication.
-    
+
     Returns:
         Dictionary with headers including Authorization
     """
@@ -191,9 +193,3 @@ async def cubejs_meta(api_key: APIKeyDep) -> dict[str, Any]:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Cube.js meta request failed: {str(exc)}",
         ) from exc
-
-
-
-
-
-

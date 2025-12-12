@@ -8,18 +8,18 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import QueryRequest, QueryResponse
-from src.core.auth import APIKeyDep
-from src.core.config import settings
-from src.core.fusion import validate_sql
-from src.core.metrics import (
+from src.core.fusion.fusion import validate_sql
+from src.core.infrastructure.config import settings
+from src.core.middleware.auth import APIKeyDep
+from src.core.monitoring.metrics import (
     errors_total,
     query_duration_seconds,
     query_executions_total,
     query_rows_returned,
 )
-from src.core.query_cache import query_cache
-from src.core.query_validation import validate_query
-from src.core.trino_client import trino_client
+from src.core.query.query_cache import query_cache
+from src.core.query.query_validation import validate_query
+from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,10 @@ def get_request_id(request: Request) -> str:
                             "value": {
                                 "query": "SELECT * FROM postgres.public.users LIMIT 10",
                                 "columns": ["id", "name", "email"],
-                                "rows": [[1, "Alice", "alice@example.com"], [2, "Bob", "bob@example.com"]],
+                                "rows": [
+                                    [1, "Alice", "alice@example.com"],
+                                    [2, "Bob", "bob@example.com"],
+                                ],
                                 "row_count": 2,
                                 "execution_time_ms": 45.2,
                                 "error": None,

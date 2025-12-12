@@ -8,13 +8,19 @@ from typing import Any
 import redis
 from redis.exceptions import ConnectionError, RedisError
 
-from src.core.config import settings
+from src.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
 
 # Import metrics (optional, won't fail if prometheus_client not available)
 try:
-    from src.core.metrics import cache_hits_total, cache_misses_total, cache_size
+    from src.core.monitoring.metrics import (
+        cache_hits_total,
+        cache_misses_total,
+    )
+    from src.core.monitoring.metrics import (
+        cache_size_bytes as cache_size,
+    )
 except ImportError:
     cache_hits_total = None
     cache_misses_total = None
@@ -225,4 +231,3 @@ class RedisQueryCache:
             "connection_errors": self._connection_errors,
             "redis": redis_info,
         }
-

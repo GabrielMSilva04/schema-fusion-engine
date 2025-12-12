@@ -4,10 +4,10 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from src.core.config import settings
-from src.core.health_check import check_all, check_trino
-from src.core.query_cache import query_cache
-from src.core.trino_client import trino_client
+from src.core.infrastructure.config import settings
+from src.core.monitoring.health_check import check_all, check_trino
+from src.core.query.query_cache import query_cache
+from src.core.query.trino_client import trino_client
 
 router = APIRouter(tags=["system"])
 
@@ -20,9 +20,7 @@ router = APIRouter(tags=["system"])
         200: {
             "description": "Service is alive",
             "content": {
-                "application/json": {
-                    "example": {"status": "ok", "service": "schemafusion-api"}
-                }
+                "application/json": {"example": {"status": "ok", "service": "schemafusion-api"}}
             },
         }
     },
@@ -154,7 +152,7 @@ async def health_detailed() -> dict[str, Any]:
                 "application/json": {
                     "example": {
                         "service": "schemafusion-api",
-                        "version": "0.10.0",
+                        "version": "0.11.0",
                         "connection_pool": {
                             "pool_size": 5,
                             "available": 3,
@@ -192,7 +190,7 @@ async def stats() -> dict[str, Any]:
     """
     stats_data: dict[str, Any] = {
         "service": "schemafusion-api",
-        "version": "0.9.0",
+        "version": "0.11.0",
     }
 
     # Connection pool stats

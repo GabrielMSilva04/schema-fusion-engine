@@ -2,15 +2,15 @@
 
 from unittest.mock import patch
 
-from src.core.fusion import (
+from src.core.fusion.fusion import (
+    TYPE_COERCION_MAP,
     apply_fusion,
     generate_fusion_from_matches,
     generate_view_sql,
-    get_common_type,
-    normalize_trino_type,
     update_fusion_view,
     validate_sql,
 )
+from src.utils.type_converters import get_common_type, normalize_trino_type
 
 
 class TestGenerateViewSQL:
@@ -87,7 +87,7 @@ class TestGenerateViewSQL:
 class TestApplyFusion:
     """Test cases for apply_fusion function."""
 
-    @patch("src.core.fusion.trino_client")
+    @patch("src.core.fusion.fusion.trino_client")
     def test_apply_fusion_success(self, mock_client):
         """Test successful view creation."""
         mock_client.execute_query.return_value = None
@@ -100,7 +100,7 @@ class TestApplyFusion:
         assert "sql" in result
         mock_client.execute_query.assert_called_once_with(view_sql)
 
-    @patch("src.core.fusion.trino_client")
+    @patch("src.core.fusion.fusion.trino_client")
     def test_apply_fusion_error(self, mock_client):
         """Test error handling in view creation."""
         mock_client.execute_query.side_effect = Exception("View creation failed")
@@ -116,8 +116,8 @@ class TestApplyFusion:
 class TestGenerateFusionFromMatches:
     """Test cases for generate_fusion_from_matches function."""
 
-    @patch("src.core.fusion.apply_fusion")
-    @patch("src.core.fusion.generate_view_sql")
+    @patch("src.core.fusion.fusion.apply_fusion")
+    @patch("src.core.fusion.fusion.generate_view_sql")
     def test_generate_fusion_from_matches_success(
         self,
         mock_generate_sql,
@@ -150,7 +150,7 @@ class TestGenerateFusionFromMatches:
         mock_generate_sql.assert_called_once()
         mock_apply_fusion.assert_called_once()
 
-    @patch("src.core.fusion.generate_view_sql")
+    @patch("src.core.fusion.fusion.generate_view_sql")
     def test_generate_fusion_from_matches_mongo_casting(self, mock_generate_sql):
         """Test that MongoDB ObjectId casting is applied correctly."""
         mock_generate_sql.return_value = "CREATE VIEW test_view AS SELECT 1"
@@ -187,15 +187,15 @@ class TestTypeCoercion:
 
     def test_get_common_type_same_types(self):
         """Test getting common type when types are the same."""
-        assert get_common_type("varchar", "varchar") == "VARCHAR"
-        assert get_common_type("integer", "integer") == "DOUBLE"
+        assert get_common_type("varchar", "varchar", TYPE_COERCION_MAP) == "VARCHAR"
+        assert get_common_type("integer", "integer", TYPE_COERCION_MAP) == "DOUBLE"
 
     def test_get_common_type_different_types(self):
         """Test getting common type when types differ."""
         # Numeric types should map to DOUBLE
-        assert get_common_type("integer", "bigint") in ["DOUBLE", "VARCHAR"]
+        assert get_common_type("integer", "bigint", TYPE_COERCION_MAP) in ["DOUBLE", "VARCHAR"]
         # String types should map to VARCHAR
-        assert get_common_type("varchar", "char") == "VARCHAR"
+        assert get_common_type("varchar", "char", TYPE_COERCION_MAP) == "VARCHAR"
 
 
 class TestSQLValidation:
@@ -246,8 +246,8 @@ class TestSQLValidation:
 class TestUpdateFusionView:
     """Test cases for update_fusion_view function."""
 
-    @patch("src.core.fusion.apply_fusion")
-    @patch("src.core.fusion.generate_view_sql")
+    @patch("src.core.fusion.fusion.apply_fusion")
+    @patch("src.core.fusion.fusion.generate_view_sql")
     def test_update_fusion_view_success(
         self,
         mock_generate_sql,

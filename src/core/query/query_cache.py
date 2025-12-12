@@ -7,13 +7,19 @@ import time
 from collections import OrderedDict
 from typing import Any, Protocol
 
-from src.core.config import settings
+from src.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
 
 # Import metrics (optional, won't fail if prometheus_client not available)
 try:
-    from src.core.metrics import cache_hits_total, cache_misses_total, cache_size
+    from src.core.monitoring.metrics import (
+        cache_hits_total,
+        cache_misses_total,
+    )
+    from src.core.monitoring.metrics import (
+        cache_size_bytes as cache_size,
+    )
 except ImportError:
     cache_hits_total = None
     cache_misses_total = None
@@ -198,7 +204,7 @@ def create_cache_backend() -> CacheBackend | None:
 
     if backend == "redis":
         try:
-            from src.core.redis_cache import RedisQueryCache
+            from src.core.query.redis_cache import RedisQueryCache
 
             return RedisQueryCache(
                 host=settings.redis_host,
@@ -221,9 +227,7 @@ def create_cache_backend() -> CacheBackend | None:
             ttl=settings.query_cache_ttl,
         )
     else:
-        logger.warning(
-            f"Unknown cache backend '{backend}'. Falling back to memory cache."
-        )
+        logger.warning(f"Unknown cache backend '{backend}'. Falling back to memory cache.")
         return QueryCache(
             max_size=settings.query_cache_max_size,
             ttl=settings.query_cache_ttl,
@@ -232,4 +236,3 @@ def create_cache_backend() -> CacheBackend | None:
 
 # Global query cache instance
 query_cache = create_cache_backend()
-

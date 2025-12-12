@@ -6,12 +6,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import cache, discovery, fusion, matching, query, system
-from src.core.config import settings
-from src.core.logging_config import setup_logging
-from src.core.middleware import RequestIDMiddleware
-from src.core.rate_limit import RateLimitMiddleware
-from src.core.request_limit import RequestSizeLimitMiddleware
+from src.api import cache, discovery, fusion, matching, query, star_schema, system
+from src.core.infrastructure.config import settings
+from src.core.monitoring.logging_config import setup_logging
+from src.core.middleware.middleware import RequestIDMiddleware
+from src.core.middleware.rate_limit import RateLimitMiddleware
+from src.core.middleware.request_limit import RequestSizeLimitMiddleware
 
 # Setup logging
 setup_logging()
@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
 
     # Close connections
     try:
-        from src.core.trino_client import trino_client
+        from src.core.query.trino_client import trino_client
 
         if hasattr(trino_client, "_pool") and trino_client._pool:
             trino_client._pool.close_all()
@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
     """
     app = FastAPI(
         title="SchemaFusion Headless API",
-        version="0.10.0",
+        version="0.11.0",
         description="Middleware layer for EasyBDI 2.0-style data virtualization and federation.",
         lifespan=lifespan,
     )
@@ -122,6 +122,7 @@ def create_app() -> FastAPI:
     app.include_router(fusion.router)
     app.include_router(query.router)
     app.include_router(cache.router)
+    app.include_router(star_schema.router)  # Star schema endpoints
 
     # Register Cube.js router if enabled
     if settings.cubejs_enabled:

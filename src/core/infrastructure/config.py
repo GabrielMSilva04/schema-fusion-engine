@@ -55,7 +55,9 @@ class Settings(BaseSettings):
     query_require_select: bool = True  # Require queries to be SELECT statements only
     query_max_joins: int | None = 10  # Maximum number of JOINs allowed (None = no limit)
     query_max_subqueries: int | None = 5  # Maximum number of subqueries allowed (None = no limit)
-    query_max_unions: int | None = 10  # Maximum number of UNION operations allowed (None = no limit)
+    query_max_unions: int | None = (
+        10  # Maximum number of UNION operations allowed (None = no limit)
+    )
     query_max_tables: int | None = 20  # Maximum number of tables allowed (None = no limit)
     query_max_length: int | None = 100000  # Maximum query length in characters (None = no limit)
 
@@ -69,7 +71,9 @@ class Settings(BaseSettings):
     # Cube.js Configuration
     cubejs_port: int = 4000  # Cube.js API port
     cubejs_enabled: bool = True  # Enable Cube.js integration
-    cubejs_api_secret: str = "your-secret-key-change-in-production"  # Cube.js API secret for JWT signing
+    cubejs_api_secret: str = (
+        "your-secret-key-change-in-production"  # Cube.js API secret for JWT signing
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

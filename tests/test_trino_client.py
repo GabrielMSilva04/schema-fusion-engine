@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from src.core.trino_client import TrinoClient
+from src.core.query.trino_client import TrinoClient
 
 
 class TestTrinoClient:
@@ -12,7 +12,7 @@ class TestTrinoClient:
 
     def test_init_with_defaults(self, monkeypatch):
         """Test TrinoClient initialization with default settings."""
-        with patch("src.core.trino_client.settings") as mock_settings:
+        with patch("src.core.query.trino_client.settings") as mock_settings:
             mock_settings.trino_host = "localhost"
             mock_settings.trino_port = 8080
             mock_settings.trino_user = "test_user"
@@ -70,7 +70,7 @@ class TestTrinoClient:
         mock_cursor.execute.assert_called_once_with("SELECT * FROM test")
         mock_cursor.fetchall.assert_called_once()
 
-    @patch("src.core.trino_client.TrinoClient.execute_query")
+    @patch("src.core.query.trino_client.TrinoClient.execute_query")
     def test_get_catalogs(self, mock_execute):
         """Test getting list of catalogs."""
         mock_execute.return_value = [("postgres",), ("mongo",), ("memory",)]
@@ -81,7 +81,7 @@ class TestTrinoClient:
         assert catalogs == ["postgres", "mongo", "memory"]
         mock_execute.assert_called_once_with("SHOW CATALOGS")
 
-    @patch("src.core.trino_client.TrinoClient.execute_query")
+    @patch("src.core.query.trino_client.TrinoClient.execute_query")
     def test_get_schemas(self, mock_execute):
         """Test getting list of schemas for a catalog."""
         mock_execute.return_value = [("public",), ("test",)]
@@ -92,7 +92,7 @@ class TestTrinoClient:
         assert schemas == ["public", "test"]
         mock_execute.assert_called_once_with("SHOW SCHEMAS FROM postgres")
 
-    @patch("src.core.trino_client.TrinoClient.execute_query")
+    @patch("src.core.query.trino_client.TrinoClient.execute_query")
     def test_get_tables(self, mock_execute):
         """Test getting list of tables."""
         mock_execute.return_value = [("users",), ("orders",)]
@@ -103,7 +103,7 @@ class TestTrinoClient:
         assert tables == [{"name": "users"}, {"name": "orders"}]
         mock_execute.assert_called_once_with("SHOW TABLES FROM postgres.public")
 
-    @patch("src.core.trino_client.TrinoClient.execute_query")
+    @patch("src.core.query.trino_client.TrinoClient.execute_query")
     def test_get_table_info(self, mock_execute):
         """Test getting table information."""
         mock_execute.return_value = [
@@ -123,11 +123,11 @@ class TestTrinoClient:
         assert table_info["columns"][0]["type"] == "integer"
         assert table_info["columns"][2]["comment"] == "User email"
 
-    @patch("src.core.trino_client.TrinoClient.execute_query")
+    @patch("src.core.query.trino_client.TrinoClient.execute_query")
     def test_get_catalogs_error_handling(self, mock_execute):
         """Test error handling in get_catalogs."""
         mock_execute.side_effect = Exception("Connection failed")
 
         client = TrinoClient()
-        with pytest.raises(Exception, match="Connection failed"):
+        with pytest.raises(Exception, match="Failed to fetch catalogs"):
             client.get_catalogs()

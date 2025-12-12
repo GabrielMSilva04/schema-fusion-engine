@@ -58,7 +58,9 @@ def analyze_query_complexity(sql: str) -> dict[str, Any]:
     }
 
 
-def validate_query_whitelist(sql: str, allowed_operations: list[str] | None = None) -> tuple[bool, str]:
+def validate_query_whitelist(
+    sql: str, allowed_operations: list[str] | None = None
+) -> tuple[bool, str]:
     """
     Validate that query only contains whitelisted operations.
 
@@ -108,7 +110,10 @@ def validate_query_complexity(
 
     # Check JOIN limit
     if max_joins is not None and complexity["join_count"] > max_joins:
-        return False, f"Query exceeds maximum JOIN count ({max_joins}): {complexity['join_count']} JOINs found"
+        return (
+            False,
+            f"Query exceeds maximum JOIN count ({max_joins}): {complexity['join_count']} JOINs found",
+        )
 
     # Check subquery limit
     if max_subqueries is not None and complexity["subquery_count"] > max_subqueries:
@@ -187,4 +192,3 @@ def validate_query(
         return False, error_msg
 
     return True, ""
-

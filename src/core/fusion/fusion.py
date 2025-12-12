@@ -1,11 +1,11 @@
 """Fusion Engine - Generate Trino views for federated queries."""
 
 import logging
-import re
 from typing import Any
 
-from src.core.config import settings
-from src.core.trino_client import trino_client
+from src.core.infrastructure.config import settings
+from src.core.query.trino_client import trino_client
+from src.utils.type_converters import get_common_type, normalize_trino_type
 
 logger = logging.getLogger(__name__)
 
@@ -40,76 +40,6 @@ TYPE_COERCION_MAP: dict[str, str] = {
 }
 
 
-def normalize_trino_type(type_str: str) -> str:
-    """
-    Normalize Trino type string to base type for coercion.
-
-    Args:
-        type_str: Trino type string (e.g., 'varchar(255)', 'array(varchar)')
-
-    Returns:
-        Base type name (e.g., 'varchar', 'array')
-    """
-    if not type_str:
-        return "VARCHAR"  # Default to VARCHAR for unknown types
-
-    type_str_lower = type_str.lower().strip()
-
-    # Remove size/precision (e.g., 'varchar(255)' -> 'varchar')
-    base_type = re.sub(r"\([^)]*\)", "", type_str_lower)
-
-    # Handle parameterized types (e.g., 'array(varchar)' -> 'array')
-    if "." in base_type:
-        base_type = base_type.split(".")[-1]
-
-    # Extract base type from complex types
-    if base_type.startswith("array"):
-        return "array"
-    if base_type.startswith("map"):
-        return "map"
-    if base_type.startswith("row"):
-        return "json"  # Convert ROW to JSON
-
-    return base_type
-
-
-def get_common_type(type_a: str, type_b: str) -> str:
-    """
-    Determine common type for two Trino types for UNION ALL coercion.
-
-    Args:
-        type_a: Type from source A
-        type_b: Type from source B
-
-    Returns:
-        Common type to cast both columns to
-    """
-    norm_a = normalize_trino_type(type_a)
-    norm_b = normalize_trino_type(type_b)
-
-    # If types are the same, use that type
-    if norm_a == norm_b:
-        coerced = TYPE_COERCION_MAP.get(norm_a, "VARCHAR")
-        return coerced
-
-    # Get coercion targets
-    coerced_a = TYPE_COERCION_MAP.get(norm_a, "VARCHAR")
-    coerced_b = TYPE_COERCION_MAP.get(norm_b, "VARCHAR")
-
-    # If both map to the same type, use it
-    if coerced_a == coerced_b:
-        return coerced_a
-
-    # Priority: VARCHAR > DOUBLE > TIMESTAMP > BOOLEAN > JSON
-    priority = ["VARCHAR", "DOUBLE", "TIMESTAMP", "BOOLEAN", "JSON"]
-    for ptype in priority:
-        if coerced_a == ptype or coerced_b == ptype:
-            return ptype
-
-    # Default to VARCHAR
-    return "VARCHAR"
-
-
 def get_column_type_map(
     catalog: str,
     schema: str,
@@ -128,9 +58,7 @@ def get_column_type_map(
     """
     try:
         table_info = trino_client.get_table_info(catalog, schema, table)
-        return {
-            col["name"]: col["type"] for col in table_info.get("columns", [])
-        }
+        return {col["name"]: col["type"] for col in table_info.get("columns", [])}
     except Exception as exc:
         logger.warning(
             f"Failed to fetch column types for {catalog}.{schema}.{table}: {exc}",
@@ -272,7 +200,7 @@ def generate_view_sql(
                 ):
                     type_a = type_map_a[source_a_col]
                     type_b = type_map_b[source_b_col]
-                    common_type = get_common_type(type_a, type_b)
+                    common_type = get_common_type(type_a, type_b, TYPE_COERCION_MAP)
                     col_a_expr = f"CAST(a.{source_a_col} AS {common_type})"
                     col_b_expr = f"CAST(b.{source_b_col} AS {common_type})"
                 else:
@@ -379,14 +307,16 @@ def apply_fusion(view_sql: str, validate: bool = True) -> dict[str, Any]:
                 "sql": view_sql,
             }
 
+    # Extract view name from SQL for better logging
+    try:
+        view_name = view_sql.split("VIEW")[1].split("AS")[0].strip()
+    except (IndexError, AttributeError):
+        view_name = "unknown"
+
     try:
         # Execute DDL statement
         trino_client.execute_query(view_sql)
-        logger.info(
-            f"View created successfully: {view_sql.split('VIEW')[1].split('AS')[0].strip()}"
-        )
-        # Extract view name from SQL for better logging
-        view_name = view_sql.split("VIEW")[1].split("AS")[0].strip()
+        logger.info(f"View created successfully: {view_name}")
         return {
             "status": "success",
             "message": "View created successfully",
@@ -395,9 +325,10 @@ def apply_fusion(view_sql: str, validate: bool = True) -> dict[str, Any]:
         }
     except Exception as exc:
         logger.error(f"Failed to create view: {exc}")
+        error_msg = f"Failed to create view: {str(exc)}"
         return {
             "status": "error",
-            "message": str(exc),
+            "message": error_msg,
             "sql": view_sql,
         }
 

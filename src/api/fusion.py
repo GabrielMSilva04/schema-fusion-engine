@@ -6,10 +6,10 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import CreateViewRequest, ViewResponse
-from src.core.auth import APIKeyDep
-from src.core.config import settings
-from src.core.fusion import generate_fusion_from_matches, update_fusion_view
-from src.core.trino_client import trino_client
+from src.core.middleware.auth import APIKeyDep
+from src.core.infrastructure.config import settings
+from src.core.fusion.fusion import generate_fusion_from_matches, update_fusion_view
+from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])

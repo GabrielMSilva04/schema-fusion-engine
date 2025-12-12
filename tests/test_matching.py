@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.matching import find_matches, match_tables
+from src.core.matching.matching import find_matches, match_tables
 
 
 class TestFindMatches:
@@ -66,7 +66,7 @@ class TestFindMatches:
 class TestMatchTables:
     """Test cases for match_tables function."""
 
-    @patch("src.core.matching.trino_client")
+    @patch("src.core.matching.matching.trino_client")
     def test_match_tables_success(self, mock_client, sample_table_info):
         """Test successful table matching."""
         # Mock table info for both tables
@@ -100,7 +100,7 @@ class TestMatchTables:
         assert result["match_count"] == len(result["matches"])
         assert result["threshold"] == 0.8
 
-    @patch("src.core.matching.trino_client")
+    @patch("src.core.matching.matching.trino_client")
     def test_match_tables_with_matches(self, mock_client):
         """Test table matching that finds column matches."""
         mock_client.get_table_info.side_effect = [
@@ -140,12 +140,12 @@ class TestMatchTables:
         match_cols = {m["source_col"] for m in result["matches"]}
         assert "name" in match_cols or "email" in match_cols
 
-    @patch("src.core.matching.trino_client")
+    @patch("src.core.matching.matching.trino_client")
     def test_match_tables_error_handling(self, mock_client):
         """Test error handling in match_tables."""
         mock_client.get_table_info.side_effect = Exception("Table not found")
 
-        with pytest.raises(Exception, match="Table not found"):
+        with pytest.raises(Exception, match="Failed to fetch columns"):
             match_tables(
                 catalog_a="postgres",
                 schema_a="public",

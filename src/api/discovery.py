@@ -4,8 +4,8 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from src.core.auth import APIKeyDep
-from src.core.trino_client import trino_client
+from src.core.middleware.auth import APIKeyDep
+from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
