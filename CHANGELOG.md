@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Documentation improvements (clarity, redundancy removal)
+- Architecture diagram updated with all data sources
+- Troubleshooting guide improvements
+
 ## [0.12.0] - 2025-12-12
 
 ### Added
@@ -27,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `fusion_multi_source.py` to import `TYPE_COERCION_MAP` from utils
 - Streamlined PROJECT_ANALYSIS.md (removed redundant information)
 - Updated requirements analysis to mark multi-source fusion and Kafka as complete
+- Improved documentation clarity and removed redundancy (146 lines reduced, 37% reduction)
+- Updated architecture diagram to include all data sources (Kafka, Google Sheets, CSV)
+- Simplified configuration and troubleshooting guides
 
 ### Fixed
 - Removed code duplication for type coercion mapping
