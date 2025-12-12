@@ -7,29 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2025-12-12
+
 ### Added
-- Redis-backed query cache for distributed caching
-- Enhanced query validation with complexity limits
-- Query timeout mechanism
-- CORS configuration support
-- Request size limits
-- Cache invalidation endpoints
-- Graceful shutdown handling
-- Improved health checks with readiness/liveness probes
-- Production Docker Compose configuration
-- Enhanced API documentation with examples
-- Custom Prometheus metrics for detailed monitoring
-- Grafana dashboard templates for visualization
-- AlertManager rules for automated alerting
-- Release automation workflow (GitHub Actions)
-- Automated version bumping and changelog generation
+- Cube.js integration with JWT authentication
+- Cube.js API endpoints (health, meta, query)
+- Multi-source fusion skeleton code (3+ sources support)
+- Requirements analysis document comparing with EasyBDI 2.0
+- Metrics explanation documentation
+- Unified production-ready docker-compose.yml
 
 ### Changed
-- Query cache now supports both memory and Redis backends
+- Merged docker-compose.yml and docker-compose.prod.yml into unified file
+- Cube.js UI enabled by default (CUBEJS_DEV_MODE=true)
+- Updated PROJECT_ANALYSIS.md with assignment requirements and critical gaps
+- Updated all documentation references to use unified docker-compose.yml
 
 ### Fixed
-
-### Security
+- Cube.js authentication with proper JWT token generation
+- API_KEY default value in docker-compose.yml
+- Container names standardized (removed -prod suffix)
 
 ## [0.9.0] - 2025-12-07
 

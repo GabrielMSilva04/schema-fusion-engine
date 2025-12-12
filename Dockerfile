@@ -27,25 +27,26 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy installed packages from builder
-COPY --from=builder /root/.local /root/.local
+# Create non-root user first
+RUN useradd -m -u 1000 schemafusion
+
+# Copy installed packages from builder to user's home
+COPY --from=builder /root/.local /home/schemafusion/.local
 
 # Copy application code
 COPY src/ ./src/
 COPY pyproject.toml ./
+COPY README.md* ./
 
-# Install application
+# Set ownership before installing
+RUN chown -R schemafusion:schemafusion /app /home/schemafusion/.local
+
+# Install application as the user
+USER schemafusion
 RUN pip install --no-cache-dir --user -e .
 
 # Make sure scripts in .local are usable
-ENV PATH=/root/.local/bin:$PATH
-
-# Create non-root user for security
-RUN useradd -m -u 1000 schemafusion && \
-    chown -R schemafusion:schemafusion /app
-
-# Switch to non-root user
-USER schemafusion
+ENV PATH=/home/schemafusion/.local/bin:$PATH
 
 # Expose API port
 EXPOSE 8000

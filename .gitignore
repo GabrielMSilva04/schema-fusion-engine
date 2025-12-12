@@ -220,3 +220,4 @@ docker/.env.local
 # SchemaFusion generated files
 matches.json
 PROJECT_ANALYSIS.md
+.cursor/

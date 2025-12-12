@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "schema-fusion-engine"
-version = "0.9.0"
+version = "0.10.0"
 description = "Middleware implementation of EasyBDI 2.0 architecture for data virtualization and federation"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,6 +33,9 @@ dependencies = [
     "slowapi>=0.1.9,<1.0.0",
     "prometheus-fastapi-instrumentator>=7.0.0,<8.0.0",
     "redis>=5.0.0,<8.0.0",
+    "pydantic-settings>=2.0.0,<3.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "PyJWT>=2.8.0,<3.0.0",
 ]
 
 [project.optional-dependencies]

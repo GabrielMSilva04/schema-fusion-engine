@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     cors_enabled: bool = False  # Enable CORS (set to True if web frontend needed)
     cors_origins: list[str] = ["*"]  # Allowed CORS origins (use ["*"] for all, or specific origins)
 
+    # Cube.js Configuration
+    cubejs_port: int = 4000  # Cube.js API port
+    cubejs_enabled: bool = True  # Enable Cube.js integration
+    cubejs_api_secret: str = "your-secret-key-change-in-production"  # Cube.js API secret for JWT signing
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

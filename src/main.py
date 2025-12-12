@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
     """
     app = FastAPI(
         title="SchemaFusion Headless API",
-        version="0.9.0",
+        version="0.10.0",
         description="Middleware layer for EasyBDI 2.0-style data virtualization and federation.",
         lifespan=lifespan,
     )
@@ -122,6 +122,16 @@ def create_app() -> FastAPI:
     app.include_router(fusion.router)
     app.include_router(query.router)
     app.include_router(cache.router)
+
+    # Register Cube.js router if enabled
+    if settings.cubejs_enabled:
+        try:
+            from src.api import cubejs
+
+            app.include_router(cubejs.router)
+            logger.info("Cube.js integration enabled")
+        except ImportError as exc:
+            logger.warning(f"Cube.js integration not available: {exc}")
 
     return app
 
