@@ -5,39 +5,13 @@ from typing import Any
 
 from src.core.infrastructure.config import settings
 from src.core.query.trino_client import trino_client
-from src.utils.type_converters import get_common_type, normalize_trino_type
+from src.utils.type_converters import (
+    TYPE_COERCION_MAP,
+    get_common_type,
+    normalize_trino_type,
+)
 
 logger = logging.getLogger(__name__)
-
-# Type coercion mapping: maps Trino types to a common type for UNION ALL
-TYPE_COERCION_MAP: dict[str, str] = {
-    # Numeric types -> DOUBLE
-    "tinyint": "DOUBLE",
-    "smallint": "DOUBLE",
-    "integer": "DOUBLE",
-    "bigint": "DOUBLE",
-    "decimal": "DOUBLE",
-    "real": "DOUBLE",
-    "double": "DOUBLE",
-    # String types -> VARCHAR
-    "varchar": "VARCHAR",
-    "char": "VARCHAR",
-    "varbinary": "VARCHAR",
-    # Date/time types -> TIMESTAMP
-    "date": "TIMESTAMP",
-    "time": "TIMESTAMP",
-    "timestamp": "TIMESTAMP",
-    # Boolean -> BOOLEAN
-    "boolean": "BOOLEAN",
-    # JSON -> JSON
-    "json": "JSON",
-    # MongoDB ObjectId -> VARCHAR
-    "objectid": "VARCHAR",
-    # Arrays -> JSON
-    "array": "JSON",
-    # Maps -> JSON
-    "map": "JSON",
-}
 
 
 def get_column_type_map(
@@ -443,4 +417,5 @@ def update_fusion_view(
     return result
 
 
-# TODO: Add support for multiple sources (more than 2)
+# Note: Multi-source fusion (3+ sources) is implemented in fusion_multi_source.py
+# Use generate_multi_source_fusion() for 3+ sources, or generate_fusion_from_matches() for 2 sources

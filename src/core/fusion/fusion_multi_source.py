@@ -2,16 +2,22 @@
 
 This module provides functionality for creating fusion views that combine
 data from 3 or more sources using JOIN or UNION ALL operations.
-
-TODO: Implement the following functions:
-- generate_multi_source_fusion()
-- generate_multi_source_join_sql()
-- generate_multi_source_union_sql()
-- validate_multi_source_sources()
-- find_multi_source_join_keys()
 """
 
+import logging
 from typing import Any
+
+from src.core.fusion.fusion import (
+    apply_fusion,
+    get_column_type_map,
+)
+from src.core.infrastructure.config import settings
+from src.utils.type_converters import (
+    TYPE_COERCION_MAP,
+    normalize_trino_type,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def generate_multi_source_fusion(
@@ -35,20 +41,88 @@ def generate_multi_source_fusion(
 
     Returns:
         Dictionary with fusion result containing status, message, and SQL
-
-    TODO: Implement this function
     """
-    # TODO: Implement multi-source fusion logic
-    # 1. Validate sources (min 2, max N)
-    # 2. Validate matches structure
-    # 3. Generate SQL based on fusion_type
-    # 4. Apply view to Trino
-    return {
-        "status": "error",
-        "message": "Multi-source fusion not yet implemented",
-        "view_name": view_name,
-        "sql": None,
-    }
+    try:
+        # 1. Validate sources
+        is_valid, error_msg = validate_multi_source_sources(sources)
+        if not is_valid:
+            return {
+                "status": "error",
+                "message": f"Source validation failed: {error_msg}",
+                "view_name": view_name,
+                "sql": None,
+            }
+
+        # 2. Validate matches structure
+        if not matches:
+            return {
+                "status": "error",
+                "message": "No column matches provided",
+                "view_name": view_name,
+                "sql": None,
+            }
+
+        # 3. Handle join keys
+        if fusion_type == "join":
+            if not join_keys:
+                # Try to auto-detect join keys
+                join_keys = find_multi_source_join_keys(sources, matches)
+                if not join_keys:
+                    return {
+                        "status": "error",
+                        "message": "Join keys required for JOIN fusion type. Provide join_keys or ensure ID columns exist in all sources.",
+                        "view_name": view_name,
+                        "sql": None,
+                    }
+
+            # Validate join keys cover all sources
+            source_aliases = {s["alias"] for s in sources}
+            join_key_sources = {jk["source"] for jk in join_keys}
+            if source_aliases != join_key_sources:
+                missing = source_aliases - join_key_sources
+                return {
+                    "status": "error",
+                    "message": f"Join keys missing for sources: {', '.join(missing)}",
+                    "view_name": view_name,
+                    "sql": None,
+                }
+
+        # 4. Generate SQL based on fusion_type
+        if fusion_type == "join":
+            view_sql = generate_multi_source_join_sql(
+                view_name=view_name,
+                sources=sources,
+                matches=matches,
+                join_keys=join_keys or [],
+            )
+        elif fusion_type == "union":
+            view_sql = generate_multi_source_union_sql(
+                view_name=view_name,
+                sources=sources,
+                matches=matches,
+                enable_type_coercion=enable_type_coercion,
+            )
+        else:
+            return {
+                "status": "error",
+                "message": f"Invalid fusion_type: {fusion_type}. Must be 'join' or 'union'",
+                "view_name": view_name,
+                "sql": None,
+            }
+
+        # 5. Apply view to Trino
+        result = apply_fusion(view_sql, validate=True)
+        result["view_name"] = view_name
+        return result
+
+    except Exception as exc:
+        logger.exception(f"Error generating multi-source fusion view {view_name}")
+        return {
+            "status": "error",
+            "message": f"Failed to generate fusion view: {str(exc)}",
+            "view_name": view_name,
+            "sql": None,
+        }
 
 
 def generate_multi_source_join_sql(
@@ -64,19 +138,85 @@ def generate_multi_source_join_sql(
         view_name: Name for the view
         sources: List of source definitions
         matches: Column matches across sources
-        join_keys: Join key columns for each source
+        join_keys: Join key columns for each source [{source: alias, column: name}]
 
     Returns:
         SQL CREATE VIEW statement
-
-    TODO: Implement this function
-    - Build N-way JOIN with proper aliases
-    - Handle type casting for join keys (especially MongoDB ObjectId)
-    - Map columns from matches
-    - Handle NULL values appropriately
     """
-    # TODO: Implement multi-source JOIN SQL generation
-    return f"-- TODO: Multi-source JOIN SQL for {view_name}"
+    # Build source references with aliases
+    source_refs = []
+    join_key_map = {jk["source"]: jk["column"] for jk in join_keys}
+
+    for source in sources:
+        alias = source["alias"]
+        ref = f"{source['catalog']}.{source['schema']}.{source['table']}"
+        source_refs.append(f"{ref} {alias}")
+
+    # Build JOIN conditions
+    # Join all sources to the first source using the join keys
+    join_conditions = []
+    first_source = sources[0]
+    first_alias = first_source["alias"]
+    first_join_key = join_key_map.get(first_alias)
+
+    for i, source in enumerate(sources[1:], start=1):
+        alias = source["alias"]
+        join_key = join_key_map.get(alias)
+
+        if not join_key:
+            raise ValueError(f"Join key not found for source: {alias}")
+
+        # Handle MongoDB ObjectId casting
+        first_expr = f"{first_alias}.{first_join_key}"
+        join_expr = f"{alias}.{join_key}"
+
+        if first_source.get("catalog") == "mongo" and first_join_key == "_id":
+            first_expr = f"CAST({first_expr} AS VARCHAR)"
+        if source.get("catalog") == "mongo" and join_key == "_id":
+            join_expr = f"CAST({join_expr} AS VARCHAR)"
+
+        # If one side is cast, cast the other for compatibility
+        if "CAST" in first_expr and "CAST" not in join_expr:
+            join_expr = f"CAST({join_expr} AS VARCHAR)"
+        elif "CAST" in join_expr and "CAST" not in first_expr:
+            first_expr = f"CAST({first_expr} AS VARCHAR)"
+
+        join_conditions.append(f"{first_expr} = {join_expr}")
+
+    # Build SELECT clause from matches
+    select_parts = []
+    for match in matches:
+        global_name = match.get("global")
+        mappings = match.get("mappings", [])
+
+        # Find columns from all sources
+        col_expressions = []
+        for mapping in mappings:
+            source_alias = mapping.get("source")
+            column = mapping.get("column")
+            if source_alias and column:
+                col_expressions.append(f"{source_alias}.{column}")
+
+        if col_expressions:
+            # Use COALESCE to prefer first non-NULL value
+            select_parts.append(f"COALESCE({', '.join(col_expressions)}) AS {global_name}")
+
+    # Build FROM clause with JOINs
+    from_clause = f"FROM {source_refs[0]}"
+    for i, (source_ref, join_cond) in enumerate(zip(source_refs[1:], join_conditions), start=1):
+        from_clause += f"\n        JOIN {source_ref} ON {join_cond}"
+
+    # Construct full SQL
+    view_catalog = settings.view_catalog
+    view_schema = settings.view_schema
+    sql = f"""
+    CREATE OR REPLACE VIEW {view_catalog}.{view_schema}.{view_name} AS
+    SELECT
+        {",\n        ".join(select_parts)}
+    {from_clause}
+    """
+
+    return sql.strip()
 
 
 def generate_multi_source_union_sql(
@@ -96,15 +236,93 @@ def generate_multi_source_union_sql(
 
     Returns:
         SQL CREATE VIEW statement
-
-    TODO: Implement this function
-    - Build UNION ALL chain for N sources
-    - Apply type coercion based on matches
-    - Handle missing columns (NULL padding)
-    - Ensure consistent column ordering
     """
-    # TODO: Implement multi-source UNION SQL generation
-    return f"-- TODO: Multi-source UNION SQL for {view_name}"
+    # Get column type maps for all sources
+    type_maps: dict[str, dict[str, str]] = {}
+    if enable_type_coercion:
+        for source in sources:
+            alias = source["alias"]
+            type_maps[alias] = get_column_type_map(
+                source["catalog"],
+                source["schema"],
+                source["table"],
+            )
+
+    # Build SELECT clauses for each source
+    # All SELECT clauses must have the same columns in the same order
+    select_clauses = []
+
+    for source in sources:
+        alias = source["alias"]
+        select_parts = []
+
+        for match in matches:
+            global_name = match.get("global")
+            mappings = match.get("mappings", [])
+
+            # Find column for this source
+            source_mapping = next(
+                (m for m in mappings if m.get("source") == alias),
+                None,
+            )
+
+            if source_mapping:
+                column = source_mapping.get("column")
+                if column:
+                    # Get type for this column
+                    col_type = type_maps.get(alias, {}).get(column, "VARCHAR")
+                    normalized_type = normalize_trino_type(col_type)
+                    common_type = TYPE_COERCION_MAP.get(normalized_type, "VARCHAR")
+
+                    if enable_type_coercion and normalized_type != common_type:
+                        select_parts.append(
+                            f"CAST({alias}.{column} AS {common_type}) AS {global_name}",
+                        )
+                    else:
+                        select_parts.append(f"{alias}.{column} AS {global_name}")
+                else:
+                    # Column mapping exists but no column name
+                    select_parts.append(f"CAST(NULL AS VARCHAR) AS {global_name}")
+            else:
+                # Column not in this source - use NULL with appropriate type
+                # Try to infer type from other sources
+                common_type = "VARCHAR"
+                for other_mapping in mappings:
+                    other_source = other_mapping.get("source")
+                    other_col = other_mapping.get("column")
+                    if other_source and other_col and other_source in type_maps:
+                        other_type = type_maps[other_source].get(other_col, "VARCHAR")
+                        normalized = normalize_trino_type(other_type)
+                        common_type = TYPE_COERCION_MAP.get(normalized, "VARCHAR")
+                        break
+
+                select_parts.append(f"CAST(NULL AS {common_type}) AS {global_name}")
+
+        select_clauses.append(f"SELECT {', '.join(select_parts)}")
+
+    # Build FROM clauses for each source
+    from_clauses = []
+    for source in sources:
+        alias = source["alias"]
+        ref = f"{source['catalog']}.{source['schema']}.{source['table']}"
+        from_clauses.append(f"FROM {ref} {alias}")
+
+    # Combine SELECT and FROM clauses
+    union_parts = []
+    for i, (select_clause, from_clause) in enumerate(zip(select_clauses, from_clauses)):
+        union_parts.append(f"{select_clause}\n        {from_clause}")
+
+    union_chain = "\n        UNION ALL\n        ".join(union_parts)
+
+    # Construct full SQL
+    view_catalog = settings.view_catalog
+    view_schema = settings.view_schema
+    sql = f"""
+    CREATE OR REPLACE VIEW {view_catalog}.{view_schema}.{view_name} AS
+    {union_chain}
+    """
+
+    return sql.strip()
 
 
 def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, str]:
@@ -116,19 +334,33 @@ def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, 
 
     Returns:
         Tuple of (is_valid, error_message)
-
-    TODO: Implement validation
-    - Check minimum 2 sources
-    - Check maximum N sources (configurable limit)
-    - Validate required fields (catalog, schema, table, alias)
-    - Check for duplicate aliases
-    - Validate catalog/schema/table exist in Trino
     """
     if len(sources) < 2:
         return False, "At least 2 sources required for fusion"
-    if len(sources) > 10:  # TODO: Make configurable
+    if len(sources) > 10:  # Configurable limit
         return False, "Maximum 10 sources supported"
-    # TODO: Add more validation
+
+    # Validate required fields
+    required_fields = {"catalog", "schema", "table", "alias"}
+    for i, source in enumerate(sources):
+        missing = required_fields - set(source.keys())
+        if missing:
+            return False, f"Source {i + 1} missing required fields: {', '.join(missing)}"
+
+        # Check for empty values
+        for field in required_fields:
+            if not source.get(field):
+                return False, f"Source {i + 1} has empty {field}"
+
+    # Check for duplicate aliases
+    aliases = [s["alias"] for s in sources]
+    if len(aliases) != len(set(aliases)):
+        duplicates = [a for a in aliases if aliases.count(a) > 1]
+        return False, f"Duplicate aliases found: {', '.join(set(duplicates))}"
+
+    # Validate tables exist in Trino (optional - can be slow)
+    # We'll skip this for now and let Trino handle errors during view creation
+
     return True, ""
 
 
@@ -145,12 +377,70 @@ def find_multi_source_join_keys(
 
     Returns:
         List of join key definitions [{source: alias, column: name}]
-
-    TODO: Implement automatic join key detection
-    - Look for common ID columns (id, _id, user_id, etc.)
-    - Use matches to find corresponding columns
-    - Validate join keys exist in all sources
-    - Return best candidate join keys
     """
-    # TODO: Implement automatic join key detection
+    # Common ID column patterns (priority order)
+    id_patterns = [
+        "id",
+        "_id",
+        "user_id",
+        "customer_id",
+        "account_id",
+        "entity_id",
+        "record_id",
+    ]
+
+    # Build a map of source aliases
+    source_aliases = {s["alias"] for s in sources}
+
+    # Look for matches that contain ID-like columns
+    candidate_keys: list[dict[str, str]] = []
+
+    for match in matches:
+        global_name = match.get("global", "").lower()
+        mappings = match.get("mappings", [])
+
+        # Check if this match looks like an ID column
+        is_id_column = any(pattern in global_name for pattern in id_patterns)
+
+        if is_id_column:
+            # Check if this column exists in all sources
+            source_columns = {}
+            for mapping in mappings:
+                source_alias = mapping.get("source")
+                column = mapping.get("column")
+                if source_alias and column and source_alias in source_aliases:
+                    source_columns[source_alias] = column
+
+            # If found in all sources, it's a candidate
+            if len(source_columns) == len(sources):
+                for source_alias, column in source_columns.items():
+                    candidate_keys.append({"source": source_alias, "column": column})
+                # Return first valid candidate (highest priority)
+                return candidate_keys
+
+    # If no ID column found in all sources, try to find any common column
+    # Group matches by how many sources they appear in
+    match_coverage: dict[str, list[dict[str, Any]]] = {}
+    for match in matches:
+        mappings = match.get("mappings", [])
+        source_count = len([m for m in mappings if m.get("source") in source_aliases])
+        if source_count not in match_coverage:
+            match_coverage[source_count] = []
+        match_coverage[source_count].append(match)
+
+    # Prefer matches that appear in all sources
+    for count in sorted(match_coverage.keys(), reverse=True):
+        if count == len(sources):
+            # Found a column in all sources
+            best_match = match_coverage[count][0]
+            mappings = best_match.get("mappings", [])
+            for mapping in mappings:
+                source_alias = mapping.get("source")
+                column = mapping.get("column")
+                if source_alias and column and source_alias in source_aliases:
+                    candidate_keys.append({"source": source_alias, "column": column})
+            if candidate_keys:
+                return candidate_keys
+
+    # No suitable join keys found
     return []

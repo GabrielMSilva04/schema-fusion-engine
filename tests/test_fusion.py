@@ -3,14 +3,17 @@
 from unittest.mock import patch
 
 from src.core.fusion.fusion import (
-    TYPE_COERCION_MAP,
     apply_fusion,
     generate_fusion_from_matches,
     generate_view_sql,
     update_fusion_view,
     validate_sql,
 )
-from src.utils.type_converters import get_common_type, normalize_trino_type
+from src.utils.type_converters import (
+    TYPE_COERCION_MAP,
+    get_common_type,
+    normalize_trino_type,
+)
 
 
 class TestGenerateViewSQL:

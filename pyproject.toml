@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "schema-fusion-engine"
-version = "0.11.0"
+version = "0.12.0"
 description = "Middleware implementation of EasyBDI 2.0 architecture for data virtualization and federation"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -77,4 +77,3 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
-
