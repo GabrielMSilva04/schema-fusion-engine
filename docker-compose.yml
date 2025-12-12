@@ -79,6 +79,9 @@ services:
     volumes:
       - redis_data:/data
 
+  # Single-node Trino (default - for development)
+  # Use: docker compose up -d
+  # Note: When using cluster profile, stop this service: docker compose stop trino
   trino:
     image: trinodb/trino:478
     container_name: schemafusion-trino
@@ -110,6 +113,92 @@ services:
           memory: 1G
     environment:
       - JAVA_OPTS=-Xmx3G -Xms1G
+
+  # Trino Coordinator (for cluster mode)
+  # Use: docker compose --profile cluster up -d
+  trino-coordinator:
+    image: trinodb/trino:478
+    container_name: schemafusion-trino-coordinator
+    profiles:
+      - cluster
+    ports:
+      - "${TRINO_PORT:-8080}:8080"
+    volumes:
+      - ./docker/trino:/etc/trino
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - schemafusion-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/v1/info || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+    environment:
+      - JAVA_OPTS=-Xmx1.5G -Xms512M
+    command: >
+      sh -c "
+      cat > /etc/trino/config.properties <<EOF
+      coordinator=true
+      node-scheduler.include-coordinator=false
+      http-server.http.port=8080
+      discovery.uri=http://trino-coordinator:8080
+      query.max-memory=8GB
+      query.max-memory-per-node=2GB
+      query.max-total-memory=16GB
+      EOF
+      /usr/lib/trino/bin/run-trino
+      "
+
+  # Trino Workers (for cluster mode)
+  # Use: docker compose --profile cluster up -d --scale trino-worker=2
+  # Note: Container names will be auto-generated: schemafusion-trino-worker-1, schemafusion-trino-worker-2, etc.
+  trino-worker:
+    image: trinodb/trino:478
+    profiles:
+      - cluster
+    volumes:
+      - ./docker/trino:/etc/trino
+    depends_on:
+      trino-coordinator:
+        condition: service_healthy
+    networks:
+      - schemafusion-net
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    environment:
+      - JAVA_OPTS=-Xmx1.5G -Xms512M
+    command: >
+      sh -c "
+      cat > /etc/trino/config.properties <<EOF
+      coordinator=false
+      http-server.http.port=8080
+      discovery.uri=http://trino-coordinator:8080
+      query.max-memory-per-node=2GB
+      EOF
+      /usr/lib/trino/bin/run-trino
+      "
 
   api:
     build:
@@ -166,7 +255,8 @@ services:
       fi
       "
     environment:
-      - TRINO_HOST=trino
+      # Set TRINO_HOST=trino-coordinator when using cluster profile
+      - TRINO_HOST=${TRINO_HOST:-trino}
       - TRINO_PORT=8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -213,7 +303,8 @@ services:
       - CUBEJS_DEV_MODE=${CUBEJS_DEV_MODE:-true}
       - CUBEJS_API_SECRET=${CUBEJS_API_SECRET:-test-secret-change-in-production}
       - CUBEJS_DB_TYPE=trino
-      - CUBEJS_DB_HOST=trino
+      # Set CUBEJS_DB_HOST=trino-coordinator when using cluster profile
+      - CUBEJS_DB_HOST=${CUBEJS_DB_HOST:-trino}
       - CUBEJS_DB_PORT=8080
       - CUBEJS_DB_NAME=memory
       - CUBEJS_DB_SCHEMA=default

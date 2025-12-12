@@ -6,7 +6,7 @@ A middleware implementation of the **EasyBDI 2.0** architecture, focusing on Dat
 
 SchemaFusion acts as a middleware layer that:
 
-- **Federates** queries across multiple data sources (PostgreSQL, MongoDB, etc.)
+- **Federates** queries across multiple data sources (PostgreSQL, MongoDB, CSV files, etc.)
 - **Virtualizes** data access through Trino's distributed query engine
 - **Orchestrates** query planning and execution via Python-based FastAPI middleware
 - **Manages** configuration through a Typer-based CLI
@@ -22,7 +22,8 @@ The project uses Docker Compose to orchestrate:
 - **Trino** (port 8080): Distributed query engine
 - **PostgreSQL** (port 5432): Relational data source (Vertical Partition A)
 - **MongoDB** (port 27017): NoSQL data source (Vertical Partition B)
-- **Redis** (port 6379): Caching layer (for future Cube.js integration)
+- **CSV Files**: CSV files can be imported into PostgreSQL or MongoDB (example files in `docker/trino/csv-data/`)
+- **Redis** (port 6379): Caching layer
 
 ### Middleware (Python)
 
@@ -58,7 +59,7 @@ The project uses Docker Compose to orchestrate:
    python scripts/check_fusion.py
    ```
 
-   This script connects to Trino and runs `SHOW CATALOGS` to verify that both PostgreSQL and MongoDB catalogs are visible.
+   This script connects to Trino and runs `SHOW CATALOGS` to verify that PostgreSQL and MongoDB catalogs are visible.
 
 4. **Start the FastAPI server:**
 
@@ -84,8 +85,11 @@ schema-fusion-engine/
 ├── docker/
 ├── docker-compose.yml      # Infrastructure orchestration
 │   └── trino/
-│       ├── postgres.properties # Trino PostgreSQL connector config
-│       └── mongo.properties    # Trino MongoDB connector config
+│       ├── catalog/
+│       │   ├── postgres.properties # Trino PostgreSQL connector config
+│       │   ├── mongo.properties    # Trino MongoDB connector config
+│       │   └── csv.properties      # Trino CSV connector config
+│       └── csv-data/              # CSV files directory
 ├── src/
 │   ├── main.py                 # FastAPI headless API
 │   ├── cli.py                  # Typer CLI configuration manager
@@ -299,4 +303,3 @@ pre-commit run --all-files
 - [Trino Documentation](https://trino.io/docs/)
 - [FastAPI Documentation](https://fastapi.tiangolo.com/)
 - [EasyBDI 2.0 Architecture](https://github.com/easybdi/easybdi)
-
