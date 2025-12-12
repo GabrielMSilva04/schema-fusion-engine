@@ -43,7 +43,7 @@ The project uses Docker Compose to orchestrate:
 1. **Start the infrastructure:**
 
    ```bash
-   docker compose -f docker/docker-compose.yml up -d
+   docker compose up -d
    ```
 
 2. **Install Python dependencies:**
@@ -82,7 +82,7 @@ The project uses Docker Compose to orchestrate:
 ```
 schema-fusion-engine/
 ├── docker/
-│   ├── docker-compose.yml      # Infrastructure orchestration
+├── docker-compose.yml      # Infrastructure orchestration
 │   └── trino/
 │       ├── postgres.properties # Trino PostgreSQL connector config
 │       └── mongo.properties    # Trino MongoDB connector config

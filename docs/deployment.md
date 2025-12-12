@@ -20,7 +20,7 @@ This guide covers deploying SchemaFusion Engine in various environments.
 
 2. **Start infrastructure:**
    ```bash
-   docker compose -f docker/docker-compose.yml up -d
+   docker compose up -d
    ```
 
 3. **Install dependencies:**
@@ -45,7 +45,7 @@ This guide covers deploying SchemaFusion Engine in various environments.
 
 2. **Start all services:**
    ```bash
-   docker compose -f docker/docker-compose.yml up -d
+   docker compose up -d
    ```
 
 3. **Verify services:**
@@ -190,5 +190,5 @@ Fusion views are stored in Trino's memory catalog. To persist:
 Backup configuration files:
 - `docker/trino/catalog/*.properties`
 - `.env` (if used)
-- `docker/docker-compose.yml`
+- `docker-compose.yml`
 
