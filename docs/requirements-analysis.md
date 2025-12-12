@@ -21,11 +21,12 @@ This document analyzes the requirements based on:
 - **Note**: No materialized global database (maintains source autonomy)
 
 ### 3. **Heterogeneous Data Sources**
-- ✅ **Status**: Implemented
-- **Current**: PostgreSQL, MongoDB, CSV files (v0.11.0+)
+- ⚠️ **Status**: Partially Implemented
+- **Current**: PostgreSQL, MongoDB (CSV files can be imported into PostgreSQL)
 - **EasyBDI supports**: PostgreSQL, MongoDB, MySQL, CSV, Kafka, Redis, Google Sheets
-- **Implementation**: CSV connector configured in Trino, CSV files in `docker/trino/csv-data/`
-- **Gap**: Missing Kafka, Google Sheets connectors (MySQL can be added via Trino connector)
+- **Implementation**: CSV files can be imported into PostgreSQL using `COPY` command, then accessed via Trino PostgreSQL connector
+- **Note**: Trino does not include a native CSV connector. CSV support requires importing files into PostgreSQL or using Hive connector with CSV SerDe
+- **Gap**: Missing native CSV connector, Kafka, Google Sheets connectors (MySQL can be added via Trino connector)
 
 ### 4. **Global Schema Creation**
 - ⚠️ **Status**: Partially Implemented

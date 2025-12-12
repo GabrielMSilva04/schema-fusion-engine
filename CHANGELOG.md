@@ -10,15 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.11.0] - 2025-12-12
 
 ### Added
-- CSV connector support for Trino
+- CSV support via PostgreSQL import (recommended approach)
+- CSV import script (`scripts/import_csv_to_postgres.sh`)
 - CSV data directory with example files (customers.csv, products.csv, sales.csv)
-- CSV connector configuration documentation
+- CSV support options documentation (`docs/csv-support-options.md`)
 - Trino cluster mode support with Docker Compose profiles (coordinator + workers)
 
 ### Changed
-- Updated requirements analysis to mark CSV support as complete
-- Updated configuration documentation with CSV connector details
+- Updated requirements analysis to reflect CSV support implementation
+- Updated configuration documentation with CSV import instructions
 - Updated README.md with CSV support information
+- Removed invalid CSV connector configuration (Trino doesn't include native CSV connector)
+
+### Fixed
+- Trino startup issue caused by invalid CSV connector configuration
 
 ## [0.10.0] - 2025-12-12
 

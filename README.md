@@ -22,7 +22,7 @@ The project uses Docker Compose to orchestrate:
 - **Trino** (port 8080): Distributed query engine
 - **PostgreSQL** (port 5432): Relational data source (Vertical Partition A)
 - **MongoDB** (port 27017): NoSQL data source (Vertical Partition B)
-- **CSV Files**: File-based data source (stored in `docker/trino/csv-data/`)
+- **CSV Files**: CSV files can be imported into PostgreSQL or MongoDB (example files in `docker/trino/csv-data/`)
 - **Redis** (port 6379): Caching layer
 
 ### Middleware (Python)
@@ -59,7 +59,7 @@ The project uses Docker Compose to orchestrate:
    python scripts/check_fusion.py
    ```
 
-   This script connects to Trino and runs `SHOW CATALOGS` to verify that PostgreSQL, MongoDB, and CSV catalogs are visible.
+   This script connects to Trino and runs `SHOW CATALOGS` to verify that PostgreSQL and MongoDB catalogs are visible.
 
 4. **Start the FastAPI server:**
 

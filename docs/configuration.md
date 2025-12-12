@@ -225,26 +225,43 @@ File: `docker/trino/catalog/memory.properties`
 connector.name=memory
 ```
 
-### CSV Connector
+### CSV Support
 
-File: `docker/trino/catalog/csv.properties`
+**Note**: Trino does not include a native CSV connector. CSV files are imported into PostgreSQL and accessed via the PostgreSQL connector.
 
-```properties
-connector.name=csv
-csv.directory=/etc/trino/csv-data
+#### Import CSV Files
+
+Use the provided script to import CSV files from `docker/trino/csv-data/`:
+
+```bash
+./scripts/import_csv_to_postgres.sh
 ```
 
-CSV files should be placed in `docker/trino/csv-data/` directory. Each CSV file becomes a table in Trino. The CSV connector automatically detects CSV files and exposes them as tables.
+This script:
+1. Copies CSV files into PostgreSQL container
+2. Creates tables (`customers`, `products`, `sales`)
+3. Imports data using PostgreSQL `COPY` command
 
-**Example CSV file structure:**
-```
-docker/trino/csv-data/
-├── customers.csv
-├── products.csv
-└── sales.csv
+#### Query CSV Data via Trino
+
+After import, query CSV data through Trino:
+
+```sql
+-- Query customers
+SELECT * FROM postgres.public.customers;
+
+-- Join CSV tables
+SELECT c.customer_name, p.product_name, s.quantity, s.amount
+FROM postgres.public.sales s
+JOIN postgres.public.customers c ON s.customer_id = c.customer_id
+JOIN postgres.public.products p ON s.product_id = p.product_id;
 ```
 
-Each CSV file will be accessible as a table: `csv.default.customers`, `csv.default.products`, etc.
+#### Alternative Options
+
+For other CSV support options (Hive connector, HTTP connector, etc.), see [CSV Support Options](csv-support-options.md).
+
+**CSV files directory**: `docker/trino/csv-data/` contains example CSV files (`customers.csv`, `products.csv`, `sales.csv`).
 
 ## Runtime Configuration
 
