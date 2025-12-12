@@ -221,3 +221,4 @@ docker/.env.local
 matches.json
 PROJECT_ANALYSIS.md
 .cursor/
+schema_fusion.db

@@ -97,6 +97,29 @@ class SchemaMatch(Base):  # type: ignore[misc, valid-type]
         )
 
 
+class StarSchema(Base):  # type: ignore[misc, valid-type]
+    """
+    Stores star schema metadata (facts and dimensions).
+
+    Persists star schema definitions for OLAP-style queries.
+    """
+
+    __tablename__ = "star_schemas"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), nullable=False, unique=True)
+    description = Column(String(500), nullable=True)
+    fact_table_def = Column(JSON, nullable=False)  # FactTableDefinition as JSON
+    dimensions_def = Column(JSON, nullable=False)  # List[DimensionDefinition] as JSON
+    fact_view_name = Column(String(100), nullable=False)  # Created fact view name
+    dimension_view_names = Column(JSON, nullable=False)  # List of created dimension view names
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        return f"<StarSchema(id={self.id}, name='{self.name}')>"
+
+
 # Database setup
 def get_engine(db_path: str = "schema_fusion.db") -> Any:
     """
