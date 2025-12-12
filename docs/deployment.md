@@ -10,28 +10,13 @@ This guide covers deploying SchemaFusion Engine in various environments.
 
 ## Local Development
 
-### Quick Start
+See [README.md](../README.md#quick-start) for quick start instructions.
 
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url>
-   cd schema-fusion-engine
-   ```
-
-2. **Start infrastructure:**
-   ```bash
-   docker compose up -d
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Start the API server:**
-   ```bash
-   uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
-   ```
+**Summary:**
+1. Start infrastructure: `docker compose up -d`
+2. Install dependencies: `pip install -r requirements.txt`
+3. Start API: `uvicorn src.main:app --reload`
+4. Verify: `python scripts/check_fusion.py`
 
 ## Production Deployment
 
@@ -150,45 +135,22 @@ curl -H "X-Request-ID: my-request-123" http://localhost:8000/fusion/catalogs
 
 ## Scaling
 
-### Horizontal Scaling
+**Horizontal Scaling:** Run multiple API instances behind a load balancer (use Redis for distributed caching)
 
-Run multiple API instances behind a load balancer:
-```bash
-# Instance 1
-uvicorn src.main:app --port 8000
-
-# Instance 2
-uvicorn src.main:app --port 8001
-
-# Instance 3
-uvicorn src.main:app --port 8002
-```
-
-### Trino Scaling
-
-Trino can be scaled independently. Configure multiple Trino workers in your Trino cluster configuration.
+**Trino Scaling:** Configure multiple Trino workers in your Trino cluster configuration (see Docker Compose profiles for multi-worker setup)
 
 ## Security Considerations
 
 1. **Network Security**: Restrict access to Trino and data sources
-2. **Authentication**: Add authentication middleware (not included)
+2. **Authentication**: API Key authentication implemented (v0.8.0), enable via `API_KEY_ENABLED=true`
 3. **TLS/SSL**: Use reverse proxy with SSL termination
 4. **Environment Variables**: Never commit `.env` files
-5. **Query Validation**: Consider adding query validation/whitelisting
+5. **Query Validation**: Enhanced validation with complexity limits (v0.9.0)
+
+See [Security Guide](security.md) for comprehensive security best practices.
 
 ## Backup and Recovery
 
-### Fusion Views
+**Fusion Views:** Stored in Trino's memory catalog. Export with `SHOW CREATE VIEW memory.default.view_name` and store in version control.
 
-Fusion views are stored in Trino's memory catalog. To persist:
-1. Export view definitions: `SHOW CREATE VIEW memory.default.view_name`
-2. Store in version control or backup system
-3. Restore: Execute CREATE VIEW statements
-
-### Configuration
-
-Backup configuration files:
-- `docker/trino/catalog/*.properties`
-- `.env` (if used)
-- `docker-compose.yml`
-
+**Configuration:** Backup `docker/trino/catalog/*.properties`, `.env`, and `docker-compose.yml`

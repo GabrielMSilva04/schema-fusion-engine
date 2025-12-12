@@ -143,8 +143,9 @@ export REDIS_SOCKET_CONNECT_TIMEOUT=3
 
 ## Configuration File
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root. See `env.example` for a complete template with all available options.
 
+**Minimal `.env` for development:**
 ```bash
 # Trino Configuration
 TRINO_HOST=localhost
@@ -163,33 +164,9 @@ LOG_FORMAT=text
 # View Storage
 VIEW_CATALOG=memory
 VIEW_SCHEMA=default
-
-# Query Configuration
-QUERY_TIMEOUT_SECONDS=300
-QUERY_TIMEOUT_ENABLED=true
-
-# Query Validation
-QUERY_VALIDATION_ENABLED=true
-QUERY_REQUIRE_SELECT=true
-QUERY_MAX_JOINS=10
-QUERY_MAX_SUBQUERIES=5
-QUERY_MAX_UNIONS=10
-QUERY_MAX_TABLES=20
-QUERY_MAX_LENGTH=100000
-
-# Cache Configuration
-QUERY_CACHE_ENABLED=true
-QUERY_CACHE_BACKEND=memory  # or "redis" for distributed caching
-QUERY_CACHE_TTL=300
-QUERY_CACHE_MAX_SIZE=1000
-
-# Redis Configuration (if using Redis backend)
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_DB=0
-REDIS_PASSWORD=
-REDIS_SOCKET_CONNECT_TIMEOUT=3
 ```
+
+For production settings and all available options, see `env.example` in the project root.
 
 ## Trino Connector Configuration
 
@@ -235,28 +212,14 @@ gsheets.credentials-path=/etc/trino/gsheets-credentials.json
 gsheets.metadata-sheet-id=${ENV:GSHEETS_METADATA_SHEET_ID}
 ```
 
-**Setup Requirements:**
+**Quick Setup:**
 1. Enable Google Sheets API in Google Cloud Console
-2. Create OAuth2 credentials (Service Account recommended)
-3. Place credentials JSON file at `docker/trino/gsheets-credentials.json`
-4. Create metadata sheet listing all queryable sheets (see [Google Sheets Setup Guide](google-sheets-setup.md))
-5. Set `GSHEETS_METADATA_SHEET_ID` environment variable in `.env` or `docker-compose.yml`
-6. Share Google Sheets with service account email
+2. Create Service Account and download credentials JSON
+3. Place credentials at `docker/trino/gsheets-credentials.json`
+4. Set `GSHEETS_METADATA_SHEET_ID` in `.env`
+5. Share Google Sheets with service account email
 
-**Configuration:**
-- Set `GSHEETS_METADATA_SHEET_ID` in `.env` file or `docker-compose.yml`
-- Default value is set in `docker-compose.yml` for development
-
-**Usage:**
-```sql
--- List available tables (sheets)
-SHOW TABLES FROM gsheets.default;
-
--- Query a Google Sheet (using table name from metadata sheet)
-SELECT * FROM gsheets.default.test;
-```
-
-For detailed setup instructions, see [Google Sheets Setup Guide](google-sheets-setup.md) and [Simple Guide](google-sheets-simple-guide.md).
+For detailed setup instructions, see [Google Sheets Setup Guide](google-sheets-setup.md).
 
 **Note:** Credentials file is excluded from version control (see `.gitignore`).
 
@@ -264,39 +227,11 @@ For detailed setup instructions, see [Google Sheets Setup Guide](google-sheets-s
 
 **Note**: Trino does not include a native CSV connector. CSV files are imported into PostgreSQL and accessed via the PostgreSQL connector.
 
-#### Import CSV Files
+**Import CSV Files:** `./scripts/import_csv_to_postgres.sh`
 
-Use the provided script to import CSV files from `docker/trino/csv-data/`:
+**Query CSV Data:** `SELECT * FROM postgres.public.customers;`
 
-```bash
-./scripts/import_csv_to_postgres.sh
-```
-
-This script:
-1. Copies CSV files into PostgreSQL container
-2. Creates tables (`customers`, `products`, `sales`)
-3. Imports data using PostgreSQL `COPY` command
-
-#### Query CSV Data via Trino
-
-After import, query CSV data through Trino:
-
-```sql
--- Query customers
-SELECT * FROM postgres.public.customers;
-
--- Join CSV tables
-SELECT c.customer_name, p.product_name, s.quantity, s.amount
-FROM postgres.public.sales s
-JOIN postgres.public.customers c ON s.customer_id = c.customer_id
-JOIN postgres.public.products p ON s.product_id = p.product_id;
-```
-
-#### Alternative Options
-
-For other CSV support options (Hive connector, HTTP connector, etc.), see [CSV Support Options](csv-support-options.md).
-
-**CSV files directory**: `docker/trino/csv-data/` contains example CSV files (`customers.csv`, `products.csv`, `sales.csv`).
+For detailed CSV support options, see [CSV Support Options](csv-support-options.md).
 
 ## Runtime Configuration
 
@@ -354,39 +289,7 @@ Configuration is validated at startup. Invalid values will cause the application
 
 ## Configuration Examples
 
-### Development
+See `env.example` for complete configuration examples. Key differences:
 
-```bash
-# .env.development
-TRINO_HOST=localhost
-TRINO_PORT=8080
-TRINO_USER=schemafusion
-LOG_LEVEL=DEBUG
-LOG_FORMAT=text
-API_RELOAD=true
-```
-
-### Production
-
-```bash
-# .env.production
-TRINO_HOST=trino-cluster.internal
-TRINO_PORT=8080
-TRINO_USER=schemafusion-prod
-LOG_LEVEL=INFO
-LOG_FORMAT=json
-API_RELOAD=false
-```
-
-### Docker Compose
-
-Environment variables can be set in `docker-compose.yml`:
-
-```yaml
-services:
-  api:
-    environment:
-      - TRINO_HOST=trino
-      - TRINO_PORT=8080
-      - LOG_LEVEL=INFO
-```
+**Development:** `LOG_LEVEL=DEBUG`, `LOG_FORMAT=text`, `API_RELOAD=true`
+**Production:** `LOG_LEVEL=INFO`, `LOG_FORMAT=json`, `API_RELOAD=false`, use Redis for distributed caching

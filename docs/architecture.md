@@ -20,12 +20,12 @@ graph TB
         API --> Matching[Schema Matching]
         API --> Fusion[Fusion Engine]
         API --> Query[Query Execution]
-        
+
         Discovery --> TrinoClient[Trino Client]
         Matching --> TrinoClient
         Fusion --> TrinoClient
         Query --> TrinoClient
-        
+
         Matching --> MatchEngine[Matching Engine<br/>Levenshtein]
         Fusion --> ViewGen[View Generator]
     end
@@ -37,7 +37,13 @@ graph TB
     subgraph "Data Sources"
         Trino --> PG[(PostgreSQL<br/>:5432)]
         Trino --> Mongo[(MongoDB<br/>:27017)]
-        Trino --> Redis[(Redis<br/>:6379)]
+        Trino --> Kafka[Kafka<br/>:9092]
+        Trino --> GSheets[Google Sheets<br/>OAuth2]
+        Trino --> CSV[CSV Files<br/>via PostgreSQL]
+    end
+
+    subgraph "Infrastructure"
+        Redis[(Redis<br/>:6379<br/>Cache)]
     end
 
     subgraph "Storage"
@@ -74,9 +80,15 @@ graph TB
 
 ### Data Sources
 
-- **PostgreSQL**: Relational database (Vertical Partition A)
-- **MongoDB**: NoSQL database (Vertical Partition B)
-- **Redis**: Caching layer (for future Cube.js integration)
+- **PostgreSQL**: Relational database (also used for CSV import)
+- **MongoDB**: NoSQL database
+- **Kafka**: Streaming data source
+- **Google Sheets**: Cloud-based spreadsheet data (requires OAuth2)
+- **CSV Files**: Imported into PostgreSQL, accessed via PostgreSQL connector
+
+### Infrastructure
+
+- **Redis**: Caching layer for query results and distributed caching
 
 ### Storage
 
@@ -101,8 +113,7 @@ Core Service (matching/fusion/trino_client)
   ↓
 Trino Query Engine
   ↓
-Data Sources (PostgreSQL/MongoDB)
+Data Sources (PostgreSQL, MongoDB, Kafka, Google Sheets, CSV)
   ↓
 Response (with request ID in headers)
 ```
-

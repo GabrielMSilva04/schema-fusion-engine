@@ -14,12 +14,11 @@ SchemaFusion Engine relies on Trino's built-in SQL injection prevention mechanis
 
 ### Current Validation
 
-The query endpoint currently accepts raw SQL queries. While Trino provides protection at the execution layer, additional validation is recommended for production:
-
-- ✅ Basic SQL validation exists for CREATE/DROP VIEW operations
-- ⚠️ Query endpoint accepts any SQL (relies on Trino's protection)
-- ⚠️ No query complexity limits
-- ⚠️ No query timeout enforcement
+- ✅ SQL validation for CREATE/DROP VIEW operations
+- ✅ Enhanced query validation with complexity limits (v0.9.0)
+- ✅ Query timeout enforcement (v0.9.0)
+- ✅ SELECT-only enforcement (configurable)
+- ✅ Query complexity limits (JOINs, subqueries, UNIONs, tables, length)
 
 ### Recommendations
 
@@ -43,9 +42,11 @@ The query endpoint currently accepts raw SQL queries. While Trino provides prote
 
 ### Current Status
 
-⚠️ **No authentication/authorization is currently implemented.**
+✅ **API Key authentication implemented (v0.8.0)**
 
-The API is open to anyone with network access. For production deployments, authentication is **strongly recommended**.
+- Header-based authentication via `X-API-Key`
+- Configurable via `API_KEY_ENABLED` and `API_KEY` environment variables
+- Applied to all protected endpoints (except `/health` and `/stats`)
 
 ### Recommended Approaches
 
@@ -63,7 +64,7 @@ async def verify_api_key(api_key: str = Security(api_key_header)):
     return api_key
 ```
 
-**Pros**: Simple, stateless, easy to implement  
+**Pros**: Simple, stateless, easy to implement
 **Cons**: Key rotation requires coordination
 
 #### Option 2: OAuth2/JWT (Recommended for multi-user)
@@ -80,7 +81,7 @@ async def verify_token(token: str = Depends(oauth2_scheme)):
     pass
 ```
 
-**Pros**: Industry standard, supports roles/permissions, token expiration  
+**Pros**: Industry standard, supports roles/permissions, token expiration
 **Cons**: More complex, requires token management
 
 ### Implementation Priority
@@ -228,4 +229,3 @@ Log the following for security auditing:
 - [ ] Audit logging enabled
 - [ ] Security updates scheduled
 - [ ] Penetration testing completed
-

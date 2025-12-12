@@ -20,9 +20,10 @@ See [Architecture Documentation](docs/architecture.md) for detailed architecture
 The project uses Docker Compose to orchestrate:
 
 - **Trino** (port 8080): Distributed query engine
-- **PostgreSQL** (port 5432): Relational data source (Vertical Partition A)
-- **MongoDB** (port 27017): NoSQL data source (Vertical Partition B)
-- **CSV Files**: CSV files can be imported into PostgreSQL (example files in `docker/trino/csv-data/`)
+- **PostgreSQL** (port 5432): Relational data source
+- **MongoDB** (port 27017): NoSQL data source
+- **Kafka** (port 9092): Streaming data source
+- **CSV Files**: CSV files imported into PostgreSQL (example files in `docker/trino/csv-data/`)
 - **Google Sheets**: Query Google Sheets as tables (requires OAuth2 credentials)
 - **Redis** (port 6379): Caching layer
 
@@ -60,7 +61,7 @@ The project uses Docker Compose to orchestrate:
    python scripts/check_fusion.py
    ```
 
-   This script connects to Trino and runs `SHOW CATALOGS` to verify that PostgreSQL and MongoDB catalogs are visible.
+   This script connects to Trino and runs `SHOW CATALOGS` to verify that all configured connectors (PostgreSQL, MongoDB, Kafka, etc.) are visible.
 
 4. **Start the FastAPI server:**
 
@@ -235,6 +236,85 @@ curl "http://localhost:8000/fusion/views?catalog=memory&schema=default"
 curl -X DELETE "http://localhost:8000/fusion/views/global_customers?catalog=memory&schema=default"
 ```
 
+### Multi-Source Fusion (3+ Sources)
+
+Create fusion views that combine data from 3 or more sources:
+
+```bash
+curl -X POST "http://localhost:8000/fusion/create-multi-view" \
+  -H "X-API-Key: your-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "view_name": "unified_customers",
+    "sources": [
+      {"catalog": "postgres", "schema": "public", "table": "users", "alias": "p"},
+      {"catalog": "mongo", "schema": "testdb", "table": "customers", "alias": "m"},
+      {"catalog": "postgres", "schema": "public", "table": "clients", "alias": "c"}
+    ],
+    "matches": [
+      {
+        "global": "customer_id",
+        "mappings": [
+          {"source": "p", "column": "id"},
+          {"source": "m", "column": "_id"},
+          {"source": "c", "column": "client_id"}
+        ]
+      },
+      {
+        "global": "name",
+        "mappings": [
+          {"source": "p", "column": "name"},
+          {"source": "m", "column": "full_name"},
+          {"source": "c", "column": "name"}
+        ]
+      }
+    ],
+    "fusion_type": "join",
+    "join_keys": [
+      {"source": "p", "column": "id"},
+      {"source": "m", "column": "_id"},
+      {"source": "c", "column": "client_id"}
+    ]
+  }'
+```
+
+**Response:**
+```json
+{
+  "status": "success",
+  "message": "View created successfully",
+  "view_name": "unified_customers",
+  "sql": "CREATE OR REPLACE VIEW memory.default.unified_customers AS ..."
+}
+```
+
+For UNION ALL (horizontal partitioning):
+```bash
+curl -X POST "http://localhost:8000/fusion/create-multi-view" \
+  -H "X-API-Key: your-api-key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "view_name": "all_customers",
+    "sources": [
+      {"catalog": "postgres", "schema": "public", "table": "customers", "alias": "p"},
+      {"catalog": "mongo", "schema": "testdb", "table": "clients", "alias": "m"}
+    ],
+    "matches": [
+      {
+        "global": "id",
+        "mappings": [
+          {"source": "p", "column": "id"},
+          {"source": "m", "column": "_id"}
+        ]
+      }
+    ],
+    "fusion_type": "union",
+    "enable_type_coercion": true
+  }'
+```
+
+See [Multi-Source Fusion Guide](docs/multi-source-fusion.md) for detailed documentation.
+
 ### Health Check
 
 ```bash
@@ -245,10 +325,13 @@ curl "http://localhost:8000/health"
 
 ### Trino Connectors
 
-Trino connectors are configured in `docker/trino/`:
+Trino connectors are configured in `docker/trino/catalog/`:
 
 - **PostgreSQL**: Connects to `postgres:5432` using JDBC
 - **MongoDB**: Connects to `mongo:27017` using MongoDB native protocol
+- **Kafka**: Connects to `kafka:29092` for streaming data (see [Kafka Setup](docs/kafka-setup.md))
+- **Google Sheets**: Query Google Sheets as tables (requires OAuth2, see [Google Sheets Setup](docs/google-sheets-setup.md))
+- **CSV**: Import CSV files into PostgreSQL (see [CSV Support](docs/csv-support-options.md))
 
 ### Environment Variables
 
@@ -294,6 +377,10 @@ pre-commit run --all-files
 - [Architecture](docs/architecture.md) - System architecture and design
 - [Deployment Guide](docs/deployment.md) - Production deployment instructions
 - [Configuration](docs/configuration.md) - Environment variables and settings
+- [Multi-Source Fusion](docs/multi-source-fusion.md) - Guide for 3+ source fusion views
+- [Kafka Setup](docs/kafka-setup.md) - Kafka connector configuration
+- [Google Sheets Setup](docs/google-sheets-setup.md) - Google Sheets connector setup
+- [CSV Support](docs/csv-support-options.md) - CSV file import options
 - [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
 - [Security Guide](docs/security.md) - Security considerations and best practices
 - [Release Guide](docs/release.md) - How to create releases
