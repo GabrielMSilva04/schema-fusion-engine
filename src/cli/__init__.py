@@ -2,7 +2,7 @@
 
 import typer
 
-from src.cli import connectors, fusion, health, matching, query, system
+from src.cli import connectors, discovery, fusion, health, matching, query, system
 
 # Create main CLI app
 app = typer.Typer(help="SchemaFusion Configuration Manager CLI")
@@ -22,6 +22,11 @@ app.add_typer(connector_app, name="connector", help="Connector management comman
 query_app = typer.Typer(help="Execute SQL queries")
 query.register_query_commands(query_app)
 app.add_typer(query_app, name="query", help="Query execution commands")
+
+# Register discovery commands
+discovery_app = typer.Typer(help="Discover catalogs, schemas, and tables")
+discovery.register_discovery_commands(discovery_app)
+app.add_typer(discovery_app, name="discover", help="Schema discovery commands")
 
 
 def main() -> None:
