@@ -35,7 +35,13 @@ def generate_cubejs_token() -> str:
         "exp": int(time.time()) + 3600,  # Token expires in 1 hour
     }
     token = jwt.encode(payload, secret, algorithm="HS256")
-    return token
+    # jwt.encode returns str | bytes, but we ensure it's a string
+    token_str: str
+    if isinstance(token, bytes):
+        token_str = token.decode("utf-8")
+    else:
+        token_str = token
+    return token_str
 
 
 def get_cubejs_headers() -> dict[str, str]:
@@ -156,7 +162,8 @@ async def cubejs_query(
                 headers=get_cubejs_headers(),
             )
             response.raise_for_status()
-            return response.json()
+            result: dict[str, Any] = response.json()
+            return result
     except httpx.HTTPStatusError as exc:
         logger.error(f"Cube.js query failed: {exc.response.text}")
         raise HTTPException(
@@ -186,7 +193,8 @@ async def cubejs_meta(api_key: APIKeyDep) -> dict[str, Any]:
                 headers=get_cubejs_headers(),
             )
             response.raise_for_status()
-            return response.json()
+            result: dict[str, Any] = response.json()
+            return result
     except Exception as exc:
         logger.error(f"Cube.js meta request failed: {exc}", exc_info=True)
         raise HTTPException(
