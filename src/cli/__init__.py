@@ -2,7 +2,17 @@
 
 import typer
 
-from src.cli import connectors, discovery, fusion, health, matching, query, system
+from src.cli import (
+    cache,
+    connectors,
+    discovery,
+    fusion,
+    health,
+    matching,
+    query,
+    star_schema,
+    system,
+)
 
 # Create main CLI app
 app = typer.Typer(help="SchemaFusion Configuration Manager CLI")
@@ -27,6 +37,16 @@ app.add_typer(query_app, name="query", help="Query execution commands")
 discovery_app = typer.Typer(help="Discover catalogs, schemas, and tables")
 discovery.register_discovery_commands(discovery_app)
 app.add_typer(discovery_app, name="discover", help="Schema discovery commands")
+
+# Register cache management commands
+cache_app = typer.Typer(help="Manage query cache")
+cache.register_cache_commands(cache_app)
+app.add_typer(cache_app, name="cache", help="Cache management commands")
+
+# Register star schema commands
+star_schema_app = typer.Typer(help="Manage star schemas")
+star_schema.register_star_schema_commands(star_schema_app)
+app.add_typer(star_schema_app, name="star-schema", help="Star schema commands")
 
 
 def main() -> None:

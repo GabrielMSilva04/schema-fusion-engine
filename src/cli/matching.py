@@ -1,12 +1,13 @@
 """Schema matching CLI commands."""
 
 import json
+import sys
 
 import typer
 from rich.console import Console
 from rich.table import Table
 
-from src.core.matching.matching import match_tables
+from src.core.matching.matching import batch_match_tables, clear_match_cache, match_tables
 
 console = Console()
 
@@ -80,3 +81,83 @@ def register_matching_commands(app: typer.Typer) -> None:
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)
+
+    @app.command("batch")
+    def batch_match_cmd(
+        request_file: str = typer.Option(
+            ..., "--file", "-f", help="Path to batch match request JSON file"
+        ),
+        output: str = typer.Option(None, "--output", "-o", help="Output file path (JSON format)"),
+    ) -> None:
+        """Batch match multiple source tables against multiple target tables."""
+        try:
+            console.print(f"\n[bold blue]Batch matching from:[/bold blue] {request_file}\n")
+
+            with open(request_file) as f:
+                request_data = json.load(f)
+
+            source_tables = request_data.get("source_tables", [])
+            target_tables = request_data.get("target_tables", [])
+            threshold = request_data.get("threshold", 0.8)
+            type_aware = request_data.get("type_aware", True)
+            auto_detect_join_keys = request_data.get("auto_detect_join_keys", True)
+            instance_based = request_data.get("instance_based", False)
+            instance_sample_size = request_data.get("instance_sample_size", 1000)
+
+            console.print(
+                f"Matching {len(source_tables)} source(s) × {len(target_tables)} target(s)\n"
+            )
+
+            results = batch_match_tables(
+                source_tables=source_tables,
+                target_tables=target_tables,
+                threshold=threshold,
+                type_aware=type_aware,
+                auto_detect_join_keys=auto_detect_join_keys,
+                instance_based=instance_based,
+                instance_sample_size=instance_sample_size,
+            )
+
+            total_matches = sum(r.get("match_count", 0) for r in results)
+            successful_matches = len([r for r in results if r.get("match_count", 0) > 0])
+
+            output_data = {
+                "results": results,
+                "total_matches": total_matches,
+                "successful_matches": successful_matches,
+                "failed_matches": len(source_tables) * len(target_tables) - len(results),
+            }
+
+            if output:
+                with open(output, "w") as f:
+                    json.dump(output_data, f, indent=2)
+                console.print(f"[green]✓ Results saved to:[/green] {output}\n")
+            else:
+                # Display summary
+                console.print("[bold green]✓ Batch matching completed[/bold green]")
+                console.print(f"Total matches: {total_matches}")
+                console.print(f"Successful pairs: {successful_matches}/{len(results)}")
+                console.print()
+
+        except FileNotFoundError:
+            console.print(f"[bold red]✗ Error:[/bold red] File not found: {request_file}\n")
+            sys.exit(1)
+        except json.JSONDecodeError as exc:
+            console.print(f"[bold red]✗ Error:[/bold red] Invalid JSON: {exc}\n")
+            sys.exit(1)
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)
+
+    @app.command("cache")
+    def clear_match_cache_cmd() -> None:
+        """Clear the schema matching cache."""
+        try:
+            console.print("\n[bold blue]Clearing match cache...[/bold blue]\n")
+
+            clear_match_cache()
+
+            console.print("[bold green]✓ Match cache cleared[/bold green]\n")
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)
