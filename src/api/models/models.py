@@ -109,6 +109,12 @@ class MatchRequest(BaseModel):
     threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
     type_aware: bool = Field(True, description="Enable type-aware matching")
     auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
+    instance_based: bool = Field(
+        False, description="Enable instance-based matching (analyzes data content)"
+    )
+    instance_sample_size: int = Field(
+        1000, ge=100, le=10000, description="Sample size for instance-based matching"
+    )
 
 
 class MatchResponse(BaseModel):
@@ -136,6 +142,12 @@ class BatchMatchRequest(BaseModel):
     threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
     type_aware: bool = Field(True, description="Enable type-aware matching")
     auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
+    instance_based: bool = Field(
+        False, description="Enable instance-based matching (analyzes data content)"
+    )
+    instance_sample_size: int = Field(
+        1000, ge=100, le=10000, description="Sample size for instance-based matching"
+    )
 
 
 class BatchMatchResponse(BaseModel):

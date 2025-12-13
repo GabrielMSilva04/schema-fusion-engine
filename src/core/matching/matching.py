@@ -200,9 +200,20 @@ def find_matches(
     type_map_a: dict[str, str] | None = None,
     type_map_b: dict[str, str] | None = None,
     type_aware: bool = True,
+    instance_based: bool = False,
+    catalog_a: str | None = None,
+    schema_a: str | None = None,
+    table_a: str | None = None,
+    catalog_b: str | None = None,
+    schema_b: str | None = None,
+    table_b: str | None = None,
+    instance_sample_size: int = 1000,
 ) -> list[dict[str, Any]]:
     """
-    Compare two lists of columns and return likely matches using Levenshtein distance.
+    Compare two lists of columns and return likely matches.
+
+    Uses schema-based matching (Levenshtein distance) and optionally
+    instance-based matching (data content analysis).
 
     Args:
         source_a_cols: List of column names from source A
@@ -211,12 +222,44 @@ def find_matches(
         type_map_a: Optional type map for source A columns
         type_map_b: Optional type map for source B columns
         type_aware: Whether to consider column types when matching (default: True)
+        instance_based: Whether to use instance-based matching (default: False)
+        catalog_a: Source catalog (required for instance-based matching)
+        schema_a: Source schema (required for instance-based matching)
+        table_a: Source table (required for instance-based matching)
+        catalog_b: Target catalog (required for instance-based matching)
+        schema_b: Target schema (required for instance-based matching)
+        table_b: Target table (required for instance-based matching)
+        instance_sample_size: Sample size for instance-based matching
 
     Returns:
         List of match dictionaries with source_col, target_col, and confidence
     """
     matches = []
     used_target_cols = set()
+
+    # Get instance-based matches if enabled
+    instance_matches: dict[tuple[str, str], float] = {}
+    if instance_based and catalog_a and schema_a and table_a and catalog_b and schema_b and table_b:
+        try:
+            from src.core.matching.instance_matching import find_instance_matches
+
+            instance_results = find_instance_matches(
+                catalog_a,
+                schema_a,
+                table_a,
+                source_a_cols,
+                catalog_b,
+                schema_b,
+                table_b,
+                source_b_cols,
+                threshold=max(0.3, threshold - 0.2),  # Lower threshold for instance matching
+                sample_size=instance_sample_size,
+            )
+            # Create a map for quick lookup: (col_a, col_b) -> instance_score
+            for match in instance_results:
+                instance_matches[(match["source_col"], match["target_col"])] = match["confidence"]
+        except Exception as exc:
+            logger.warning(f"Instance-based matching failed, falling back to schema-based: {exc}")
 
     for col_a in source_a_cols:
         best_match = None
@@ -228,7 +271,7 @@ def find_matches(
             if col_b in used_target_cols:
                 continue  # Avoid duplicate matches
 
-            # Calculate name similarity
+            # Calculate name similarity (schema-based)
             name_score = ratio(col_a.lower(), col_b.lower())
 
             # If type-aware matching is enabled, adjust score based on type compatibility
@@ -238,31 +281,44 @@ def find_matches(
                     if are_types_compatible(type_a, type_b):
                         # Boost score for compatible types
                         type_boost = 0.1
-                        score = min(1.0, name_score + type_boost)
+                        schema_score = min(1.0, name_score + type_boost)
                     else:
                         # Penalize incompatible types
                         type_penalty = 0.2
-                        score = max(0.0, name_score - type_penalty)
-                    if score > best_score:
-                        best_score = score
-                        best_match = col_b
+                        schema_score = max(0.0, name_score - type_penalty)
                 else:
                     # No type information, use name similarity only
-                    if name_score > best_score:
-                        best_score = name_score
-                        best_match = col_b
+                    schema_score = name_score
             else:
                 # Non-type-aware matching
-                if name_score > best_score:
-                    best_score = name_score
+                schema_score = name_score
+
+            # Combine schema-based and instance-based scores
+            if instance_based and (col_a, col_b) in instance_matches:
+                instance_score = instance_matches[(col_a, col_b)]
+                # Weighted combination: 60% schema, 40% instance
+                combined_score = 0.6 * schema_score + 0.4 * instance_score
+                if combined_score > best_score:
+                    best_score = combined_score
+                    best_match = col_b
+            else:
+                # Schema-based only
+                if schema_score > best_score:
+                    best_score = schema_score
                     best_match = col_b
 
         if best_match and best_score >= threshold:
+            match_type = (
+                "combined"
+                if instance_based and (col_a, best_match) in instance_matches
+                else "schema"
+            )
             matches.append(
                 {
                     "source_col": col_a,
                     "target_col": best_match,
                     "confidence": round(best_score, 3),
+                    "match_type": match_type,
                 },
             )
             used_target_cols.add(best_match)
@@ -280,9 +336,13 @@ def match_tables(
     threshold: float = 0.8,
     type_aware: bool = True,
     auto_detect_join_keys: bool = True,
+    instance_based: bool = False,
+    instance_sample_size: int = 1000,
 ) -> dict[str, Any]:
     """
     Match columns between two tables across different catalogs.
+
+    Supports both schema-based (name similarity) and instance-based (data content) matching.
 
     Args:
         catalog_a: Source catalog name
@@ -294,6 +354,8 @@ def match_tables(
         threshold: Minimum confidence threshold for matches
         type_aware: Whether to use type-aware matching (default: True)
         auto_detect_join_keys: Whether to automatically detect join keys (default: True)
+        instance_based: Whether to use instance-based matching (default: False)
+        instance_sample_size: Sample size for instance-based matching (default: 1000)
 
     Returns:
         Dictionary with match results including matches, metadata, and detected join keys
@@ -319,6 +381,14 @@ def match_tables(
             type_map_a,
             type_map_b,
             type_aware,
+            instance_based=instance_based,
+            catalog_a=catalog_a,
+            schema_a=schema_a,
+            table_a=table_a,
+            catalog_b=catalog_b,
+            schema_b=schema_b,
+            table_b=table_b,
+            instance_sample_size=instance_sample_size,
         )
 
         # Auto-detect join keys
@@ -425,6 +495,8 @@ def match_tables_with_cache(
     type_aware: bool = True,
     auto_detect_join_keys: bool = True,
     use_cache: bool = True,
+    instance_based: bool = False,
+    instance_sample_size: int = 1000,
 ) -> dict[str, Any]:
     """
     Match tables with optional caching.
@@ -440,6 +512,8 @@ def match_tables_with_cache(
         type_aware: Whether to use type-aware matching
         auto_detect_join_keys: Whether to auto-detect join keys
         use_cache: Whether to use caching (default: True)
+        instance_based: Whether to use instance-based matching (default: False)
+        instance_sample_size: Sample size for instance-based matching
 
     Returns:
         Dictionary with match results
@@ -455,6 +529,9 @@ def match_tables_with_cache(
             threshold,
             type_aware,
         )
+        # Include instance_based in cache key if enabled
+        if instance_based:
+            cache_key = f"{cache_key}_instance_{instance_sample_size}"
 
         if cache_key in _match_cache:
             logger.debug(
@@ -473,6 +550,8 @@ def match_tables_with_cache(
         threshold,
         type_aware,
         auto_detect_join_keys,
+        instance_based,
+        instance_sample_size,
     )
 
     # Cache result
@@ -487,6 +566,9 @@ def match_tables_with_cache(
             threshold,
             type_aware,
         )
+        # Include instance_based in cache key if enabled
+        if instance_based:
+            cache_key = f"{cache_key}_instance_{instance_sample_size}"
         _match_cache[cache_key] = result
         logger.debug(f"Cached match result: {cache_key}")
 
@@ -499,6 +581,8 @@ def batch_match_tables(
     threshold: float = 0.8,
     type_aware: bool = True,
     auto_detect_join_keys: bool = True,
+    instance_based: bool = False,
+    instance_sample_size: int = 1000,
 ) -> list[dict[str, Any]]:
     """
     Batch match multiple source tables against multiple target tables.
@@ -509,6 +593,8 @@ def batch_match_tables(
         threshold: Minimum confidence threshold
         type_aware: Whether to use type-aware matching
         auto_detect_join_keys: Whether to auto-detect join keys
+        instance_based: Whether to use instance-based matching (default: False)
+        instance_sample_size: Sample size for instance-based matching
 
     Returns:
         List of match results
@@ -529,6 +615,8 @@ def batch_match_tables(
                     type_aware=type_aware,
                     auto_detect_join_keys=auto_detect_join_keys,
                     use_cache=True,
+                    instance_based=instance_based,
+                    instance_sample_size=instance_sample_size,
                 )
                 results.append(match_result)
             except Exception as exc:
