@@ -408,8 +408,7 @@ services:
       - CUBEJS_DB_PORT=8080
       - CUBEJS_DB_NAME=memory
       - CUBEJS_DB_SCHEMA=default
-      - CUBEJS_REDIS_URL=redis://redis:6379
-      - CUBEJS_CACHE_AND_QUEUE_DRIVER=redis
+      - CUBEJS_CACHE_AND_QUEUE_DRIVER=cubestore
       - CUBEJS_PRE_AGGREGATIONS_SCHEMA=pre_aggregations
       - CUBEJS_SCHEDULED_REFRESH_DEFAULT=true
       - CUBEJS_SCHEDULED_REFRESH_TIMEZONE=UTC

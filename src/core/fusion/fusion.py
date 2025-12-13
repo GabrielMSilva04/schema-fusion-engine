@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from src.core.infrastructure.config import settings
+from src.core.query.query_validation import validate_sql
 from src.core.query.trino_client import trino_client
 from src.utils.type_converters import (
     TYPE_COERCION_MAP,
@@ -38,59 +39,6 @@ def get_column_type_map(
             f"Failed to fetch column types for {catalog}.{schema}.{table}: {exc}",
         )
         return {}
-
-
-def validate_sql(sql: str) -> tuple[bool, str]:
-    """
-    Validate SQL statement before execution.
-
-    Performs basic syntax checks and security validations.
-
-    Args:
-        sql: SQL statement to validate
-
-    Returns:
-        Tuple of (is_valid, error_message)
-    """
-    if not sql or not sql.strip():
-        return False, "SQL statement is empty"
-
-    sql_upper = sql.upper().strip()
-
-    # Check for dangerous operations
-    dangerous_keywords = [
-        "DROP DATABASE",
-        "DROP SCHEMA",
-        "TRUNCATE",
-        "DELETE FROM",
-        "UPDATE",
-        "INSERT INTO",
-        "ALTER TABLE",
-        "CREATE TABLE",
-    ]
-
-    # Allow CREATE VIEW and DROP VIEW (these are expected)
-    is_view_statement = sql_upper.startswith("CREATE VIEW") or sql_upper.startswith("DROP VIEW")
-
-    if is_view_statement:
-        # Additional validation for CREATE VIEW
-        if sql_upper.startswith("CREATE VIEW"):
-            # Check for basic structure
-            if "AS" not in sql_upper:
-                return False, "CREATE VIEW must contain AS clause"
-            if "SELECT" not in sql_upper:
-                return False, "CREATE VIEW must contain SELECT statement"
-    else:
-        # Check for dangerous operations (only for non-view statements)
-        for keyword in dangerous_keywords:
-            if keyword in sql_upper:
-                return False, f"SQL contains dangerous operation: {keyword}"
-
-    # Check for balanced parentheses (for all statements)
-    if sql.count("(") != sql.count(")"):
-        return False, "SQL has unbalanced parentheses"
-
-    return True, ""
 
 
 def generate_view_sql(

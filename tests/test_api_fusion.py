@@ -71,10 +71,10 @@ class TestFusionViewEndpoint:
         assert response.status_code == 400
         assert "Invalid SQL generated" in response.json()["detail"]
 
-    @patch("src.api.fusion.trino_client")
-    def test_list_views(self, mock_client, client: TestClient):
+    @patch("src.api.fusion.list_tables")
+    def test_list_views(self, mock_list_tables, client: TestClient):
         """Test listing fusion views."""
-        mock_client.get_tables.return_value = [
+        mock_list_tables.return_value = [
             {"name": "view1"},
             {"name": "view2"},
         ]
@@ -86,10 +86,14 @@ class TestFusionViewEndpoint:
         assert data["count"] == 2
         assert len(data["views"]) == 2
 
-    @patch("src.api.fusion.trino_client")
-    def test_delete_view(self, mock_client, client: TestClient):
+    @patch("src.api.fusion.drop_trino_view")
+    def test_delete_view(self, mock_drop_view, client: TestClient):
         """Test deleting a fusion view."""
-        mock_client.execute_query.return_value = None
+        mock_drop_view.return_value = {
+            "status": "success",
+            "message": "View memory.default.test_view dropped successfully",
+            "view_name": "test_view",
+        }
 
         response = client.delete("/fusion/views/test_view?catalog=memory&schema=default")
 
@@ -97,13 +101,12 @@ class TestFusionViewEndpoint:
         data = response.json()
         assert data["status"] == "success"
         assert "test_view" in data["message"]
-        mock_client.execute_query.assert_called_once()
-        assert "DROP VIEW" in mock_client.execute_query.call_args[0][0]
+        mock_drop_view.assert_called_once_with("test_view", "memory", "default")
 
-    @patch("src.api.fusion.trino_client")
-    def test_delete_view_error(self, mock_client, client: TestClient):
+    @patch("src.api.fusion.drop_trino_view")
+    def test_delete_view_error(self, mock_drop_view, client: TestClient):
         """Test error handling when deleting a view."""
-        mock_client.execute_query.side_effect = Exception("View does not exist")
+        mock_drop_view.side_effect = Exception("View does not exist")
 
         response = client.delete("/fusion/views/nonexistent?catalog=memory&schema=default")
 

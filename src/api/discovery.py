@@ -2,22 +2,23 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
+from src.api.utils import get_request_id
+from src.core.discovery.discovery import (
+    get_table_info,
+    list_catalogs,
+    list_schemas,
+    list_tables,
+)
 from src.core.middleware.auth import APIKeyDep
-from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
 
 
-def get_request_id(request: Request) -> str:
-    """Dependency to get request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
-
-
 @router.get("/catalogs")
-async def list_catalogs(
+async def list_catalogs_endpoint(
     api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
 ) -> dict:
@@ -27,36 +28,12 @@ async def list_catalogs(
     Returns:
         Dictionary with list of catalog names
     """
-    logger.info("Listing catalogs")
-
     try:
-        catalogs = trino_client.get_catalogs()
-
-        logger.info(
-            f"Catalogs listed successfully: {len(catalogs)} found",
-            extra={
-                "extra_fields": {
-                    "catalog_count": len(catalogs),
-                }
-            },
-        )
-
+        catalogs = list_catalogs()
         return {"catalogs": catalogs, "count": len(catalogs)}
     except Exception as exc:
-        error_type = type(exc).__name__
         error_message = str(exc)
-
-        logger.error(
-            f"Failed to list catalogs: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                }
-            },
-        )
-
+        logger.error(f"Failed to list catalogs: {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Failed to fetch catalogs: {error_message}",
@@ -64,7 +41,7 @@ async def list_catalogs(
 
 
 @router.get("/catalogs/{catalog}/schemas")
-async def list_schemas(
+async def list_schemas_endpoint(
     catalog: str,
     api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
@@ -78,42 +55,16 @@ async def list_schemas(
     Returns:
         Dictionary with list of schema names
     """
-    logger.info(f"Listing schemas for catalog: {catalog}")
-
     try:
-        schemas = trino_client.get_schemas(catalog)
-
-        logger.info(
-            f"Schemas listed successfully: {len(schemas)} found",
-            extra={
-                "extra_fields": {
-                    "catalog": catalog,
-                    "schema_count": len(schemas),
-                }
-            },
-        )
-
+        schemas = list_schemas(catalog)
         return {
             "catalog": catalog,
             "schemas": schemas,
             "count": len(schemas),
         }
     except Exception as exc:
-        error_type = type(exc).__name__
         error_message = str(exc)
-
-        logger.error(
-            f"Failed to list schemas: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "catalog": catalog,
-                }
-            },
-        )
-
+        logger.error(f"Failed to list schemas for catalog '{catalog}': {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Failed to fetch schemas for catalog '{catalog}': {error_message}",
@@ -121,7 +72,7 @@ async def list_schemas(
 
 
 @router.get("/catalogs/{catalog}/schemas/{schema}/tables")
-async def list_tables(
+async def list_tables_endpoint(
     catalog: str,
     schema: str,
     api_key: APIKeyDep,
@@ -137,23 +88,8 @@ async def list_tables(
     Returns:
         Dictionary with list of table information
     """
-    table_ref = f"{catalog}.{schema}"
-    logger.info(f"Listing tables for: {table_ref}")
-
     try:
-        tables = trino_client.get_tables(catalog, schema)
-
-        logger.info(
-            f"Tables listed successfully: {len(tables)} found",
-            extra={
-                "extra_fields": {
-                    "catalog": catalog,
-                    "schema": schema,
-                    "table_count": len(tables),
-                }
-            },
-        )
-
+        tables = list_tables(catalog, schema)
         return {
             "catalog": catalog,
             "schema": schema,
@@ -161,22 +97,9 @@ async def list_tables(
             "count": len(tables),
         }
     except Exception as exc:
-        error_type = type(exc).__name__
         error_message = str(exc)
-
-        logger.error(
-            f"Failed to list tables: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "catalog": catalog,
-                    "schema": schema,
-                }
-            },
-        )
-
+        table_ref = f"{catalog}.{schema}"
+        logger.error(f"Failed to list tables for '{table_ref}': {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Failed to fetch tables for '{table_ref}': {error_message}",
@@ -184,7 +107,7 @@ async def list_tables(
 
 
 @router.get("/catalogs/{catalog}/schemas/{schema}/tables/{table}")
-async def get_table_info(
+async def get_table_info_endpoint(
     catalog: str,
     schema: str,
     table: str,
@@ -202,43 +125,13 @@ async def get_table_info(
     Returns:
         Dictionary with table information including columns
     """
-    table_ref = f"{catalog}.{schema}.{table}"
-    logger.info(f"Fetching table info: {table_ref}")
-
     try:
-        table_info = trino_client.get_table_info(catalog, schema, table)
-
-        logger.info(
-            f"Table info fetched successfully: {len(table_info.get('columns', []))} columns",
-            extra={
-                "extra_fields": {
-                    "catalog": catalog,
-                    "schema": schema,
-                    "table": table,
-                    "column_count": len(table_info.get("columns", [])),
-                }
-            },
-        )
-
+        table_info = get_table_info(catalog, schema, table)
         return table_info
     except Exception as exc:
-        error_type = type(exc).__name__
         error_message = str(exc)
-
-        logger.error(
-            f"Failed to fetch table info: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "catalog": catalog,
-                    "schema": schema,
-                    "table": table,
-                }
-            },
-        )
-
+        table_ref = f"{catalog}.{schema}.{table}"
+        logger.error(f"Failed to fetch table info for '{table_ref}': {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Failed to fetch table info for '{table_ref}': {error_message}",

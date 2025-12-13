@@ -9,7 +9,6 @@ from src.core.fusion.fusion import (
     generate_view_sql,
     get_column_type_map,
     update_fusion_view,
-    validate_sql,
 )
 
 # Fusion - multi-source functions
@@ -107,7 +106,6 @@ __all__ = [
     "generate_view_sql",
     "get_column_type_map",
     "update_fusion_view",
-    "validate_sql",
     "generate_multi_source_fusion",
     "generate_multi_source_join_sql",
     "generate_multi_source_union_sql",

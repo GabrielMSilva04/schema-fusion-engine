@@ -3,19 +3,15 @@
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from src.api.utils import get_request_id
 from src.core.middleware.auth import APIKeyDep
 from src.core.query.query_cache import query_cache
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/fusion", tags=["fusion"])
-
-
-def get_request_id(request: Request) -> str:
-    """Dependency to get request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.delete(

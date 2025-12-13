@@ -1,11 +1,21 @@
 """Fusion view CLI commands."""
 
 import json
+import sys
 
 import typer
 from rich.console import Console
+from rich.table import Table
 
-from src.core.fusion.fusion import generate_fusion_from_matches
+from src.core.discovery.discovery import list_tables
+from src.core.fusion.fusion import generate_fusion_from_matches, update_fusion_view
+from src.core.fusion.fusion_persistence import (
+    delete_fusion_view,
+    get_fusion_view,
+    list_fusion_views,
+)
+from src.core.fusion.view_management import drop_trino_view
+from src.core.infrastructure.config import settings
 from src.core.matching.matching import match_tables
 
 console = Console()
@@ -110,3 +120,210 @@ def register_fusion_commands(app: typer.Typer) -> None:
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)
+
+    @app.command("list")
+    def list_views_cmd(
+        catalog: str = typer.Option(None, "--catalog", "-c", help="Catalog name"),
+        schema: str = typer.Option(None, "--schema", "-s", help="Schema name"),
+    ) -> None:
+        """List all fusion views."""
+        try:
+            catalog = catalog or settings.view_catalog
+            schema = schema or settings.view_schema
+
+            console.print(f"\n[bold blue]Fusion Views:[/bold blue] {catalog}.{schema}\n")
+
+            views = list_tables(catalog, schema)
+
+            if not views:
+                console.print(f"[yellow]No views found in '{catalog}.{schema}'[/yellow]\n")
+                sys.exit(0)
+
+            table = Table(show_header=True, header_style="bold magenta")
+            table.add_column("View Name", style="cyan", no_wrap=True)
+
+            for view in views:
+                if isinstance(view, dict):
+                    view_name = view.get("name", view.get("table_name", "unknown"))
+                else:
+                    view_name = str(view)
+                table.add_row(view_name)
+
+            console.print(table)
+            console.print(f"\nTotal: {len(views)} view(s)\n")
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)
+
+    @app.command("show")
+    def show_view_cmd(
+        view_name: str = typer.Argument(..., help="View name"),
+        catalog: str = typer.Option(None, "--catalog", "-c", help="Catalog name"),
+        schema: str = typer.Option(None, "--schema", "-s", help="Schema name"),
+    ) -> None:
+        """Show details of a fusion view (from persistence if available)."""
+        try:
+            # Try to get from persistence first
+            view = get_fusion_view(view_name)
+
+            if view:
+                console.print(f"\n[bold blue]Fusion View:[/bold blue] {view_name}\n")
+                console.print(f"Type: {view.get('fusion_type', 'unknown')}")
+                console.print(f"Sources: {view.get('source_count', 0)}")
+                console.print(f"Catalog: {view.get('view_catalog', 'unknown')}")
+                console.print(f"Schema: {view.get('view_schema', 'unknown')}")
+                if view.get("view_sql"):
+                    console.print(f"\nSQL:\n{view['view_sql']}\n")
+            else:
+                console.print(f"[yellow]View '{view_name}' not found in persistence[/yellow]\n")
+                console.print("Note: View may exist in Trino but metadata not persisted\n")
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)
+
+    @app.command("delete")
+    def delete_view_cmd(
+        view_name: str = typer.Argument(..., help="View name to delete"),
+        catalog: str = typer.Option(None, "--catalog", "-c", help="Catalog name"),
+        schema: str = typer.Option(None, "--schema", "-s", help="Schema name"),
+        drop_view: bool = typer.Option(True, "--drop-view/--no-drop-view", help="Drop Trino view"),
+    ) -> None:
+        """Delete a fusion view."""
+        try:
+            catalog = catalog or settings.view_catalog
+            schema = schema or settings.view_schema
+            view_ref = f"{catalog}.{schema}.{view_name}"
+
+            console.print(f"\n[bold blue]Deleting fusion view:[/bold blue] {view_ref}\n")
+
+            # Delete from persistence
+            result = delete_fusion_view(view_name)
+            if result["status"] == "error":
+                console.print(f"[yellow]Warning:[/yellow] {result['message']}")
+
+            # Drop Trino view if requested
+            if drop_view:
+                try:
+                    drop_trino_view(view_name, catalog, schema)
+                    console.print(f"[green]✓ Dropped Trino view:[/green] {view_ref}")
+                except Exception as exc:
+                    console.print(f"[yellow]Warning:[/yellow] Failed to drop Trino view: {exc}")
+
+            console.print("[bold green]✓ Fusion view deleted[/bold green]\n")
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)
+
+    @app.command("update")
+    def update_view_cmd(
+        view_name: str = typer.Argument(..., help="View name to update"),
+        definition_file: str = typer.Option(
+            ...,
+            "--definition",
+            "-d",
+            help="Path to JSON file with updated view definition (same format as create)",
+        ),
+    ) -> None:
+        """Update an existing fusion view with new configuration."""
+        try:
+            console.print(f"\n[bold blue]Updating fusion view:[/bold blue] {view_name}\n")
+
+            # Get existing view to extract sources
+            existing_view = get_fusion_view(view_name)
+            if not existing_view:
+                console.print(
+                    f"[bold red]✗ Error:[/bold red] View '{view_name}' not found in persistence\n"
+                )
+                console.print("Note: Use 'fuse' command to create a new view\n")
+                sys.exit(1)
+
+            # Load new definition
+            with open(definition_file) as f:
+                view_data = json.load(f)
+
+            # Extract sources from existing view
+            sources = existing_view.get("sources", [])
+            if len(sources) < 2:
+                console.print(
+                    "[bold red]✗ Error:[/bold red] View does not have 2 sources for update\n"
+                )
+                sys.exit(1)
+
+            source_a = sources[0]
+            source_b = sources[1]
+
+            # Convert matches to mappings format
+            matches = view_data.get("matches", [])
+            mappings = []
+            for match in matches:
+                mappings.append(
+                    {
+                        "global": match.get("source_col"),
+                        "source_a": match.get("source_col"),
+                        "source_b": match.get("target_col"),
+                    }
+                )
+
+            # Generate join condition from join keys
+            join_keys = existing_view.get("join_keys", [])
+            join_condition = None
+            if join_keys:
+                # Use first join key pair
+                join_key = join_keys[0]
+                join_key_a = join_key.get("source_a_key", "id")
+                join_key_b = join_key.get("source_b_key", "_id")
+                join_condition = f"p.{join_key_a} = m.{join_key_b}"
+
+            result = update_fusion_view(
+                view_name=view_name,
+                mappings=mappings,
+                source_a=source_a,
+                source_b=source_b,
+                join_condition=join_condition,
+            )
+
+            if result["status"] == "error":
+                console.print(f"[bold red]✗ Error:[/bold red] {result['message']}\n")
+                sys.exit(1)
+
+            console.print(f"[bold green]✓ {result['message']}[/bold green]")
+            if result.get("sql"):
+                console.print(f"\nSQL:\n{result['sql']}\n")
+        except FileNotFoundError:
+            console.print(f"[bold red]✗ Error:[/bold red] File not found: {definition_file}\n")
+            sys.exit(1)
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)
+
+    @app.command("global-schemas")
+    def list_global_schemas_cmd() -> None:
+        """List all persisted global schemas (fusion views)."""
+        try:
+            console.print("\n[bold blue]Global Schemas (Persisted Fusion Views)[/bold blue]\n")
+
+            views = list_fusion_views()
+
+            if not views:
+                console.print("[yellow]No global schemas found[/yellow]\n")
+                sys.exit(0)
+
+            table = Table(show_header=True, header_style="bold magenta")
+            table.add_column("View Name", style="cyan", no_wrap=True)
+            table.add_column("Type", style="green")
+            table.add_column("Sources", justify="right", style="yellow")
+            table.add_column("Catalog.Schema", style="white")
+
+            for view in views:
+                view_name = view.get("view_name", "unknown")
+                fusion_type = view.get("fusion_type", "unknown")
+                source_count = view.get("source_count", 0)
+                catalog = view.get("view_catalog", "unknown")
+                schema = view.get("view_schema", "unknown")
+                table.add_row(view_name, fusion_type, str(source_count), f"{catalog}.{schema}")
+
+            console.print(table)
+            console.print(f"\nTotal: {len(views)} global schema(s)\n")
+        except Exception as exc:
+            console.print(f"[red]Error:[/red] {exc}\n")
+            sys.exit(1)

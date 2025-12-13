@@ -3,7 +3,7 @@
 import logging
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.api.models import (
     CreateViewRequest,
@@ -12,19 +12,16 @@ from src.api.models import (
     MultiSourceViewRequest,
     ViewResponse,
 )
+from src.api.utils import get_request_id
+from src.core.discovery.discovery import list_tables
 from src.core.fusion.fusion import generate_fusion_from_matches, update_fusion_view
 from src.core.fusion.fusion_multi_source import generate_multi_source_fusion
+from src.core.fusion.view_management import drop_trino_view
 from src.core.infrastructure.config import settings
 from src.core.middleware.auth import APIKeyDep
-from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
-
-
-def get_request_id(request: Request) -> str:
-    """Dependency to get request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.post("/create-view", response_model=ViewResponse)
@@ -488,21 +485,9 @@ async def list_views(
     )
 
     try:
-        # Trino uses SHOW TABLES to list both tables and views
-        views = trino_client.get_tables(catalog, schema)
-        # Filter for views if possible, or return all
+        # Use discovery module to list tables/views
         # Note: Trino doesn't distinguish between tables and views in SHOW TABLES
-
-        logger.info(
-            f"Views listed successfully: {len(views)} found",
-            extra={
-                "extra_fields": {
-                    "catalog": catalog,
-                    "schema": schema,
-                    "view_count": len(views),
-                }
-            },
-        )
+        views = list_tables(catalog, schema)
 
         return {
             "catalog": catalog,
@@ -511,22 +496,8 @@ async def list_views(
             "count": len(views),
         }
     except Exception as exc:
-        error_type = type(exc).__name__
         error_message = str(exc)
-
-        logger.error(
-            f"Failed to list views: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "catalog": catalog,
-                    "schema": schema,
-                }
-            },
-        )
-
+        logger.error(f"Failed to list views from {catalog}.{schema}: {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Failed to list views from {catalog}.{schema}: {error_message}",
@@ -569,43 +540,11 @@ async def delete_view(
     )
 
     try:
-        drop_sql = f"DROP VIEW IF EXISTS {view_ref}"
-        trino_client.execute_query(drop_sql)
-
-        logger.info(
-            f"View deleted successfully: {view_ref}",
-            extra={
-                "extra_fields": {
-                    "view_name": view_name,
-                    "catalog": catalog,
-                    "schema": schema,
-                }
-            },
-        )
-
-        return {
-            "status": "success",
-            "message": f"View {view_ref} dropped successfully",
-            "view_name": view_name,
-        }
+        result = drop_trino_view(view_name, catalog, schema)
+        return result
     except Exception as exc:
-        error_type = type(exc).__name__
         error_message = str(exc)
-
-        logger.error(
-            f"Failed to delete view: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "view_name": view_name,
-                    "catalog": catalog,
-                    "schema": schema,
-                }
-            },
-        )
-
+        logger.error(f"Failed to delete view {view_ref}: {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to drop view {view_ref}: {error_message}",
@@ -807,11 +746,9 @@ async def delete_global_schema(
         if drop_view:
             # Also drop the Trino view
             try:
-                view_ref = f"{settings.view_catalog}.{settings.view_schema}.{view_name}"
-                drop_sql = f"DROP VIEW IF EXISTS {view_ref}"
-                trino_client.execute_query(drop_sql)
+                drop_trino_view(view_name)
                 view_dropped = True
-                logger.info(f"Dropped Trino view: {view_ref}")
+                logger.info(f"Dropped Trino view: {view_name}")
             except Exception as drop_exc:
                 logger.warning(
                     f"Metadata deleted but failed to drop Trino view: {drop_exc}",

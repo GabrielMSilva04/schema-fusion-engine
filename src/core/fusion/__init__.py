@@ -5,7 +5,6 @@ from src.core.fusion.fusion import (
     generate_view_sql,
     get_column_type_map,
     update_fusion_view,
-    validate_sql,
 )
 from src.core.fusion.fusion_multi_source import (
     find_multi_source_join_keys,
