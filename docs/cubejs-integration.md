@@ -2,7 +2,11 @@
 
 ## Overview
 
-Cube.js is integrated with SchemaFusion Engine to provide OLAP (Online Analytical Processing) capabilities on top of fusion views. Cube.js enables:
+Cube.js is **OPTIONAL** and integrated with SchemaFusion Engine to provide OLAP (Online Analytical Processing) capabilities on top of fusion views.
+
+> **Note**: For most UI features, you'll use the direct SQL query endpoint (`/fusion/query`) instead. Cube.js is only needed for advanced analytics dashboards. See [Cube.js vs Direct Queries](./cubejs-vs-direct-queries.md) for guidance.
+
+Cube.js enables:
 
 - **Pre-aggregations**: Pre-computed aggregations for faster queries
 - **Scheduled Refresh**: Automatic refresh of pre-aggregations

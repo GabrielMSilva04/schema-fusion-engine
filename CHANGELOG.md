@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2025-12-13
+
+### Added
+- **Core layer refactoring** - Centralized business logic for reuse across API and CLI
+  - `src/core/infrastructure/connectors.py` - Connector management logic
+  - `src/core/query/query_executor.py` - Query execution orchestration
+  - `src/core/discovery/discovery.py` - Schema discovery functions
+  - `src/core/fusion/view_management.py` - Trino view management
+  - `src/core/query/query_validation.py` - Query validation utilities
+- **MySQL connector support** - Trino MySQL connector configuration
+  - MySQL service in Docker Compose
+  - MySQL connector properties template
+  - Environment variables for MySQL configuration
+- **Redis connector support** - Trino Redis connector configuration
+  - Redis connector properties template
+  - Environment variables for Redis configuration
+- **Complete CLI coverage** - All API features now available via CLI
+  - `schemafusion connectors` - Connector management commands
+  - `schemafusion query execute` - Query execution
+  - `schemafusion discover` - Schema discovery commands
+  - `schemafusion star-schema` - Star schema management
+  - `schemafusion cache` - Cache management
+  - `schemafusion fusion` - Extended fusion view commands (list, show, delete, update, global-schemas)
+  - `schemafusion matching batch` - Batch matching
+  - `schemafusion matching cache` - Match cache management
+- **UI implementation guides** - Comprehensive documentation for adding web UI
+  - UI implementation guide with architecture overview
+  - Technology stack recommendation (Vite + React + TypeScript + Tailwind + shadcn/ui)
+  - API endpoints summary for UI integration
+  - Docker integration guide
+- **Cube.js integration documentation** - Complete integration guide
+  - Architecture overview
+  - Configuration instructions
+  - API endpoint documentation
+  - Troubleshooting guide
+  - Cube.js vs direct queries comparison guide
+
+### Changed
+- **API refactoring** - API layer now uses core modules instead of direct client access
+  - `src/api/connectors.py` - Thin wrapper around core connector functions
+  - `src/api/query.py` - Uses `QueryExecutor` from core layer
+  - `src/api/discovery.py` - Uses discovery functions from core layer
+  - `src/api/fusion.py` - Uses view management from core layer
+- **Code organization** - Improved modularity and testability
+  - Business logic separated from API/CLI layers
+  - Core modules are reusable and testable independently
+  - Reduced code duplication across API and CLI
+- **Cube.js configuration** - Fixed cache driver configuration
+  - Changed `CUBEJS_CACHE_AND_QUEUE_DRIVER` from `redis` to `cubestore`
+  - Removed unsupported `CUBEJS_REDIS_URL` configuration
+- **Test updates** - Tests updated to work with refactored architecture
+  - Fusion tests now patch core layer functions
+  - Query tests use `AsyncMock` for async query executor
+  - All tests properly mock core layer instead of direct client access
+
+### Fixed
+- Test failures after refactoring (11 failing tests)
+- Type errors in test mocks (tuple vs list for QueryResult rows)
+- Circular import between `fusion.py` and `query_executor.py` (moved `validate_sql` to separate module)
+- Code duplication (`get_request_id` centralized in `src/api/utils.py`)
+- Cube.js configuration error (unsupported Redis cache driver)
+
 ## [0.13.0] - 2025-12-12
 
 ### Added
@@ -215,7 +277,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI interface
 - Docker Compose setup for infrastructure
 
-[Unreleased]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.13.0...v0.14.0
 [0.9.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/GabrielMSilva04/schema-fusion-engine/compare/v0.6.0...v0.7.0
