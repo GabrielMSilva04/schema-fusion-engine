@@ -30,9 +30,10 @@ class QueryRequest(BaseModel):
         description="Optional catalog name for the query context",
         examples=["postgres", "mongo"],
     )
-    schema: str | None = Field(
+    schema_name: str | None = Field(
         None,
-        description="Optional schema name for the query context",  # type: ignore[assignment]
+        alias="schema",
+        description="Optional schema name for the query context",
         examples=["public", "testdb"],
     )
     max_rows: int = Field(
