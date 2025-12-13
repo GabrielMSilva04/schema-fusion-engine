@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.api.models.models_connectors import (
     ConnectorConfigResponse,
@@ -12,6 +12,7 @@ from src.api.models.models_connectors import (
     EnableConnectorRequest,
     UpdateConnectorRequest,
 )
+from src.api.utils import get_request_id
 from src.core.infrastructure.connectors import (
     disable_connector,
     enable_connector,
@@ -23,11 +24,6 @@ from src.core.middleware.auth import APIKeyDep
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/connectors", tags=["connectors"])
-
-
-def get_request_id(request: Request) -> str:
-    """Extract request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.get("/", response_model=ConnectorListResponse)

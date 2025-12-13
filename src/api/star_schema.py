@@ -3,7 +3,7 @@
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.api.models import (
     CreateStarSchemaRequest,
@@ -11,6 +11,7 @@ from src.api.models import (
     StarSchemaQueryRequest,
     StarSchemaResponse,
 )
+from src.api.utils import get_request_id
 from src.core.fusion.star_schema import (
     create_star_schema,
     delete_star_schema,
@@ -22,11 +23,6 @@ from src.core.middleware.auth import APIKeyDep
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/star-schema", tags=["star-schema"])
-
-
-def get_request_id(request: Request) -> str:
-    """Extract request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.post("/create", response_model=StarSchemaResponse)

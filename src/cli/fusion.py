@@ -7,15 +7,16 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from src.core.discovery.discovery import list_tables
 from src.core.fusion.fusion import generate_fusion_from_matches, update_fusion_view
 from src.core.fusion.fusion_persistence import (
     delete_fusion_view,
     get_fusion_view,
     list_fusion_views,
 )
+from src.core.fusion.view_management import drop_trino_view
 from src.core.infrastructure.config import settings
 from src.core.matching.matching import match_tables
-from src.core.query.trino_client import trino_client
 
 console = Console()
 
@@ -132,7 +133,7 @@ def register_fusion_commands(app: typer.Typer) -> None:
 
             console.print(f"\n[bold blue]Fusion Views:[/bold blue] {catalog}.{schema}\n")
 
-            views = trino_client.get_tables(catalog, schema)
+            views = list_tables(catalog, schema)
 
             if not views:
                 console.print(f"[yellow]No views found in '{catalog}.{schema}'[/yellow]\n")
@@ -203,8 +204,7 @@ def register_fusion_commands(app: typer.Typer) -> None:
             # Drop Trino view if requested
             if drop_view:
                 try:
-                    drop_sql = f"DROP VIEW IF EXISTS {view_ref}"
-                    trino_client.execute_query(drop_sql)
+                    drop_trino_view(view_name, catalog, schema)
                     console.print(f"[green]✓ Dropped Trino view:[/green] {view_ref}")
                 except Exception as exc:
                     console.print(f"[yellow]Warning:[/yellow] Failed to drop Trino view: {exc}")

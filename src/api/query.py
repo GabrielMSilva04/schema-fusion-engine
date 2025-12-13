@@ -2,20 +2,16 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.api.models import QueryRequest, QueryResponse
+from src.api.utils import get_request_id
 from src.core.middleware.auth import APIKeyDep
 from src.core.query.query_executor import query_executor
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/fusion", tags=["fusion"])
-
-
-def get_request_id(request: Request) -> str:
-    """Dependency to get request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.post(

@@ -6,8 +6,9 @@ from typing import Any
 
 import httpx
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
+from src.api.utils import get_request_id
 from src.core.infrastructure.config import settings
 from src.core.middleware.auth import APIKeyDep
 
@@ -56,11 +57,6 @@ def get_cubejs_headers() -> dict[str, str]:
         "Content-Type": "application/json",
         "Authorization": token,
     }
-
-
-def get_request_id(request: Request) -> str:
-    """Extract request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.get("/health")

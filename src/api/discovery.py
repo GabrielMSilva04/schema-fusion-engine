@@ -2,8 +2,9 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
+from src.api.utils import get_request_id
 from src.core.discovery.discovery import (
     get_table_info,
     list_catalogs,
@@ -14,11 +15,6 @@ from src.core.middleware.auth import APIKeyDep
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
-
-
-def get_request_id(request: Request) -> str:
-    """Dependency to get request ID from request state."""
-    return getattr(request.state, "request_id", "unknown")
 
 
 @router.get("/catalogs")
