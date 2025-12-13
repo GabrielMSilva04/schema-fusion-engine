@@ -174,3 +174,28 @@ class ViewResponse(BaseModel):
     message: str
     view_name: str | None = None
     sql: str | None = None
+
+
+class FusionViewListResponse(BaseModel):
+    """Response model for listing fusion views."""
+
+    views: list[dict[str, Any]]
+    total: int
+
+
+class FusionViewResponse(BaseModel):
+    """Response model for a single fusion view."""
+
+    view_name: str
+    description: str | None
+    fusion_type: str
+    source_count: int
+    sources: list[dict[str, Any]]
+    matches: list[dict[str, Any]]
+    join_keys: list[dict[str, str]] | None
+    view_sql: str
+    view_catalog: str
+    view_schema: str
+    enable_type_coercion: bool
+    created_at: str | None
+    updated_at: str | None

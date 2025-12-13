@@ -5,6 +5,7 @@ from src.core.infrastructure.connection_pool import TrinoConnectionPool
 from src.core.infrastructure.models import (
     Base,
     DataFragment,
+    FusionView,
     GlobalEntity,
     SchemaMatch,
     StarSchema,
@@ -21,6 +22,7 @@ __all__ = [
     "GlobalEntity",
     "DataFragment",
     "SchemaMatch",
+    "FusionView",
     "StarSchema",
     "get_engine",
     "get_session",

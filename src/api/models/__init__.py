@@ -4,6 +4,8 @@ from src.api.models.models import (
     BatchMatchRequest,
     BatchMatchResponse,
     CreateViewRequest,
+    FusionViewListResponse,
+    FusionViewResponse,
     MatchRequest,
     MatchResponse,
     QueryRequest,
@@ -37,6 +39,8 @@ __all__ = [
     "BatchMatchResponse",
     "CreateViewRequest",
     "ViewResponse",
+    "FusionViewListResponse",
+    "FusionViewResponse",
     # Multi-source models
     "MultiSourceViewRequest",
     "MultiSourceMatchRequest",

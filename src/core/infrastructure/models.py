@@ -1,6 +1,6 @@
 """SQLAlchemy models for SchemaFusion metadata storage."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -30,8 +30,10 @@ class GlobalEntity(Base):  # type: ignore[misc, valid-type]
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(100), nullable=False, unique=True)
     description = Column(String(500), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
 
     # Relationships
     fragments = relationship("DataFragment", back_populates="entity", cascade="all, delete-orphan")
@@ -56,8 +58,10 @@ class DataFragment(Base):  # type: ignore[misc, valid-type]
     table = Column(String(100), nullable=False)
     column_map = Column(JSON, nullable=True)  # Maps local columns to global names
     join_keys = Column(JSON, nullable=True)  # Columns used for joining (e.g., ["id", "_id"])
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
 
     # Relationships
     entity = relationship("GlobalEntity", back_populates="fragments")
@@ -97,6 +101,37 @@ class SchemaMatch(Base):  # type: ignore[misc, valid-type]
         )
 
 
+class FusionView(Base):  # type: ignore[misc, valid-type]
+    """
+    Stores fusion view metadata (global schema views).
+
+    Persists fusion view definitions for global schema management.
+    This aligns with EasyBDI's persistent global schema model.
+    """
+
+    __tablename__ = "fusion_views"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    view_name = Column(String(100), nullable=False, unique=True)
+    description = Column(String(500), nullable=True)
+    fusion_type = Column(String(20), nullable=False)  # "join" or "union"
+    source_count = Column(Integer, nullable=False)  # 2 for dual-source, 3+ for multi-source
+    sources = Column(JSON, nullable=False)  # List of source definitions
+    matches = Column(JSON, nullable=False)  # Column mappings/matches
+    join_keys = Column(JSON, nullable=True)  # Join keys (for JOIN fusion type)
+    view_sql = Column(String(10000), nullable=False)  # Generated SQL
+    view_catalog = Column(String(50), nullable=False)  # Catalog where view is created
+    view_schema = Column(String(100), nullable=False)  # Schema where view is created
+    enable_type_coercion = Column(String(5), nullable=False, default="true")  # "true" or "false"
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
+
+    def __repr__(self) -> str:
+        return f"<FusionView(id={self.id}, view_name='{self.view_name}')>"
+
+
 class StarSchema(Base):  # type: ignore[misc, valid-type]
     """
     Stores star schema metadata (facts and dimensions).
@@ -113,8 +148,10 @@ class StarSchema(Base):  # type: ignore[misc, valid-type]
     dimensions_def = Column(JSON, nullable=False)  # List[DimensionDefinition] as JSON
     fact_view_name = Column(String(100), nullable=False)  # Created fact view name
     dimension_view_names = Column(JSON, nullable=False)  # List of created dimension view names
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC)
+    )
 
     def __repr__(self) -> str:
         return f"<StarSchema(id={self.id}, name='{self.name}')>"
