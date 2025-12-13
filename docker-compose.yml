@@ -417,6 +417,49 @@ services:
       - ./docker/cubejs/schema:/cube/conf/schema
       - ./docker/cubejs/.cubestore:/cube/.cubestore
 
+
+  # SchemaFusion UI
+  # Development mode: Set UI_MODE=dev in .env for hot reload
+  # Production mode: Set UI_MODE=prod (or leave unset) for optimized build
+  ui:
+    build:
+      context: ./schema-fusion-ui
+      dockerfile: Dockerfile
+      args:
+        MODE: ${UI_MODE:-prod}
+    container_name: schemafusion-ui
+    ports:
+      - "${UI_PORT:-3000}:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - schemafusion-net
+    restart: unless-stopped
+    environment:
+      - VITE_API_URL=http://api:8000
+      - UI_MODE=${UI_MODE:-prod}
+    # Healthcheck works in prod mode (nginx)
+    # In dev mode, Vite handles its own health
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    # Volumes for dev mode hot reload
+    # Always mounted (harmless in prod mode, just not used)
+    # Source code changes trigger Vite HMR when UI_MODE=dev
+    volumes:
+      - ./schema-fusion-ui/src:/app/src:ro
+      - ./schema-fusion-ui/public:/app/public:ro
+      - ./schema-fusion-ui/index.html:/app/index.html:ro
+      - ./schema-fusion-ui/vite.config.ts:/app/vite.config.ts:ro
+      - ./schema-fusion-ui/tsconfig.json:/app/tsconfig.json:ro
+      - ./schema-fusion-ui/package.json:/app/package.json:ro
+      - ./schema-fusion-ui/components.json:/app/components.json:ro
+
+
 networks:
   schemafusion-net:
     driver: bridge
