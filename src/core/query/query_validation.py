@@ -13,6 +13,61 @@ class QueryValidationError(Exception):
     pass
 
 
+def validate_sql(sql: str) -> tuple[bool, str]:
+    """
+    Validate SQL statement before execution.
+
+    Performs basic syntax checks and security validations.
+    This is a simpler validation than validate_query().
+    Allows CREATE VIEW and DROP VIEW for fusion view management.
+
+    Args:
+        sql: SQL statement to validate
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if not sql or not sql.strip():
+        return False, "SQL statement is empty"
+
+    sql_upper = sql.upper().strip()
+
+    # Check for dangerous operations
+    dangerous_keywords = [
+        "DROP DATABASE",
+        "DROP SCHEMA",
+        "TRUNCATE",
+        "DELETE FROM",
+        "UPDATE",
+        "INSERT INTO",
+        "ALTER TABLE",
+        "CREATE TABLE",
+    ]
+
+    # Allow CREATE VIEW and DROP VIEW (these are expected for fusion views)
+    is_view_statement = sql_upper.startswith("CREATE VIEW") or sql_upper.startswith("DROP VIEW")
+
+    if is_view_statement:
+        # Additional validation for CREATE VIEW
+        if sql_upper.startswith("CREATE VIEW"):
+            # Check for basic structure
+            if "AS" not in sql_upper:
+                return False, "CREATE VIEW must contain AS clause"
+            if "SELECT" not in sql_upper:
+                return False, "CREATE VIEW must contain SELECT statement"
+    else:
+        # Check for dangerous operations (only for non-view statements)
+        for keyword in dangerous_keywords:
+            if keyword in sql_upper:
+                return False, f"SQL contains dangerous operation: {keyword}"
+
+    # Check for balanced parentheses (for all statements)
+    if sql.count("(") != sql.count(")"):
+        return False, "SQL has unbalanced parentheses"
+
+    return True, ""
+
+
 def analyze_query_complexity(sql: str) -> dict[str, Any]:
     """
     Analyze SQL query complexity.

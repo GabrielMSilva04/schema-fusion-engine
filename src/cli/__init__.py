@@ -2,7 +2,7 @@
 
 import typer
 
-from src.cli import connectors, fusion, health, matching, system
+from src.cli import connectors, fusion, health, matching, query, system
 
 # Create main CLI app
 app = typer.Typer(help="SchemaFusion Configuration Manager CLI")
@@ -17,6 +17,11 @@ fusion.register_fusion_commands(app)
 connector_app = typer.Typer(help="Manage Trino connectors")
 connectors.register_connector_commands(connector_app)
 app.add_typer(connector_app, name="connector", help="Connector management commands")
+
+# Register query execution commands
+query_app = typer.Typer(help="Execute SQL queries")
+query.register_query_commands(query_app)
+app.add_typer(query_app, name="query", help="Query execution commands")
 
 
 def main() -> None:

@@ -1,25 +1,12 @@
 """Query execution endpoints for SchemaFusion API."""
 
-import asyncio
 import logging
-import time
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import QueryRequest, QueryResponse
-from src.core.fusion.fusion import validate_sql
-from src.core.infrastructure.config import settings
 from src.core.middleware.auth import APIKeyDep
-from src.core.monitoring.metrics import (
-    errors_total,
-    query_duration_seconds,
-    query_executions_total,
-    query_rows_returned,
-)
-from src.core.query.query_cache import query_cache
-from src.core.query.query_validation import validate_query
-from src.core.query.trino_client import trino_client
+from src.core.query.query_executor import query_executor
 
 logger = logging.getLogger(__name__)
 
@@ -153,233 +140,37 @@ async def execute_query(
     }
     ```
     """
-    start_time = time.perf_counter()
-
-    logger.info(
-        f"Query execution started: {request.query[:100]}...",
-        extra={
-            "extra_fields": {
-                "query_preview": request.query[:200],
-                "catalog": request.catalog,
-                "schema": request.schema_name,
-                "max_rows": request.max_rows,
-                "query_length": len(request.query),
-            }
-        },
-    )
-
     try:
-        # Enhanced query validation (if enabled)
-        if settings.query_validation_enabled:
-            is_valid, validation_error = validate_query(
-                request.query,
-                require_select=settings.query_require_select,
-                max_joins=settings.query_max_joins,
-                max_subqueries=settings.query_max_subqueries,
-                max_unions=settings.query_max_unions,
-                max_tables=settings.query_max_tables,
-                max_query_length=settings.query_max_length,
-            )
-            if not is_valid:
-                logger.warning(
-                    f"Query validation failed: {validation_error}",
-                    extra={
-                        "extra_fields": {
-                            "validation_error": validation_error,
-                            "query_preview": request.query[:200],
-                        }
-                    },
-                )
-                return QueryResponse(
-                    query=request.query,
-                    columns=None,
-                    rows=None,
-                    row_count=0,
-                    execution_time_ms=0,
-                    error=f"Query validation failed: {validation_error}",
-                )
-        else:
-            # Basic SQL validation (fallback)
-            is_valid, validation_error = validate_sql(request.query)
-            if not is_valid:
-                logger.warning(
-                    f"SQL validation failed: {validation_error}",
-                    extra={
-                        "extra_fields": {
-                            "validation_error": validation_error,
-                            "query_preview": request.query[:200],
-                        }
-                    },
-                )
-                # For query endpoint, we allow queries but log warnings when validation is disabled
-                # When enhanced validation is enabled, we reject invalid queries
-
-        # Check cache first (only for SELECT queries)
-        cached_result = None
-        if query_cache and request.query.strip().upper().startswith("SELECT"):
-            cached_result = query_cache.get(
-                query=request.query,
-                catalog=request.catalog,
-                schema=request.schema_name,
-            )
-
-        if cached_result:
-            logger.info(
-                "Query result served from cache",
-                extra={
-                    "extra_fields": {
-                        "row_count": cached_result.get("row_count", 0),
-                        "column_count": len(cached_result.get("columns", [])),
-                        "execution_time_ms": cached_result.get("execution_time_ms", 0),
-                        "catalog": request.catalog,
-                        "schema": request.schema_name,
-                        "cached": True,
-                    }
-                },
-            )
-            return QueryResponse(**cached_result)
-
-        # Execute query via Trino client with timeout
-        async def execute_query_async() -> tuple[list[str], list[list[Any]]]:
-            """Execute query in a thread pool to allow timeout."""
-            import concurrent.futures
-
-            def _execute() -> tuple[list[str], list[list[Any]]]:
-                with trino_client.get_connection(
-                    catalog=request.catalog,
-                    schema=request.schema_name,
-                ) as conn:
-                    cur = conn.cursor()
-
-                    # Execute query
-                    cur.execute(request.query)
-
-                    # Get column names from cursor description
-                    columns = [desc[0] for desc in cur.description] if cur.description else []
-
-                    # Fetch results with max_rows limit
-                    rows = cur.fetchmany(request.max_rows)
-
-                    # Convert tuples to lists for JSON serialization
-                    rows_list = [list(row) for row in rows]
-                    return columns, rows_list
-
-            loop = asyncio.get_event_loop()
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                if settings.query_timeout_enabled:
-                    future = loop.run_in_executor(executor, _execute)
-                    try:
-                        columns, rows_list = await asyncio.wait_for(
-                            future,
-                            timeout=settings.query_timeout_seconds,
-                        )
-                    except TimeoutError:
-                        logger.warning(
-                            f"Query timeout after {settings.query_timeout_seconds}s",
-                            extra={
-                                "extra_fields": {
-                                    "query_preview": request.query[:200],
-                                    "timeout_seconds": settings.query_timeout_seconds,
-                                }
-                            },
-                        )
-                        raise HTTPException(
-                            status_code=status.HTTP_408_REQUEST_TIMEOUT,
-                            detail=f"Query execution exceeded timeout of {settings.query_timeout_seconds} seconds",
-                        )
-                else:
-                    columns, rows_list = await loop.run_in_executor(executor, _execute)
-
-            return columns, rows_list
-
-        columns, rows_list = await execute_query_async()
-
-        execution_time_ms = (time.perf_counter() - start_time) * 1000
-        execution_time_seconds = execution_time_ms / 1000.0
-
-        # Record metrics
-        catalog_label = request.catalog or "unknown"
-        query_executions_total.labels(status="success", catalog=catalog_label).inc()
-        query_duration_seconds.labels(catalog=catalog_label).observe(execution_time_seconds)
-        if len(rows_list) > 0:  # Only record if rows were returned
-            query_rows_returned.labels(catalog=catalog_label).observe(len(rows_list))
-
-        response = QueryResponse(
+        # Use QueryExecutor to handle all orchestration
+        result = await query_executor.execute_async(
             query=request.query,
-            columns=columns,
-            rows=rows_list,
-            row_count=len(rows_list),
-            execution_time_ms=round(execution_time_ms, 2),
-            error=None,
+            catalog=request.catalog,
+            schema=request.schema_name,
+            max_rows=request.max_rows,
         )
 
-        # Cache result (only for SELECT queries)
-        if query_cache and request.query.strip().upper().startswith("SELECT"):
-            cache_data = {
-                "query": request.query,
-                "columns": columns,
-                "rows": rows_list,
-                "row_count": len(rows_list),
-                "execution_time_ms": round(execution_time_ms, 2),
-                "error": None,
-            }
-            query_cache.set(
-                query=request.query,
-                result=cache_data,
-                catalog=request.catalog,
-                schema=request.schema_name,
+        # Convert QueryResult to QueryResponse
+        # Handle timeout errors specially
+        if result.error and "timeout" in result.error.lower():
+            raise HTTPException(
+                status_code=status.HTTP_408_REQUEST_TIMEOUT,
+                detail=result.error,
             )
 
-        logger.info(
-            f"Query executed successfully: {len(rows_list)} rows returned",
-            extra={
-                "extra_fields": {
-                    "row_count": len(rows_list),
-                    "column_count": len(columns),
-                    "execution_time_ms": round(execution_time_ms, 2),
-                    "catalog": request.catalog,
-                    "schema": request.schema_name,
-                    "cached": False,
-                }
-            },
-        )
-
-        return response
-
-    except Exception as exc:
-        execution_time_ms = (time.perf_counter() - start_time) * 1000
-        execution_time_seconds = execution_time_ms / 1000.0
-        error_message = str(exc)
-        error_type = type(exc).__name__
-
-        # Record error metrics
-        catalog_label = request.catalog or "unknown"
-        query_executions_total.labels(status="error", catalog=catalog_label).inc()
-        errors_total.labels(type=error_type, endpoint="/fusion/query").inc()
-        query_duration_seconds.labels(catalog=catalog_label).observe(execution_time_seconds)
-
-        logger.error(
-            f"Query execution failed: {error_type}",
-            exc_info=True,
-            extra={
-                "extra_fields": {
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "execution_time_ms": round(execution_time_ms, 2),
-                    "catalog": request.catalog,
-                    "schema": request.schema_name,
-                    "query_preview": request.query[:200],
-                }
-            },
-        )
-
-        # Return error response instead of raising HTTPException
-        # This allows the client to see the error in the response
         return QueryResponse(
-            query=request.query,
-            columns=None,
-            rows=None,
-            row_count=0,
-            execution_time_ms=round(execution_time_ms, 2),
-            error=error_message,
+            query=result.query,
+            columns=result.columns,
+            rows=result.rows,
+            row_count=result.row_count,
+            execution_time_ms=result.execution_time_ms,
+            error=result.error,
         )
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error(f"Unexpected error in query endpoint: {exc}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Internal server error: {str(exc)}",
+        ) from exc
