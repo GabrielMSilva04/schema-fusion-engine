@@ -51,18 +51,18 @@ def persist_fusion_view(
         existing = session.query(FusionView).filter_by(view_name=view_name).first()
         if existing:
             # Update existing
-            existing.fusion_type = fusion_type
-            existing.source_count = len(sources)
-            existing.sources = sources
-            existing.matches = matches
-            existing.join_keys = join_keys
-            existing.view_sql = view_sql
-            existing.view_catalog = view_catalog
-            existing.view_schema = view_schema
-            existing.enable_type_coercion = "true" if enable_type_coercion else "false"
+            existing.fusion_type = fusion_type  # type: ignore[assignment]
+            existing.source_count = len(sources)  # type: ignore[assignment]
+            existing.sources = sources  # type: ignore[assignment]
+            existing.matches = matches  # type: ignore[assignment]
+            existing.join_keys = join_keys  # type: ignore[assignment]
+            existing.view_sql = view_sql  # type: ignore[assignment]
+            existing.view_catalog = view_catalog  # type: ignore[assignment]
+            existing.view_schema = view_schema  # type: ignore[assignment]
+            existing.enable_type_coercion = "true" if enable_type_coercion else "false"  # type: ignore[assignment]
             if description:
-                existing.description = description
-            existing.updated_at = datetime.now(UTC)
+                existing.description = description  # type: ignore[assignment]
+            existing.updated_at = datetime.now(UTC)  # type: ignore[assignment]
             logger.info(f"Updated fusion view metadata: {view_name}")
         else:
             # Create new

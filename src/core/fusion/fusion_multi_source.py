@@ -234,10 +234,12 @@ def generate_multi_source_join_sql(
     # Construct full SQL
     view_catalog = settings.view_catalog
     view_schema = settings.view_schema
+    # Extract separator to avoid backslash in f-string expression
+    separator = ",\n        "
     sql = f"""
     CREATE OR REPLACE VIEW {view_catalog}.{view_schema}.{view_name} AS
     SELECT
-        {",\n        ".join(select_parts)}
+        {separator.join(select_parts)}
     {from_clause}
     """
 
@@ -445,7 +447,7 @@ def find_multi_source_join_keys(
 
     # If no ID column found in all sources, try to find any common column
     # Group matches by how many sources they appear in
-    match_coverage: dict[str, list[dict[str, Any]]] = {}
+    match_coverage: dict[int, list[dict[str, Any]]] = {}
     for match in matches:
         mappings = match.get("mappings", [])
         source_count = len([m for m in mappings if m.get("source") in source_aliases])

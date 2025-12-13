@@ -30,29 +30,6 @@ from src.core.fusion.star_schema import (
     list_star_schemas,
 )
 
-# Matching
-from src.core.matching.matching import (
-    batch_match_tables,
-    detect_join_keys,
-    fetch_columns,
-    fetch_columns_with_types,
-    find_matches,
-    match_tables,
-    match_tables_with_cache,
-)
-
-# Query
-from src.core.query import (
-    QueryCache,
-    QueryValidationError,
-    RedisQueryCache,
-    TrinoClient,
-    analyze_query_complexity,
-    get_query_cache_backend,
-    trino_client,
-    validate_query,
-)
-
 # Infrastructure
 from src.core.infrastructure import (
     Base,
@@ -65,6 +42,17 @@ from src.core.infrastructure import (
     get_session,
     init_db,
     settings,
+)
+
+# Matching
+from src.core.matching.matching import (
+    batch_match_tables,
+    detect_join_keys,
+    fetch_columns,
+    fetch_columns_with_types,
+    find_matches,
+    match_tables,
+    match_tables_with_cache,
 )
 
 # Middleware
@@ -99,6 +87,18 @@ from src.core.monitoring import (
     schema_match_duration_seconds,
     schema_matches_total,
     setup_logging,
+)
+
+# Query
+from src.core.query import (
+    QueryCache,
+    QueryValidationError,
+    RedisQueryCache,
+    TrinoClient,
+    analyze_query_complexity,
+    get_query_cache_backend,
+    trino_client,
+    validate_query,
 )
 
 __all__ = [

@@ -7,7 +7,7 @@ name = "schema-fusion-engine"
 version = "0.13.0"
 description = "Middleware implementation of EasyBDI 2.0 architecture for data virtualization and federation"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
     {name = "SchemaFusion Team"}
@@ -17,7 +17,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -36,12 +35,16 @@ dependencies = [
     "pydantic-settings>=2.0.0,<3.0.0",
     "httpx>=0.27.0,<1.0.0",
     "PyJWT>=2.8.0,<3.0.0",
+    "sqlalchemy>=2.0.0,<3.0.0",
+    "psycopg2-binary>=2.9.0,<3.0.0",
+    "pymongo>=4.0.0,<5.0.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0.0",
     "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.0.0",
     "ruff>=0.1.0",
     "black>=23.0.0",
     "mypy>=1.0.0",

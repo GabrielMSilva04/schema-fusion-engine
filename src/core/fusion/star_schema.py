@@ -286,11 +286,11 @@ def create_star_schema(star_schema_def: dict[str, Any]) -> dict[str, Any]:
             existing = session.query(StarSchema).filter_by(name=schema_name).first()
             if existing:
                 # Update existing
-                existing.fact_table_def = fact_table
-                existing.dimensions_def = dimensions
-                existing.fact_view_name = fact_view_name
-                existing.dimension_view_names = dimension_view_names
-                existing.updated_at = datetime.now(UTC)
+                existing.fact_table_def = fact_table  # type: ignore[assignment]
+                existing.dimensions_def = dimensions  # type: ignore[assignment]
+                existing.fact_view_name = fact_view_name  # type: ignore[assignment]
+                existing.dimension_view_names = dimension_view_names  # type: ignore[assignment]
+                existing.updated_at = datetime.now(UTC)  # type: ignore[assignment]
             else:
                 # Create new
                 star_schema = StarSchema(
@@ -567,7 +567,9 @@ def delete_star_schema(name: str) -> dict[str, Any]:
             logger.warning(f"Failed to drop fact view {fact_view_ref}: {exc}")
 
         # Drop dimension views
-        for dim_view_name in schema.dimension_view_names:
+        # Type check: dimension_view_names is a list when accessed from instance
+        dimension_view_names: list[str] = schema.dimension_view_names  # type: ignore[assignment]
+        for dim_view_name in dimension_view_names:
             dim_view_ref = f"{view_catalog}.{view_schema}.{dim_view_name}"
             try:
                 drop_dim_sql = f"DROP VIEW IF EXISTS {dim_view_ref}"

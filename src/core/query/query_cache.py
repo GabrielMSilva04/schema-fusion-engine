@@ -16,9 +16,7 @@ try:
     from src.core.monitoring.metrics import (
         cache_hits_total,
         cache_misses_total,
-    )
-    from src.core.monitoring.metrics import (
-        cache_size_bytes as cache_size,
+        cache_size,
     )
 except ImportError:
     cache_hits_total = None
@@ -135,7 +133,8 @@ class QueryCache:
         self._hits += 1
         if cache_hits_total:
             cache_hits_total.labels(backend="memory").inc()
-        return entry["result"]
+        result: dict[str, Any] = entry["result"]
+        return result
 
     def set(
         self,

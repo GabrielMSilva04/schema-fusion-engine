@@ -5,7 +5,7 @@ This guide covers deploying SchemaFusion Engine in various environments.
 ## Prerequisites
 
 - Docker and Docker Compose
-- Python 3.10+ (3.14 recommended)
+- Python 3.11+ (3.14 recommended)
 - Network access to data sources (PostgreSQL, MongoDB, etc.)
 
 ## Local Development

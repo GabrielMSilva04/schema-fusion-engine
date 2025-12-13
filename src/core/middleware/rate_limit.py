@@ -69,14 +69,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Any) -> Response:
         """Process request with rate limiting."""
         if not settings.rate_limit_enabled:
-            return await call_next(request)
+            return await call_next(request)  # type: ignore[no-any-return]
 
         # Get client IP
         client_ip = request.client.host if request.client else "unknown"
 
         # Skip rate limiting for health check endpoint
         if request.url.path == "/health":
-            return await call_next(request)
+            return await call_next(request)  # type: ignore[no-any-return]
 
         # Check rate limit
         if self._is_rate_limited(client_ip):
@@ -103,4 +103,4 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Cleanup old entries periodically
         self._cleanup_old_entries()
 
-        return await call_next(request)
+        return await call_next(request)  # type: ignore[no-any-return]
