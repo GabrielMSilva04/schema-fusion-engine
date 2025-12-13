@@ -12,6 +12,15 @@ from fastapi.testclient import TestClient
 from src.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def disable_auth() -> Generator[None]:
+    """Disable API key authentication for all tests."""
+    # Patch settings to disable authentication
+    with patch("src.core.infrastructure.config.settings.api_key_enabled", False):
+        with patch("src.core.infrastructure.config.settings.api_key", ""):
+            yield
+
+
 @pytest.fixture
 def app() -> Any:
     """Create FastAPI application instance for testing."""
@@ -38,7 +47,8 @@ def mock_trino_connection() -> Generator[Mock]:
 @pytest.fixture
 def mock_trino_cursor(mock_trino_connection: Mock) -> Mock:
     """Mock Trino cursor for testing."""
-    return mock_trino_connection.cursor.return_value
+    cursor: Mock = mock_trino_connection.cursor.return_value
+    return cursor
 
 
 @pytest.fixture

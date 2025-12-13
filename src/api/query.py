@@ -161,7 +161,7 @@ async def execute_query(
             "extra_fields": {
                 "query_preview": request.query[:200],
                 "catalog": request.catalog,
-                "schema": request.schema,
+                "schema": request.schema_name,
                 "max_rows": request.max_rows,
                 "query_length": len(request.query),
             }
@@ -220,7 +220,7 @@ async def execute_query(
             cached_result = query_cache.get(
                 query=request.query,
                 catalog=request.catalog,
-                schema=request.schema,
+                schema=request.schema_name,
             )
 
         if cached_result:
@@ -232,7 +232,7 @@ async def execute_query(
                         "column_count": len(cached_result.get("columns", [])),
                         "execution_time_ms": cached_result.get("execution_time_ms", 0),
                         "catalog": request.catalog,
-                        "schema": request.schema,
+                        "schema": request.schema_name,
                         "cached": True,
                     }
                 },
@@ -247,7 +247,7 @@ async def execute_query(
             def _execute() -> tuple[list[str], list[list[Any]]]:
                 with trino_client.get_connection(
                     catalog=request.catalog,
-                    schema=request.schema,
+                    schema=request.schema_name,
                 ) as conn:
                     cur = conn.cursor()
 
@@ -327,7 +327,7 @@ async def execute_query(
                 query=request.query,
                 result=cache_data,
                 catalog=request.catalog,
-                schema=request.schema,
+                schema=request.schema_name,
             )
 
         logger.info(
@@ -338,7 +338,7 @@ async def execute_query(
                     "column_count": len(columns),
                     "execution_time_ms": round(execution_time_ms, 2),
                     "catalog": request.catalog,
-                    "schema": request.schema,
+                    "schema": request.schema_name,
                     "cached": False,
                 }
             },
@@ -367,7 +367,7 @@ async def execute_query(
                     "error_message": error_message,
                     "execution_time_ms": round(execution_time_ms, 2),
                     "catalog": request.catalog,
-                    "schema": request.schema,
+                    "schema": request.schema_name,
                     "query_preview": request.query[:200],
                 }
             },
