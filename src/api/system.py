@@ -190,7 +190,7 @@ async def stats() -> dict[str, Any]:
     """
     stats_data: dict[str, Any] = {
         "service": "schemafusion-api",
-        "version": "0.11.0",
+        "version": "0.13.0",
     }
 
     # Connection pool stats
