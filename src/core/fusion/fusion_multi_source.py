@@ -447,7 +447,7 @@ def find_multi_source_join_keys(
 
     # If no ID column found in all sources, try to find any common column
     # Group matches by how many sources they appear in
-    match_coverage: dict[str, list[dict[str, Any]]] = {}
+    match_coverage: dict[int, list[dict[str, Any]]] = {}
     for match in matches:
         mappings = match.get("mappings", [])
         source_count = len([m for m in mappings if m.get("source") in source_aliases])

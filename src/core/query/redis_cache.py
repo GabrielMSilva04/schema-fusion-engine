@@ -17,9 +17,7 @@ try:
     from src.core.monitoring.metrics import (
         cache_hits_total,
         cache_misses_total,
-    )
-    from src.core.monitoring.metrics import (
-        cache_size_bytes as cache_size,
+        cache_size,
     )
 except ImportError:
     cache_hits_total = None
@@ -137,7 +135,11 @@ class RedisQueryCache:
                 return None
 
             # Deserialize JSON
-            result = json.loads(cached_data)
+            # Type check: cached_data is str when decode_responses=True
+            if not isinstance(cached_data, (str, bytes, bytearray)):
+                self._misses += 1
+                return None
+            result: dict[str, Any] = json.loads(cached_data)
             self._hits += 1
             if cache_hits_total:
                 cache_hits_total.labels(backend="redis").inc()
@@ -174,7 +176,7 @@ class RedisQueryCache:
             # Store with TTL
             self._redis.setex(key, self.ttl, cached_data)
 
-        except (TypeError, json.JSONEncodeError, RedisError) as exc:
+        except (TypeError, ValueError, RedisError) as exc:
             logger.warning(f"Error storing in Redis cache: {exc}")
 
     def clear(self) -> None:
@@ -186,7 +188,7 @@ class RedisQueryCache:
             # Find all keys with prefix
             pattern = f"{self.key_prefix}*"
             keys = self._redis.keys(pattern)
-            if keys:
+            if keys and isinstance(keys, list):
                 self._redis.delete(*keys)
                 logger.info(f"Cleared {len(keys)} cache entries from Redis")
             self._hits = 0
@@ -212,7 +214,8 @@ class RedisQueryCache:
                 }
                 # Count keys with prefix
                 pattern = f"{self.key_prefix}*"
-                key_count = len(self._redis.keys(pattern))
+                keys = self._redis.keys(pattern)
+                key_count = len(keys) if isinstance(keys, list) else 0
                 redis_info["key_count"] = key_count
                 # Update cache size metric
                 if cache_size:

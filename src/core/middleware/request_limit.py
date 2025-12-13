@@ -57,4 +57,5 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
                 # Invalid content-length, allow request to proceed
                 pass
 
-        return await call_next(request)
+        response: Response = await call_next(request)
+        return response

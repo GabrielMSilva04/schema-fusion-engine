@@ -135,7 +135,8 @@ def calculate_distribution_similarity(
     if norm_a == 0 or norm_b == 0:
         return 0.0
 
-    return dot_product / (norm_a * norm_b)
+    result: float = float(dot_product / (norm_a * norm_b))
+    return result
 
 
 def calculate_value_range_similarity(
