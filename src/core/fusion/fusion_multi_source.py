@@ -113,6 +113,31 @@ def generate_multi_source_fusion(
         # 5. Apply view to Trino
         result = apply_fusion(view_sql, validate=True)
         result["view_name"] = view_name
+
+        # 6. Persist fusion view metadata if creation was successful
+        if result["status"] == "success":
+            try:
+                from src.core.fusion.fusion_persistence import persist_fusion_view
+                from src.core.infrastructure.config import settings
+
+                persist_result = persist_fusion_view(
+                    view_name=view_name,
+                    fusion_type=fusion_type,
+                    sources=sources,
+                    matches=matches,
+                    view_sql=view_sql,
+                    view_catalog=settings.view_catalog,
+                    view_schema=settings.view_schema,
+                    join_keys=join_keys if fusion_type == "join" else None,
+                    enable_type_coercion=enable_type_coercion,
+                )
+                if persist_result["status"] == "error":
+                    logger.warning(
+                        f"View created but metadata persistence failed: {persist_result['message']}",
+                    )
+            except Exception as exc:
+                logger.warning(f"View created but metadata persistence failed: {exc}")
+
         return result
 
     except Exception as exc:

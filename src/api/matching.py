@@ -11,12 +11,12 @@ from src.api.models import (
     MatchRequest,
     MatchResponse,
 )
-from src.core.middleware.auth import APIKeyDep
 from src.core.matching.matching import (
     batch_match_tables,
     clear_match_cache,
     match_tables_with_cache,
 )
+from src.core.middleware.auth import APIKeyDep
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
@@ -90,6 +90,8 @@ async def match_schemas(
             type_aware=request.type_aware,
             auto_detect_join_keys=request.auto_detect_join_keys,
             use_cache=True,
+            instance_based=request.instance_based,
+            instance_sample_size=request.instance_sample_size,
         )
 
         execution_time_ms = (time.perf_counter() - start_time) * 1000
@@ -191,6 +193,8 @@ async def batch_match_schemas(
             threshold=request.threshold,
             type_aware=request.type_aware,
             auto_detect_join_keys=request.auto_detect_join_keys,
+            instance_based=request.instance_based,
+            instance_sample_size=request.instance_sample_size,
         )
 
         execution_time_ms = (time.perf_counter() - start_time) * 1000

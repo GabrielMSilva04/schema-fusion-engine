@@ -372,6 +372,40 @@ def generate_fusion_from_matches(
 
     # Apply fusion
     result = apply_fusion(view_sql, validate=True)
+
+    # Persist fusion view metadata if creation was successful
+    if result["status"] == "success":
+        try:
+            from src.core.fusion.fusion_persistence import persist_fusion_view
+            from src.core.infrastructure.config import settings
+
+            # Determine fusion type (JOIN if join_condition exists, UNION otherwise)
+            fusion_type = "join" if join_condition else "union"
+            sources = [source_a, source_b]
+            join_keys = (
+                [{"source": "a", "column": join_key_a}, {"source": "b", "column": join_key_b}]
+                if join_condition
+                else None
+            )
+
+            persist_result = persist_fusion_view(
+                view_name=view_name,
+                fusion_type=fusion_type,
+                sources=sources,
+                matches=matches,
+                view_sql=view_sql,
+                view_catalog=settings.view_catalog,
+                view_schema=settings.view_schema,
+                join_keys=join_keys,
+                enable_type_coercion=enable_type_coercion,
+            )
+            if persist_result["status"] == "error":
+                logger.warning(
+                    f"View created but metadata persistence failed: {persist_result['message']}",
+                )
+        except Exception as exc:
+            logger.warning(f"View created but metadata persistence failed: {exc}")
+
     return result
 
 

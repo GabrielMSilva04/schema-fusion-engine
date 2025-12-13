@@ -8,10 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from src.api import cache, discovery, fusion, matching, query, star_schema, system
 from src.core.infrastructure.config import settings
-from src.core.monitoring.logging_config import setup_logging
 from src.core.middleware.middleware import RequestIDMiddleware
 from src.core.middleware.rate_limit import RateLimitMiddleware
 from src.core.middleware.request_limit import RequestSizeLimitMiddleware
+from src.core.monitoring.logging_config import setup_logging
 
 # Setup logging
 setup_logging()
@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
     """
     app = FastAPI(
         title="SchemaFusion Headless API",
-        version="0.11.0",
+        version="0.13.0",
         description="Middleware layer for EasyBDI 2.0-style data virtualization and federation.",
         lifespan=lifespan,
     )

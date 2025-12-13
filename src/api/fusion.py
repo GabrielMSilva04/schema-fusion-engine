@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from src.api.models import (
     CreateViewRequest,
+    FusionViewListResponse,
+    FusionViewResponse,
     MultiSourceViewRequest,
     ViewResponse,
 )
@@ -604,4 +606,249 @@ async def delete_view(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to drop view {view_ref}: {error_message}",
+        ) from exc
+
+
+@router.get("/global-schemas", response_model=FusionViewListResponse)
+async def list_global_schemas(
+    api_key: APIKeyDep,
+    request_id: str = Depends(get_request_id),
+) -> FusionViewListResponse:
+    """
+    List all persisted global schemas (fusion views).
+
+    Returns all fusion views that have been persisted in the database,
+    providing a complete view of the global schema model.
+
+    Returns:
+        FusionViewListResponse with list of all fusion views
+
+    Example response:
+        ```json
+        {
+            "views": [
+                {
+                    "view_name": "global_customers",
+                    "fusion_type": "join",
+                    "source_count": 2,
+                    "sources": [...],
+                    "matches": [...],
+                    "created_at": "2025-12-12T10:00:00",
+                    "updated_at": "2025-12-12T10:00:00"
+                }
+            ],
+            "total": 1
+        }
+        ```
+    """
+    try:
+        from src.core.fusion.fusion_persistence import list_fusion_views
+
+        views = list_fusion_views()
+        logger.info(
+            f"Listed {len(views)} global schemas",
+            extra={
+                "extra_fields": {
+                    "total_views": len(views),
+                }
+            },
+        )
+
+        return FusionViewListResponse(views=views, total=len(views))
+    except Exception as exc:
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Failed to list global schemas: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                }
+            },
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to list global schemas: {error_message}",
+        ) from exc
+
+
+@router.get("/global-schemas/{view_name}", response_model=FusionViewResponse)
+async def get_global_schema(
+    view_name: str,
+    api_key: APIKeyDep,
+    request_id: str = Depends(get_request_id),
+) -> FusionViewResponse:
+    """
+    Get a specific global schema (fusion view) by name.
+
+    Retrieves the complete metadata for a persisted fusion view,
+    including sources, matches, join keys, and generated SQL.
+
+    Args:
+        view_name: Name of the fusion view
+
+    Returns:
+        FusionViewResponse with complete view metadata
+
+    Example response:
+        ```json
+        {
+            "view_name": "global_customers",
+            "fusion_type": "join",
+            "source_count": 2,
+            "sources": [
+                {"catalog": "postgres", "schema": "public", "table": "users"},
+                {"catalog": "mongo", "schema": "testdb", "table": "customers"}
+            ],
+            "matches": [...],
+            "join_keys": [...],
+            "view_sql": "CREATE OR REPLACE VIEW ...",
+            "view_catalog": "memory",
+            "view_schema": "default",
+            "enable_type_coercion": true,
+            "created_at": "2025-12-12T10:00:00",
+            "updated_at": "2025-12-12T10:00:00"
+        }
+        ```
+    """
+    try:
+        from src.core.fusion.fusion_persistence import get_fusion_view
+
+        view = get_fusion_view(view_name)
+        if not view:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Global schema '{view_name}' not found",
+            )
+
+        logger.info(
+            f"Retrieved global schema: {view_name}",
+            extra={
+                "extra_fields": {
+                    "view_name": view_name,
+                    "fusion_type": view["fusion_type"],
+                }
+            },
+        )
+
+        return FusionViewResponse(**view)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Failed to get global schema: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "view_name": view_name,
+                }
+            },
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to get global schema '{view_name}': {error_message}",
+        ) from exc
+
+
+@router.delete("/global-schemas/{view_name}")
+async def delete_global_schema(
+    view_name: str,
+    api_key: APIKeyDep,
+    drop_view: bool = True,
+    request_id: str = Depends(get_request_id),
+) -> dict:
+    """
+    Delete a global schema (fusion view) from the database.
+
+    This endpoint removes the fusion view metadata from the database.
+    Optionally, it can also drop the actual Trino view.
+
+    Args:
+        view_name: Name of the fusion view to delete
+        drop_view: Whether to also drop the Trino view (default: True)
+
+    Returns:
+        Dictionary with deletion status
+
+    Example response:
+        ```json
+        {
+            "status": "success",
+            "message": "Global schema 'global_customers' deleted",
+            "view_dropped": true
+        }
+        ```
+    """
+    try:
+        from src.core.fusion.fusion_persistence import delete_fusion_view
+
+        # Delete metadata from database
+        result = delete_fusion_view(view_name)
+        if result["status"] == "error":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=result["message"],
+            )
+
+        view_dropped = False
+        if drop_view:
+            # Also drop the Trino view
+            try:
+                view_ref = f"{settings.view_catalog}.{settings.view_schema}.{view_name}"
+                drop_sql = f"DROP VIEW IF EXISTS {view_ref}"
+                trino_client.execute_query(drop_sql)
+                view_dropped = True
+                logger.info(f"Dropped Trino view: {view_ref}")
+            except Exception as drop_exc:
+                logger.warning(
+                    f"Metadata deleted but failed to drop Trino view: {drop_exc}",
+                )
+
+        logger.info(
+            f"Deleted global schema: {view_name}",
+            extra={
+                "extra_fields": {
+                    "view_name": view_name,
+                    "view_dropped": view_dropped,
+                }
+            },
+        )
+
+        return {
+            "status": "success",
+            "message": f"Global schema '{view_name}' deleted",
+            "view_name": view_name,
+            "view_dropped": view_dropped,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        error_type = type(exc).__name__
+        error_message = str(exc)
+
+        logger.error(
+            f"Failed to delete global schema: {error_type}",
+            exc_info=True,
+            extra={
+                "extra_fields": {
+                    "error_type": error_type,
+                    "error_message": error_message,
+                    "view_name": view_name,
+                }
+            },
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete global schema '{view_name}': {error_message}",
         ) from exc

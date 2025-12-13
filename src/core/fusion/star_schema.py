@@ -5,7 +5,7 @@ by EasyBDI 2.0 architecture. Star schemas enable OLAP-style queries over fusion 
 """
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -290,7 +290,7 @@ def create_star_schema(star_schema_def: dict[str, Any]) -> dict[str, Any]:
                 existing.dimensions_def = dimensions
                 existing.fact_view_name = fact_view_name
                 existing.dimension_view_names = dimension_view_names
-                existing.updated_at = datetime.utcnow()
+                existing.updated_at = datetime.now(UTC)
             else:
                 # Create new
                 star_schema = StarSchema(

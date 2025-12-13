@@ -109,6 +109,12 @@ class MatchRequest(BaseModel):
     threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
     type_aware: bool = Field(True, description="Enable type-aware matching")
     auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
+    instance_based: bool = Field(
+        False, description="Enable instance-based matching (analyzes data content)"
+    )
+    instance_sample_size: int = Field(
+        1000, ge=100, le=10000, description="Sample size for instance-based matching"
+    )
 
 
 class MatchResponse(BaseModel):
@@ -136,6 +142,12 @@ class BatchMatchRequest(BaseModel):
     threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
     type_aware: bool = Field(True, description="Enable type-aware matching")
     auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
+    instance_based: bool = Field(
+        False, description="Enable instance-based matching (analyzes data content)"
+    )
+    instance_sample_size: int = Field(
+        1000, ge=100, le=10000, description="Sample size for instance-based matching"
+    )
 
 
 class BatchMatchResponse(BaseModel):
@@ -174,3 +186,28 @@ class ViewResponse(BaseModel):
     message: str
     view_name: str | None = None
     sql: str | None = None
+
+
+class FusionViewListResponse(BaseModel):
+    """Response model for listing fusion views."""
+
+    views: list[dict[str, Any]]
+    total: int
+
+
+class FusionViewResponse(BaseModel):
+    """Response model for a single fusion view."""
+
+    view_name: str
+    description: str | None
+    fusion_type: str
+    source_count: int
+    sources: list[dict[str, Any]]
+    matches: list[dict[str, Any]]
+    join_keys: list[dict[str, str]] | None
+    view_sql: str
+    view_catalog: str
+    view_schema: str
+    enable_type_coercion: bool
+    created_at: str | None
+    updated_at: str | None

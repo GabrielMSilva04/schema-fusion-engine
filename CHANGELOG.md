@@ -7,13 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2025-12-12
+
+### Added
+- Instance-based schema matching (analyzes data content, not just column names)
+  - Value overlap analysis (Jaccard similarity)
+  - Distribution similarity (frequency-based)
+  - Range similarity (for numeric columns)
+  - Combined with schema-based matching (60% schema, 40% instance)
+  - Configurable sample size (100-10000 values)
+- Global schema persistence (FusionView model with CRUD operations)
+  - FusionView database model for metadata storage
+  - Automatic metadata persistence on view creation
+  - API endpoints: `GET /fusion/global-schemas`, `GET /fusion/global-schemas/{view_name}`, `DELETE /fusion/global-schemas/{view_name}`
+  - Full CRUD operations for global schema management
+
+### Changed
+- Schema matching now supports instance-based matching via `instance_based` parameter
+- Match results include `match_type` field ("schema", "instance", or "combined")
 - Documentation improvements (clarity, redundancy removal)
 - Architecture diagram updated with all data sources
 - Troubleshooting guide improvements
+- Updated requirements analysis to mark all core features as complete (100% completion)
+
+### Fixed
+- Fixed Docker Buildx setup in release workflow (cache export support)
 
 ## [0.12.0] - 2025-12-12
 
 ### Added
+- **Instance-based schema matching** - Match columns based on data content analysis
+  - Value overlap analysis (Jaccard similarity)
+  - Distribution similarity (frequency-based)
+  - Range similarity (for numeric columns)
+  - Combined with schema-based matching (60% schema, 40% instance)
+  - Configurable sample size (100-10000 values)
+- **Global schema persistence** - Persistent FusionView model
+  - FusionView database model for metadata storage
+  - Automatic metadata persistence on view creation
+  - API endpoints: `GET /fusion/global-schemas`, `GET /fusion/global-schemas/{view_name}`, `DELETE /fusion/global-schemas/{view_name}`
+  - Full CRUD operations for global schema management
 - Multi-source fusion support (3+ sources) with N-way JOIN and UNION ALL
 - Multi-source fusion API endpoint (`POST /fusion/create-multi-view`)
 - Automatic join key detection for multi-source fusion
@@ -26,11 +59,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhanced environment configuration template (`env.example`)
 
 ### Changed
+- Schema matching now supports instance-based matching via `instance_based` parameter
+- Match results include `match_type` field ("schema", "instance", or "combined")
 - Refactored `TYPE_COERCION_MAP` to `src/utils/type_converters.py` (removed duplication)
 - Updated `fusion.py` to import `TYPE_COERCION_MAP` from utils
 - Updated `fusion_multi_source.py` to import `TYPE_COERCION_MAP` from utils
 - Streamlined PROJECT_ANALYSIS.md (removed redundant information)
-- Updated requirements analysis to mark multi-source fusion and Kafka as complete
+- Updated requirements analysis to mark all core features as complete (100% completion)
 - Improved documentation clarity and removed redundancy (146 lines reduced, 37% reduction)
 - Updated architecture diagram to include all data sources (Kafka, Google Sheets, CSV)
 - Simplified configuration and troubleshooting guides
