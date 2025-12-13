@@ -1,0 +1,25 @@
+connector.name=mysql
+# MySQL connector configuration
+# Requires MySQL server to be running
+
+# MySQL connection URL
+# Format: jdbc:mysql://host:port/database
+# Use 'mysql:3306' for internal Docker network access
+connection-url=jdbc:mysql://mysql:3306
+
+# MySQL connection user
+connection-user=root
+
+# MySQL connection password
+connection-password=mysql
+
+# Optional: Additional JDBC connection properties
+# connection-url=jdbc:mysql://mysql:3306?useSSL=false&allowPublicKeyRetrieval=true
+
+# NOTE: To enable MySQL connector:
+# 1. Copy this file to mysql.properties
+# 2. Configure connection-url, connection-user, and connection-password
+# 3. Ensure MySQL service is running in docker-compose.yml
+# 4. Restart Trino: docker compose restart trino
+#
+# Future: This will be configurable via the SchemaFusion UI

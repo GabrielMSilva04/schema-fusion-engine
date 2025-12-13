@@ -21,15 +21,18 @@ This document analyzes the requirements based on:
 - **Note**: No materialized global database (maintains source autonomy)
 
 ### 3. **Heterogeneous Data Sources**
-- ✅ **Status**: Mostly Implemented
-- **Current**: PostgreSQL, MongoDB, CSV (via PostgreSQL import), Google Sheets (v0.11.0+)
+- ✅ **Status**: Fully Implemented
+- **Current**: PostgreSQL, MongoDB, CSV (via PostgreSQL import), Google Sheets (v0.11.0+), Kafka (v0.12.0+), MySQL, Redis
 - **EasyBDI supports**: PostgreSQL, MongoDB, MySQL, CSV, Kafka, Redis, Google Sheets
 - **Implementation**:
   - PostgreSQL: Native Trino connector ✅
   - MongoDB: Native Trino connector ✅
   - CSV: Imported into PostgreSQL, accessed via PostgreSQL connector ✅
   - Google Sheets: Native Trino connector (requires OAuth2 credentials) ✅
-- **Gap**: Missing Kafka connector (MySQL can be added via Trino connector)
+  - Kafka: Native Trino connector (v0.12.0+) ✅
+  - MySQL: Native Trino connector ✅
+  - Redis: Native Trino connector ✅
+- **Status**: Complete - All EasyBDI data sources supported
 
 ### 4. **Global Schema Creation**
 - ✅ **Status**: Fully Implemented (v0.12.0+)

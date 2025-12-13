@@ -12,6 +12,14 @@ from src.api.models.models import (
     QueryResponse,
     ViewResponse,
 )
+from src.api.models.models_connectors import (
+    ConnectorConfigResponse,
+    ConnectorInfo,
+    ConnectorListResponse,
+    ConnectorResponse,
+    EnableConnectorRequest,
+    UpdateConnectorRequest,
+)
 from src.api.models.models_multi_source import (
     MultiSourceMatchRequest,
     MultiSourceMatchResponse,
@@ -55,4 +63,11 @@ __all__ = [
     "StarSchemaQueryRequest",
     "StarSchemaResponse",
     "StarSchemaListResponse",
+    # Connector models
+    "ConnectorInfo",
+    "ConnectorListResponse",
+    "ConnectorConfigResponse",
+    "ConnectorResponse",
+    "EnableConnectorRequest",
+    "UpdateConnectorRequest",
 ]
