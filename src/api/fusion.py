@@ -243,7 +243,10 @@ async def create_multi_source_fusion_view(
             )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Failed to create multi-source fusion view '{request.view_name}': {result['message']}",
+                detail=(
+                    f"Failed to create multi-source fusion view "
+                    f"'{request.view_name}': {result['message']}"
+                ),
             )
 
         logger.info(
