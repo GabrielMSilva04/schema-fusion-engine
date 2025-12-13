@@ -90,7 +90,7 @@ jobs:
             dist/*.tar.gz
 
       - name: Publish to PyPI (if not pre-release)
-        if: "!contains(steps.version.outputs.version, '-')"
+        if: ${{ !contains(steps.version.outputs.version, '-') }}
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}

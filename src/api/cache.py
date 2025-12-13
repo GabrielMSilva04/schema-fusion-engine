@@ -105,7 +105,10 @@ async def clear_cache(
 @router.get(
     "/cache/stats",
     summary="Get cache statistics",
-    description="Get detailed statistics about the query cache including hit rate, size, and backend information.",
+    description=(
+        "Get detailed statistics about the query cache including "
+        "hit rate, size, and backend information."
+    ),
     responses={
         200: {
             "description": "Cache statistics",
