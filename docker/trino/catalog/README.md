@@ -16,6 +16,8 @@ These catalogs are optional and can be removed if not needed:
 
 - `gsheets.properties` - Google Sheets connector (optional)
 - `kafka.properties` - Kafka connector (optional)
+- `mysql.properties` - MySQL connector (optional)
+- `redis.properties` - Redis connector (optional)
 
 ### Google Sheets Connector
 
@@ -101,6 +103,104 @@ To disable Kafka:
 - Kafka connector requires Kafka broker to be running
 - If `kafka.properties` exists but Kafka is not available, queries will fail (but Trino will start)
 - By default, the file doesn't exist, so Trino starts fine without it
+
+### MySQL Connector
+
+**By default, MySQL connector is DISABLED** (no `mysql.properties` file exists).
+
+To enable MySQL:
+
+1. Ensure MySQL service is running in `docker-compose.yml`:
+   ```bash
+   docker compose up -d mysql
+   ```
+
+2. Copy the example file:
+   ```bash
+   cp docker/trino/catalog/mysql.properties.example docker/trino/catalog/mysql.properties
+   ```
+
+3. Edit `mysql.properties` and configure:
+   - `connection-url` - MySQL connection URL (use `jdbc:mysql://mysql:3306` for Docker)
+   - `connection-user` - MySQL username (default: `root`)
+   - `connection-password` - MySQL password (default: `mysql`)
+
+4. Restart Trino:
+   ```bash
+   docker compose restart trino
+   ```
+
+5. Query MySQL databases:
+   ```sql
+   SHOW SCHEMAS FROM mysql;
+   SHOW TABLES FROM mysql.your_database;
+   SELECT * FROM mysql.your_database.your_table;
+   ```
+
+To disable MySQL:
+
+1. Remove `mysql.properties`:
+   ```bash
+   rm docker/trino/catalog/mysql.properties
+   ```
+2. Restart Trino
+
+**Note:** The `mysql.properties.example` file is a template and can be kept. Only remove `mysql.properties` if you want to disable the connector.
+
+**Important:**
+- MySQL connector requires MySQL server to be running
+- If `mysql.properties` exists but MySQL is not available, queries will fail (but Trino will start)
+- By default, the file doesn't exist, so Trino starts fine without it
+
+### Redis Connector
+
+**By default, Redis connector is DISABLED** (no `redis.properties` file exists).
+
+To enable Redis:
+
+1. Ensure Redis service is running in `docker-compose.yml`:
+   ```bash
+   docker compose up -d redis
+   ```
+
+2. Copy the example file:
+   ```bash
+   cp docker/trino/catalog/redis.properties.example docker/trino/catalog/redis.properties
+   ```
+
+3. Edit `redis.properties` and configure:
+   - `redis.nodes` - Redis server address (use `redis:6379` for Docker)
+   - `redis.password` - Redis password (optional, if Redis is password-protected)
+   - `redis.database-index` - Redis database index (optional, default: 0)
+
+4. Restart Trino:
+   ```bash
+   docker compose restart trino
+   ```
+
+5. Query Redis keys:
+   ```sql
+   SHOW TABLES FROM redis.default;
+   SELECT * FROM redis.default."your-key-pattern";
+   ```
+
+**Note:** Redis connector exposes Redis keys as tables. Each key becomes a row with columns for key name, value, and metadata.
+
+To disable Redis:
+
+1. Remove `redis.properties`:
+   ```bash
+   rm docker/trino/catalog/redis.properties
+   ```
+2. Restart Trino
+
+**Note:** The `redis.properties.example` file is a template and can be kept. Only remove `redis.properties` if you want to disable the connector.
+
+**Important:**
+- Redis connector requires Redis server to be running
+- If `redis.properties` exists but Redis is not available, queries will fail (but Trino will start)
+- By default, the file doesn't exist, so Trino starts fine without it
+- Redis connector is primarily useful for querying Redis data as tables, not for caching (caching is handled separately)
 
 ## Adding New Connectors
 

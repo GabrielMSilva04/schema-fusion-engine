@@ -1,0 +1,29 @@
+connector.name=redis
+# Redis connector configuration
+# Requires Redis server to be running
+
+# Redis nodes (comma-separated list of host:port)
+# Use 'redis:6379' for internal Docker network access
+redis.nodes=redis:6379
+
+# Optional: Redis password (if Redis is password-protected)
+# redis.password=your-password
+
+# Optional: Redis database index (default: 0)
+# redis.database-index=0
+
+# Optional: Redis key prefix filter (only query keys matching this prefix)
+# redis.key-prefix=prefix:
+
+# Optional: Redis key pattern filter (only query keys matching this pattern)
+# redis.key-pattern=pattern:*
+
+# NOTE: To enable Redis connector:
+# 1. Copy this file to redis.properties
+# 2. Configure redis.nodes to point to your Redis server
+# 3. Ensure Redis service is running in docker-compose.yml
+# 4. Restart Trino: docker compose restart trino
+
+# NOTE: Redis connector exposes Redis keys as tables
+# Each key becomes a row, with columns for key name, value, and metadata
+# Query example: SELECT * FROM redis.default."your-key-pattern"
