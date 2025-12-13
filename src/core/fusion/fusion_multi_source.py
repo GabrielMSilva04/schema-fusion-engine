@@ -234,10 +234,12 @@ def generate_multi_source_join_sql(
     # Construct full SQL
     view_catalog = settings.view_catalog
     view_schema = settings.view_schema
+    # Extract separator to avoid backslash in f-string expression
+    separator = ",\n        "
     sql = f"""
     CREATE OR REPLACE VIEW {view_catalog}.{view_schema}.{view_name} AS
     SELECT
-        {",\n        ".join(select_parts)}
+        {separator.join(select_parts)}
     {from_clause}
     """
 
