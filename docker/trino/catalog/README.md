@@ -108,6 +108,8 @@ To disable Kafka:
 
 **By default, MySQL connector is DISABLED** (no `mysql.properties` file exists).
 
+**Template file:** `mysql.properties.example` (for reference, not loaded by Trino)
+
 To enable MySQL:
 
 1. Ensure MySQL service is running in `docker-compose.yml`:
@@ -115,15 +117,15 @@ To enable MySQL:
    docker compose up -d mysql
    ```
 
-2. Copy the example file:
+2. Copy the example file and configure:
    ```bash
    cp docker/trino/catalog/mysql.properties.example docker/trino/catalog/mysql.properties
    ```
 
-3. Edit `mysql.properties` and configure:
-   - `connection-url` - MySQL connection URL (use `jdbc:mysql://mysql:3306` for Docker)
-   - `connection-user` - MySQL username (default: `root`)
-   - `connection-password` - MySQL password (default: `mysql`)
+3. Edit `mysql.properties` and adjust if needed:
+   - `connection-url` - MySQL connection URL (default: `jdbc:mysql://mysql:3306` for Docker)
+   - `connection-user` - MySQL username (default: `root`, or use `trino` if configured)
+   - `connection-password` - MySQL password (default: `mysql`, or match your MySQL setup)
 
 4. Restart Trino:
    ```bash
@@ -145,16 +147,17 @@ To disable MySQL:
    ```
 2. Restart Trino
 
-**Note:** The `mysql.properties.example` file is a template and can be kept. Only remove `mysql.properties` if you want to disable the connector.
-
 **Important:**
 - MySQL connector requires MySQL server to be running
 - If `mysql.properties` exists but MySQL is not available, queries will fail (but Trino will start)
 - By default, the file doesn't exist, so Trino starts fine without it
+- **Future:** Connector configuration will be available via the SchemaFusion UI
 
 ### Redis Connector
 
 **By default, Redis connector is DISABLED** (no `redis.properties` file exists).
+
+**Template file:** `redis.properties.example` (for reference, not loaded by Trino)
 
 To enable Redis:
 
@@ -163,15 +166,17 @@ To enable Redis:
    docker compose up -d redis
    ```
 
-2. Copy the example file:
+2. Copy the example file and configure:
    ```bash
    cp docker/trino/catalog/redis.properties.example docker/trino/catalog/redis.properties
    ```
 
-3. Edit `redis.properties` and configure:
-   - `redis.nodes` - Redis server address (use `redis:6379` for Docker)
+3. Edit `redis.properties` and adjust if needed:
+   - `redis.nodes` - Redis server address (default: `redis:6379` for Docker)
    - `redis.password` - Redis password (optional, if Redis is password-protected)
    - `redis.database-index` - Redis database index (optional, default: 0)
+   - `redis.key-prefix` - Only query keys matching this prefix (optional)
+   - `redis.key-pattern` - Only query keys matching this pattern (optional)
 
 4. Restart Trino:
    ```bash
@@ -194,13 +199,12 @@ To disable Redis:
    ```
 2. Restart Trino
 
-**Note:** The `redis.properties.example` file is a template and can be kept. Only remove `redis.properties` if you want to disable the connector.
-
 **Important:**
 - Redis connector requires Redis server to be running
 - If `redis.properties` exists but Redis is not available, queries will fail (but Trino will start)
 - By default, the file doesn't exist, so Trino starts fine without it
 - Redis connector is primarily useful for querying Redis data as tables, not for caching (caching is handled separately)
+- **Future:** Connector configuration will be available via the SchemaFusion UI
 
 ## Adding New Connectors
 

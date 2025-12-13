@@ -21,3 +21,5 @@ connection-password=mysql
 # 2. Configure connection-url, connection-user, and connection-password
 # 3. Ensure MySQL service is running in docker-compose.yml
 # 4. Restart Trino: docker compose restart trino
+#
+# Future: This will be configurable via the SchemaFusion UI
