@@ -124,6 +124,15 @@ def create_app() -> FastAPI:
     app.include_router(cache.router)
     app.include_router(star_schema.router)  # Star schema endpoints
 
+    # Register connector management router
+    try:
+        from src.api import connectors
+
+        app.include_router(connectors.router)
+        logger.info("Connector management API enabled")
+    except ImportError as exc:
+        logger.warning(f"Connector management API not available: {exc}")
+
     # Register Cube.js router if enabled
     if settings.cubejs_enabled:
         try:
