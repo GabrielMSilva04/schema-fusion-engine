@@ -7,12 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2025-12-12
+
+### Added
 - Instance-based schema matching (analyzes data content, not just column names)
-- Combined schema-based and instance-based matching (60% schema, 40% instance)
+  - Value overlap analysis (Jaccard similarity)
+  - Distribution similarity (frequency-based)
+  - Range similarity (for numeric columns)
+  - Combined with schema-based matching (60% schema, 40% instance)
+  - Configurable sample size (100-10000 values)
 - Global schema persistence (FusionView model with CRUD operations)
+  - FusionView database model for metadata storage
+  - Automatic metadata persistence on view creation
+  - API endpoints: `GET /fusion/global-schemas`, `GET /fusion/global-schemas/{view_name}`, `DELETE /fusion/global-schemas/{view_name}`
+  - Full CRUD operations for global schema management
+
+### Changed
+- Schema matching now supports instance-based matching via `instance_based` parameter
+- Match results include `match_type` field ("schema", "instance", or "combined")
 - Documentation improvements (clarity, redundancy removal)
 - Architecture diagram updated with all data sources
 - Troubleshooting guide improvements
+- Updated requirements analysis to mark all core features as complete (100% completion)
+
+### Fixed
+- Fixed Docker Buildx setup in release workflow (cache export support)
 
 ## [0.12.0] - 2025-12-12
 
