@@ -1,0 +1,8 @@
+export { Dashboard } from './Dashboard'
+export { QueryEditor } from './QueryEditor'
+export { Discovery } from './Discovery'
+export { Connectors } from './Connectors'
+export { FusionViews } from './FusionViews'
+export { SchemaMatching } from './SchemaMatching'
+export { StarSchema } from './StarSchema'
+export { Settings } from './Settings'

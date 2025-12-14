@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2025-12-14
+
+### Added
+- **Web UI implementation** - Modern React-based user interface
+  - Vite + React 19 + TypeScript 5.9 setup
+  - Tailwind CSS 4 with shadcn/ui color system
+  - Dark mode with neutral theme and purple accents matching logo
+  - Sidebar navigation with 8 feature pages
+  - Hot module replacement (HMR) for instant updates in dev mode
+- **Dashboard page** - Fully functional with real-time monitoring
+  - System health status with auto-refresh
+  - Active connectors count
+  - Fusion views count
+  - Total queries and cache hit rate statistics
+  - Cache statistics (hits, misses, size)
+  - Loading states and skeleton animations
+- **React Query integration** - Type-safe API data fetching
+  - TanStack Query hooks for all API endpoints
+  - Automatic caching and refetching
+  - Loading and error states management
+- **UI infrastructure**
+  - Docker dev mode with `Dockerfile.dev` for hot reload
+  - Volume mounting for instant file updates
+  - NotImplemented component for feature placeholders
+  - Reusable StatCard component
+  - TypeScript type definitions for API responses
+  - Path aliases for clean imports (`@/components`, `@/api`, etc.)
+- **Development workflow**
+  - `UI_MODE=dev` for development with hot reload
+  - `UI_MODE=prod` for optimized production builds
+  - `UI_DOCKERFILE` environment variable for Dockerfile selection
+  - PostCSS and Tailwind CSS configuration
+  - Shadcn/ui component system integration
+
+### Changed
+- Updated Docker Compose for UI service with dev/prod modes
+- Enhanced env.example with UI configuration options
+- Logo integration in sidebar and HTML
+- Color scheme adjusted to match project branding (purple accents)
+
 ## [0.14.0] - 2025-12-13
 
 ### Added

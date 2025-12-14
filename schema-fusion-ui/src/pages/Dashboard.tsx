@@ -1,0 +1,137 @@
+import { Activity, Database, GitMerge, Zap } from 'lucide-react'
+import { StatCard } from '@/components/stat-card'
+import {
+  useCacheStats,
+  useConnectors,
+  useFusionViews,
+  useHealth,
+} from '@/api/queries'
+
+export function Dashboard() {
+  const { data: health, isLoading: healthLoading } = useHealth()
+  const { data: connectors, isLoading: connectorsLoading } = useConnectors()
+  const { data: views, isLoading: viewsLoading } = useFusionViews()
+  const { data: cacheStats, isLoading: cacheLoading } = useCacheStats()
+
+  const activeConnectors =
+    connectors?.filter((c) => c.status === 'active').length ?? 0
+  const fusionViewCount = views?.length ?? 0
+  const cacheHitRate = cacheStats?.hit_rate
+    ? (cacheStats.hit_rate * 100).toFixed(1)
+    : '0.0'
+
+  const totalQueries =
+    (cacheStats?.query_cache_hits ?? 0) + (cacheStats?.query_cache_misses ?? 0)
+
+  return (
+    <div className="container mx-auto p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <p className="text-muted-foreground">
+          Overview of your SchemaFusion Engine
+        </p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Active Connectors"
+          value={activeConnectors}
+          icon={<Database className="h-5 w-5" />}
+          loading={connectorsLoading}
+        />
+
+        <StatCard
+          title="Fusion Views"
+          value={fusionViewCount}
+          icon={<GitMerge className="h-5 w-5" />}
+          loading={viewsLoading}
+        />
+
+        <StatCard
+          title="Total Queries"
+          value={totalQueries}
+          icon={<Activity className="h-5 w-5" />}
+          loading={cacheLoading}
+        />
+
+        <StatCard
+          title="Cache Hit Rate"
+          value={`${cacheHitRate}%`}
+          icon={<Zap className="h-5 w-5" />}
+          loading={cacheLoading}
+        />
+      </div>
+
+      {/* System Status */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="rounded-lg border bg-card p-6">
+          <h2 className="mb-4 text-xl font-semibold">System Status</h2>
+          {healthLoading ? (
+            <div className="space-y-2">
+              <div className="h-6 w-full animate-pulse rounded bg-muted" />
+              <div className="h-6 w-full animate-pulse rounded bg-muted" />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">API Status</span>
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <span className="h-2 w-2 rounded-full bg-green-500" />
+                  {health?.status === 'healthy' ? 'Healthy' : 'Unknown'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Version</span>
+                <span className="text-sm font-medium">
+                  {health?.version ?? '0.14.0'}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-lg border bg-card p-6">
+          <h2 className="mb-4 text-xl font-semibold">Cache Statistics</h2>
+          {cacheLoading ? (
+            <div className="space-y-2">
+              <div className="h-6 w-full animate-pulse rounded bg-muted" />
+              <div className="h-6 w-full animate-pulse rounded bg-muted" />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Cache Hits</span>
+                <span className="text-sm font-medium">
+                  {cacheStats?.query_cache_hits?.toLocaleString() ?? 0}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Cache Misses</span>
+                <span className="text-sm font-medium">
+                  {cacheStats?.query_cache_misses?.toLocaleString() ?? 0}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Cache Size</span>
+                <span className="text-sm font-medium">
+                  {cacheStats?.query_cache_size?.toLocaleString() ?? 0} entries
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Recent Activity Placeholder */}
+      <div className="mt-8 rounded-lg border bg-card p-6">
+        <h2 className="mb-4 text-xl font-semibold">Recent Activity</h2>
+        <p className="text-sm text-muted-foreground">
+          Query execution history and system events will appear here in a future
+          update.
+        </p>
+      </div>
+    </div>
+  )
+}
