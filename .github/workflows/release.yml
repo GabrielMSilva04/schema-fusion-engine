@@ -60,16 +60,24 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           # Extract section for this version from CHANGELOG.md
-          awk "/^## \[$VERSION\]/,/^## \[/" CHANGELOG.md | sed '$d' > release_notes.md
+          awk "/## \[$VERSION\]/ { flag=1; next } /## \[/ { flag=0 } flag" CHANGELOG.md > release_notes.md
+
           # If version not found, use Unreleased section
           if [ ! -s release_notes.md ]; then
-            awk "/^## \[Unreleased\]/,/^## \[/" CHANGELOG.md | sed '$d' > release_notes.md
+            echo "Version $VERSION not found in CHANGELOG, using Unreleased section"
+            awk "/## \[Unreleased\]/ { flag=1; next } /## \[/ { flag=0 } flag" CHANGELOG.md > release_notes.md
           fi
-          # Remove the version header line
-          sed -i '1d' release_notes.md
-          # Clean up empty lines at start
-          sed -i '/^$/d' release_notes.md
-          sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' release_notes.md
+
+          # If still empty, create a default message
+          if [ ! -s release_notes.md ]; then
+            echo "No changelog entry found for version $VERSION" > release_notes.md
+          fi
+
+          # Remove empty lines at start
+          sed -i '/./,$!d' release_notes.md
+
+          echo "Release notes extracted:"
+          cat release_notes.md
 
       - name: Build package
         run: |
