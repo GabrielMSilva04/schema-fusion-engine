@@ -1,188 +1,201 @@
 # SchemaFusion UI
 
-Modern web UI for SchemaFusion Engine built with Vite, React, TypeScript, Tailwind CSS, and shadcn/ui.
+Modern web interface for SchemaFusion Engine - a unified data integration and federation platform.
 
 ## Tech Stack
 
 - **Vite** - Fast build tool and dev server
-- **React 18** - UI framework
-- **TypeScript** - Type safety
-- **Tailwind CSS v4** - Utility-first CSS
-- **shadcn/ui** - Beautiful, accessible components
-- **React Query** - Server state management
+- **React 18** - UI library with hooks
+- **TypeScript** - Type-safe development
+- **Tailwind CSS** - Utility-first styling
 - **React Router** - Client-side routing
+- **React Query** - Server state management
 - **Axios** - HTTP client
-
-## Getting Started
-
-### Local Development (Without Docker)
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-```
-
-The UI will be available at http://localhost:5173
-
-### Docker Development Mode (Hot Reload)
-
-Set `UI_MODE=dev` in your `.env` file:
-
-```env
-UI_MODE=dev
-UI_PORT=3000
-```
-
-Then start the UI service:
-
-```bash
-docker compose up ui
-```
-
-The UI will be available at http://localhost:3000 with **hot reload** enabled. Changes to source files will automatically refresh in the browser.
-
-### Docker Production Mode
-
-Set `UI_MODE=prod` (or leave unset) in your `.env` file:
-
-```env
-UI_MODE=prod
-UI_PORT=3000
-```
-
-Then build and start:
-
-```bash
-docker compose up ui --build
-```
-
-The UI will be available at http://localhost:3000 with an optimized production build.
-
-## Environment Variables
-
-Copy `.env.example` to `.env` and configure:
-
-```env
-# For local development (npm run dev)
-VITE_API_URL=http://localhost:8000
-
-# For Docker development
-UI_MODE=dev
-UI_PORT=3000
-```
+- **Lucide React** - Icon library
 
 ## Project Structure
 
 ```
 schema-fusion-ui/
+├── public/              # Static assets (logos, favicons)
 ├── src/
-│   ├── api/              # API client and queries
-│   │   ├── client.ts     # Axios instance with interceptors
-│   │   └── queries.ts    # React Query hooks
-│   ├── components/       # React components
-│   │   └── ui/          # shadcn/ui components
-│   ├── hooks/           # Custom React hooks
-│   ├── lib/             # Utilities
-│   │   └── utils.ts     # Tailwind class merger
-│   ├── pages/           # Page components
-│   ├── App.tsx          # Main app component
-│   ├── main.tsx         # Entry point
-│   └── index.css        # Global styles
-├── components.json      # shadcn/ui configuration
-├── vite.config.ts      # Vite configuration
-└── tsconfig.json       # TypeScript configuration
+│   ├── api/            # API client and React Query hooks
+│   │   ├── client.ts   # Axios instance
+│   │   └── queries.ts  # React Query hooks
+│   ├── components/     # Reusable components
+│   │   └── layout/     # Layout components
+│   │       ├── Layout.tsx   # Main layout wrapper
+│   │       └── Sidebar.tsx  # Navigation sidebar
+│   ├── pages/          # Page components (routes)
+│   │   ├── Dashboard.tsx      # Home dashboard
+│   │   ├── QueryEditor.tsx    # SQL query execution
+│   │   ├── Discovery.tsx      # Browse data sources
+│   │   ├── Connectors.tsx     # Manage connectors
+│   │   ├── FusionViews.tsx    # Federated views
+│   │   ├── SchemaMatching.tsx # Schema alignment
+│   │   ├── StarSchema.tsx     # OLAP star schemas
+│   │   └── Settings.tsx       # App configuration
+│   ├── App.tsx         # Root component with routes
+│   ├── main.tsx        # App entry point
+│   └── index.css       # Global styles
+├── Dockerfile          # Multi-stage Docker build
+├── nginx.conf          # Production nginx config
+└── package.json        # Dependencies
 ```
 
-## Available Scripts
+## Features
 
-- `npm run dev` - Start development server (local)
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
+### 1. Dashboard
+- System overview and metrics
+- Active connectors count
+- Fusion views count
+- Query statistics
+- Recent activity feed
 
-## Docker Modes
+### 2. Query Editor
+- SQL query execution across data sources
+- Syntax highlighting (to be implemented)
+- Query history (to be implemented)
+- Results table display
+- Export functionality (to be implemented)
 
-### Development Mode (`UI_MODE=dev`)
+### 3. Data Discovery
+- Browse catalogs (data sources)
+- Explore schemas and tables
+- View table metadata and columns
+- Preview table data (to be implemented)
 
-- Runs Vite dev server inside container
-- Source code mounted as volumes for hot reload
-- Container listens on port 5173 internally
-- External port configurable via `UI_PORT` (default: 3000)
-- Fast refresh on file changes
-- No build step required
+### 4. Connectors
+- List all data source connectors
+- Enable/disable connectors
+- Configure connector settings
+- Monitor connector status
 
-### Production Mode (`UI_MODE=prod`)
+### 5. Fusion Views
+- Create federated views
+- Combine data from multiple sources
+- Edit existing views
+- Query fusion views
+- Delete views
 
-- Builds optimized production bundle
-- Serves static files via nginx
-- Container listens on port 5173 internally (same as dev mode)
-- External port configurable via `UI_PORT` (default: 3000)
-- Smaller image size
-- Better performance
+### 6. Schema Matching
+- Compare schemas between data sources
+- Automatic column matching
+- Manual mapping adjustments (to be implemented)
+- Match confidence scores (to be implemented)
 
-## Adding shadcn/ui Components
+### 7. Star Schemas
+- Create OLAP star schemas
+- Define fact tables and dimensions
+- Query star schemas for analytics
+- Manage existing star schemas
 
-```bash
-npx shadcn@latest add button
-npx shadcn@latest add table
-npx shadcn@latest add dialog
-# ... etc
-```
-
-## API Integration
-
-The UI uses React Query for API state management. Example:
-
-```tsx
-import { useCatalogs } from '@/api/queries'
-
-function CatalogList() {
-  const { data, isLoading, error } = useCatalogs()
-
-  if (isLoading) return <div>Loading...</div>
-  if (error) return <div>Error: {error.message}</div>
-
-  return (
-    <ul>
-      {data?.catalogs.map(catalog => (
-        <li key={catalog}>{catalog}</li>
-      ))}
-    </ul>
-  )
-}
-```
+### 8. Settings
+- Configure API endpoint
+- Set API key
+- Query execution preferences
+- System information
 
 ## Development
 
-### Path Aliases
+### Prerequisites
 
-Use `@/` prefix for imports from `src/`:
+- Node.js 20+
+- npm or yarn
 
-```tsx
-import { cn } from '@/lib/utils'
-import { useCatalogs } from '@/api/queries'
+### Local Setup
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Set environment variables (optional):**
+   ```bash
+   cp .env.example .env
+   # Edit .env with your settings
+   ```
+
+3. **Start dev server:**
+   ```bash
+   npm run dev
+   ```
+
+   The UI will be available at `http://localhost:5173`
+
+4. **Build for production:**
+   ```bash
+   npm run build
+   ```
+
+### Environment Variables
+
+- `VITE_API_URL` - Backend API URL (default: `http://localhost:8000`)
+- `VITE_API_KEY` - API key for authentication
+
+## Docker
+
+### Development Mode
+
+```bash
+docker compose up ui
 ```
 
-### API Client
+Runs Vite dev server with hot reload on port 5173.
 
-The API client automatically:
-- Adds `X-API-Key` header from localStorage
-- Handles 401 errors (redirects to login)
-- Uses `/api` prefix (proxied to backend in local dev)
+### Production Mode
 
-### Hot Reload in Docker
+```bash
+docker compose up --build ui
+```
 
-When running in dev mode (`UI_MODE=dev`), changes to files in:
-- `src/`
-- `public/`
-- `index.html`
-- `vite.config.ts`
-- `tsconfig.json`
+Builds optimized static files and serves them with Nginx on port 5173.
 
-Will automatically trigger a reload in the browser without rebuilding the container.
+## API Integration
+
+The UI communicates with the SchemaFusion Engine API at `http://localhost:8000`.
+
+### Available Endpoints
+
+- **Discovery**: `/fusion/catalogs`, `/fusion/catalogs/{catalog}/schemas`, etc.
+- **Query**: `/fusion/query`
+- **Connectors**: `/connectors`, `/connectors/{name}`
+- **Fusion Views**: `/fusion/create-view`, `/fusion/views`
+- **Matching**: `/fusion/match`
+- **Star Schema**: `/star-schema/create`, `/star-schema/list`
+- **Cache**: `/cache/stats`, `/cache/clear`
+
+## Current Status
+
+✅ **Completed:**
+- Project setup with Vite + React + TypeScript
+- Tailwind CSS configuration
+- React Router navigation
+- Sidebar layout with all pages
+- Skeleton UI for all features
+- Docker integration (dev and prod)
+- Logo and branding
+
+🚧 **In Progress:**
+- API integration with React Query
+- Form validation
+- Error handling
+- Loading states
+
+📋 **Planned:**
+- Syntax highlighting for SQL editor
+- Real-time query execution updates
+- WebSocket support
+- Data visualization charts
+- Export functionality (CSV, JSON)
+- Dark/light theme toggle
+- User authentication UI
+- Advanced filtering and search
+
+## Contributing
+
+This is part of the SchemaFusion Engine project. See the main README for contribution guidelines.
 
 ## License
 
-Same as SchemaFusion Engine
+See the main project LICENSE file.
