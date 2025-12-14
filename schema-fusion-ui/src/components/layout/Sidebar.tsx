@@ -69,7 +69,7 @@ export function Sidebar() {
       {/* Footer */}
       <div className="border-t p-4">
         <p className="text-xs text-muted-foreground">
-          SchemaFusion Engine v0.14.0
+          SchemaFusion Engine v0.15.0
         </p>
       </div>
     </div>
