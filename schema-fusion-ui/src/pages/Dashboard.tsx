@@ -6,6 +6,7 @@ import {
   useFusionViews,
   useHealth,
 } from '@/api/queries'
+import type { ConnectorInfo } from '@/types/api'
 
 export function Dashboard() {
   const { data: health, isLoading: healthLoading } = useHealth()
@@ -14,7 +15,7 @@ export function Dashboard() {
   const { data: cacheStats, isLoading: cacheLoading } = useCacheStats()
 
   const activeConnectors =
-    connectors?.filter((c) => c.status === 'active').length ?? 0
+    connectors?.filter((c: ConnectorInfo) => c.status === 'active').length ?? 0
   const fusionViewCount = views?.length ?? 0
   const cacheHitRate = cacheStats?.hit_rate
     ? (cacheStats.hit_rate * 100).toFixed(1)

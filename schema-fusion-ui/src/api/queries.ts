@@ -4,7 +4,9 @@ import { apiClient } from './client'
 import type {
   CacheStatsResponse,
   CatalogResponse,
+  ConnectorInfo,
   ConnectorsResponse,
+  FusionView,
   FusionViewsResponse,
   HealthResponse,
 } from '@/types/api'
@@ -13,7 +15,7 @@ import type {
  * Fetch system health status
  */
 export function useHealth() {
-  return useQuery({
+  return useQuery<HealthResponse>({
     queryKey: ['health'],
     queryFn: async () => {
       const response = await apiClient.get<HealthResponse>('/health')
@@ -27,7 +29,7 @@ export function useHealth() {
  * Fetch available catalogs
  */
 export function useCatalogs() {
-  return useQuery({
+  return useQuery<string[]>({
     queryKey: ['catalogs'],
     queryFn: async () => {
       const response = await apiClient.get<CatalogResponse>('/fusion/catalogs')
@@ -40,7 +42,7 @@ export function useCatalogs() {
  * Fetch all connectors
  */
 export function useConnectors() {
-  return useQuery({
+  return useQuery<ConnectorInfo[]>({
     queryKey: ['connectors'],
     queryFn: async () => {
       const response = await apiClient.get<ConnectorsResponse>('/connectors')
@@ -53,7 +55,7 @@ export function useConnectors() {
  * Fetch fusion views
  */
 export function useFusionViews() {
-  return useQuery({
+  return useQuery<FusionView[]>({
     queryKey: ['fusion-views'],
     queryFn: async () => {
       const response = await apiClient.get<FusionViewsResponse>('/fusion/views')
@@ -66,7 +68,7 @@ export function useFusionViews() {
  * Fetch cache statistics
  */
 export function useCacheStats() {
-  return useQuery({
+  return useQuery<CacheStatsResponse>({
     queryKey: ['cache-stats'],
     queryFn: async () => {
       const response = await apiClient.get<CacheStatsResponse>('/cache/stats')

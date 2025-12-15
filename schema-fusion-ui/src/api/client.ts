@@ -1,4 +1,9 @@
-import axios, { type AxiosInstance, type AxiosError } from 'axios'
+import axios, {
+  type AxiosInstance,
+  type AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -15,19 +20,19 @@ class ApiClient {
 
     // Request interceptor to add API key
     this.client.interceptors.request.use(
-      (config) => {
+      (config: InternalAxiosRequestConfig) => {
         const apiKey = localStorage.getItem('api_key')
         if (apiKey) {
           config.headers['X-API-Key'] = apiKey
         }
         return config
       },
-      (error) => Promise.reject(error)
+      (error: AxiosError) => Promise.reject(error)
     )
 
     // Response interceptor for error handling
     this.client.interceptors.response.use(
-      (response) => response,
+      (response: AxiosResponse) => response,
       (error: AxiosError) => {
         if (error.response?.status === 401) {
           // Handle unauthorized - clear API key and redirect to login
@@ -56,5 +61,9 @@ class ApiClient {
   }
 }
 
-export const apiClient = new ApiClient()
-export default apiClient.instance
+const apiClientManager = new ApiClient()
+
+export const apiClient = apiClientManager.instance
+export { apiClientManager }
+
+export default apiClient
