@@ -511,6 +511,10 @@ class QueryExecutor:
         with trino_client.get_connection(catalog=catalog, schema=schema) as conn:
             cur = conn.cursor()
 
+            # Ensure session is scoped to requested catalog/schema when both are provided
+            if catalog and schema:
+                cur.execute(f"USE {catalog}.{schema}")
+
             # Execute query
             cur.execute(query)
 
@@ -537,6 +541,9 @@ class QueryExecutor:
         def _execute() -> tuple[list[str], list[list[Any]]]:
             with trino_client.get_connection(catalog=catalog, schema=schema) as conn:
                 cur = conn.cursor()
+
+                if catalog and schema:
+                    cur.execute(f"USE {catalog}.{schema}")
 
                 # Execute query
                 cur.execute(query)

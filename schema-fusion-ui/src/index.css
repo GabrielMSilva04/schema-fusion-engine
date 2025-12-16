@@ -76,3 +76,30 @@ body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
 }
+
+/* CodeMirror autocomplete styling */
+.cm-tooltip-autocomplete {
+  background-color: hsl(var(--popover)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: var(--radius);
+}
+
+.cm-tooltip-autocomplete ul {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.cm-tooltip-autocomplete ul li {
+  color: hsl(var(--muted-foreground)) !important;
+  padding: 4px 8px;
+}
+
+.cm-tooltip-autocomplete ul li[aria-selected="true"],
+.cm-tooltip-autocomplete ul li.cm-completionLabel-active,
+.cm-completionMatchedText {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+
+.cm-tooltip-autocomplete ul li[aria-selected="true"] .cm-completionLabel {
+  color: hsl(var(--primary-foreground)) !important;
+}

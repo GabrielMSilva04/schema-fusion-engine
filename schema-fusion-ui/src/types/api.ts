@@ -16,6 +16,23 @@ export type CatalogResponse = {
   catalogs: string[]
 }
 
+export type SchemasResponse = {
+  catalog: string
+  schemas: string[]
+  count: number
+}
+
+export type TableInfo = {
+  name: string
+}
+
+export type TablesResponse = {
+  catalog: string
+  schema: string
+  tables: TableInfo[]
+  count: number
+}
+
 export type ConnectorInfo = {
   name: string
   status: 'active' | 'inactive' | 'error'
@@ -48,3 +65,19 @@ export type CacheStats = {
 }
 
 export type CacheStatsResponse = CacheStats
+
+export type QueryRequest = {
+  query: string
+  catalog?: string | null
+  schema?: string | null
+  max_rows?: number
+}
+
+export type QueryResponse = {
+  query: string
+  columns: string[] | null
+  rows: unknown[][] | null
+  row_count: number
+  execution_time_ms?: number | null
+  error?: string | null
+}

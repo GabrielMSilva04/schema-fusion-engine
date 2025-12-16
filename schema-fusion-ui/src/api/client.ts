@@ -35,9 +35,8 @@ class ApiClient {
       (response: AxiosResponse) => response,
       (error: AxiosError) => {
         if (error.response?.status === 401) {
-          // Handle unauthorized - clear API key and redirect to login
-          localStorage.removeItem('api_key')
-          window.location.href = '/login'
+          // Surface unauthorized errors without forcing a navigation
+          console.warn('SchemaFusion API rejected the provided API key.')
         }
         return Promise.reject(error)
       }

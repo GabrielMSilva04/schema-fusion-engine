@@ -1,7 +1,9 @@
 // TanStack Query hooks for API calls
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import type { AxiosError } from 'axios'
 import { apiClient } from './client'
 import type {
+  ApiError,
   CacheStatsResponse,
   CatalogResponse,
   ConnectorInfo,
@@ -9,6 +11,10 @@ import type {
   FusionView,
   FusionViewsResponse,
   HealthResponse,
+  QueryRequest,
+  QueryResponse,
+  SchemasResponse,
+  TablesResponse,
 } from '@/types/api'
 
 /**
@@ -35,6 +41,38 @@ export function useCatalogs() {
       const response = await apiClient.get<CatalogResponse>('/fusion/catalogs')
       return response.data.catalogs
     },
+  })
+}
+
+/**
+ * Fetch schemas for a specific catalog
+ */
+export function useSchemasList(catalog?: string | null) {
+  return useQuery<SchemasResponse>({
+    queryKey: ['schemas', catalog],
+    queryFn: async () => {
+      const response = await apiClient.get<SchemasResponse>(
+        `/fusion/catalogs/${catalog}/schemas`,
+      )
+      return response.data
+    },
+    enabled: Boolean(catalog),
+  })
+}
+
+/**
+ * Fetch tables for a catalog and schema
+ */
+export function useTablesList(catalog?: string | null, schema?: string | null) {
+  return useQuery<TablesResponse>({
+    queryKey: ['tables', catalog, schema],
+    queryFn: async () => {
+      const response = await apiClient.get<TablesResponse>(
+        `/fusion/catalogs/${catalog}/schemas/${schema}/tables`,
+      )
+      return response.data
+    },
+    enabled: Boolean(catalog && schema),
   })
 }
 
@@ -75,5 +113,17 @@ export function useCacheStats() {
       return response.data
     },
     refetchInterval: 10000, // Refetch every 10 seconds
+  })
+}
+
+/**
+ * Execute ad-hoc SQL queries.
+ */
+export function useExecuteQuery() {
+  return useMutation<QueryResponse, AxiosError<ApiError>, QueryRequest>({
+    mutationFn: async (payload: QueryRequest) => {
+      const response = await apiClient.post<QueryResponse>('/fusion/query', payload)
+      return response.data
+    },
   })
 }
