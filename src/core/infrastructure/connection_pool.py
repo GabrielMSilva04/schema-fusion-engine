@@ -156,7 +156,7 @@ class TrinoConnectionPool:
             while self._pool:
                 conn = self._pool.popleft()
                 try:
-                    conn.close()
+                    conn.conn.close()
                 except Exception:
                     pass
             self._pool.clear()
