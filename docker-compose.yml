@@ -427,6 +427,7 @@ services:
       dockerfile: ${UI_DOCKERFILE:-Dockerfile}
       args:
         MODE: ${UI_MODE:-prod}
+        VITE_API_URL: http://localhost:${API_PORT:-8000}
     image: schema-fusion-engine-ui:${UI_MODE:-prod}
     container_name: schemafusion-ui
     ports:
@@ -438,7 +439,7 @@ services:
       - schemafusion-net
     restart: unless-stopped
     environment:
-      - VITE_API_URL=http://api:8000
+      - VITE_API_URL=http://localhost:${API_PORT:-8000}
       - UI_MODE=${UI_MODE:-prod}
     # Healthcheck works in prod mode (nginx)
     # In dev mode, Vite handles its own health
