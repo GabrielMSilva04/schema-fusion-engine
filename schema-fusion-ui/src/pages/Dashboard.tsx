@@ -24,6 +24,14 @@ export function Dashboard() {
   const totalQueries =
     (cacheStats?.query_cache_hits ?? 0) + (cacheStats?.query_cache_misses ?? 0)
 
+  const healthyStatuses = new Set(['ok', 'healthy', 'ready'])
+  const isApiHealthy = health?.status ? healthyStatuses.has(health.status) : false
+  const apiStatusLabel = (() => {
+    if (!health?.status) return 'Unknown'
+    if (healthyStatuses.has(health.status)) return 'Healthy'
+    return health.status.charAt(0).toUpperCase() + health.status.slice(1)
+  })()
+
   return (
     <div className="container mx-auto p-8">
       {/* Header */}
@@ -79,8 +87,14 @@ export function Dashboard() {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">API Status</span>
                 <span className="flex items-center gap-2 text-sm font-medium">
-                  <span className="h-2 w-2 rounded-full bg-green-500" />
-                  {health?.status === 'healthy' ? 'Healthy' : 'Unknown'}
+                  <span
+                    className={
+                      `h-2 w-2 rounded-full ${
+                        isApiHealthy ? 'bg-green-500' : 'bg-yellow-500'
+                      }`
+                    }
+                  />
+                  {apiStatusLabel}
                 </span>
               </div>
               <div className="flex items-center justify-between">
