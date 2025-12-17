@@ -8,10 +8,10 @@ short-lived observability during development.
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
-from typing import Any, Deque, Dict, Iterable, List, Literal, Optional
-
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 EventCategory = Literal[
     "query",
@@ -38,14 +38,14 @@ class Event:
     category: EventCategory
     type: str
     message: str
-    metadata: Dict[str, Any]
+    metadata: dict[str, Any]
 
 
 class EventStore:
     """Bounded in-memory event store with FIFO eviction."""
 
     def __init__(self, max_events: int = 500) -> None:
-        self._events: Deque[Event] = deque(maxlen=max_events)
+        self._events: deque[Event] = deque(maxlen=max_events)
 
     def add_event(
         self,
@@ -53,9 +53,9 @@ class EventStore:
         category: EventCategory,
         type: str,
         message: str,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         event = Event(
             timestamp=now,
             category=category,
@@ -65,7 +65,9 @@ class EventStore:
         )
         self._events.appendleft(event)
 
-    def recent(self, limit: int = 50, category: Optional[EventCategory] = None) -> List[Dict[str, Any]]:
+    def recent(
+        self, limit: int = 50, category: EventCategory | None = None
+    ) -> list[dict[str, Any]]:
         """Return the most recent events as plain dictionaries.
 
         Args:
@@ -79,7 +81,7 @@ class EventStore:
         else:
             events = iter(self._events)
 
-        result: List[Dict[str, Any]] = []
+        result: list[dict[str, Any]] = []
         for event in events:
             result.append(asdict(event))
             if len(result) >= limit:

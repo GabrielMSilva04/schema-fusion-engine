@@ -154,9 +154,9 @@ async def execute_query(
                 type="query_timeout",
                 message="Query execution timed out",
                 metadata={
-                    "query": (request.query[:200] + "...")
-                    if len(request.query) > 200
-                    else request.query,
+                    "query": (
+                        (request.query[:200] + "...") if len(request.query) > 200 else request.query
+                    ),
                     "catalog": request.catalog,
                     "schema": request.schema_name,
                     "request_id": request_id,
@@ -172,14 +172,10 @@ async def execute_query(
             category="query",
             type="query_executed" if not result.error else "query_failed",
             message=(
-                "Query executed successfully"
-                if not result.error
-                else "Query execution failed"
+                "Query executed successfully" if not result.error else "Query execution failed"
             ),
             metadata={
-                "query": (result.query[:200] + "...")
-                if len(result.query) > 200
-                else result.query,
+                "query": (result.query[:200] + "...") if len(result.query) > 200 else result.query,
                 "catalog": request.catalog,
                 "schema": request.schema_name,
                 "row_count": result.row_count,

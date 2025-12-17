@@ -281,9 +281,7 @@ async def create_multi_source_fusion_view(
             activity_events.add_event(
                 category="fusion",
                 type="multi_fusion_view_failed",
-                message=(
-                    f"Failed to create multi-source fusion view '{request.view_name}'"
-                ),
+                message=(f"Failed to create multi-source fusion view '{request.view_name}'"),
                 metadata={
                     "view_name": request.view_name,
                     "source_count": len(request.sources),
@@ -354,9 +352,7 @@ async def create_multi_source_fusion_view(
         activity_events.add_event(
             category="fusion",
             type="multi_fusion_view_error",
-            message=(
-                f"Unexpected error creating multi-source fusion view '{request.view_name}'"
-            ),
+            message=(f"Unexpected error creating multi-source fusion view '{request.view_name}'"),
             metadata={
                 "view_name": request.view_name,
                 "error_type": error_type,
