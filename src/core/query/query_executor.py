@@ -38,6 +38,18 @@ class QueryResult:
     cached: bool = False
 
 
+def _quote_identifier(identifier: str) -> str:
+    """Safely quote a SQL identifier for Trino.
+
+    This escapes any embedded double quotes to prevent breaking out of the
+    identifier context and wraps the value in double quotes, which are the
+    standard identifier delimiters in Trino/SQL.
+    """
+
+    escaped = identifier.replace("\"", "\"\"")
+    return f'"{escaped}"'
+
+
 class QueryExecutor:
     """Service for executing SQL queries with validation, caching, and timeout."""
 
@@ -513,7 +525,7 @@ class QueryExecutor:
 
             # Ensure session is scoped to requested catalog/schema when both are provided
             if catalog and schema:
-                cur.execute(f"USE {catalog}.{schema}")
+                cur.execute(f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}")
 
             # Execute query
             cur.execute(query)
@@ -543,7 +555,7 @@ class QueryExecutor:
                 cur = conn.cursor()
 
                 if catalog and schema:
-                    cur.execute(f"USE {catalog}.{schema}")
+                    cur.execute(f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}")
 
                 # Execute query
                 cur.execute(query)

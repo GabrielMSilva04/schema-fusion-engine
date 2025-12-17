@@ -104,9 +104,9 @@ class TrinoConnectionPool:
                         pooled = candidate
                         break
                     temp.append(candidate)
-                # Return unused connections to the pool preserving order
-                while temp:
-                    self._pool.appendleft(temp.pop())
+                # Return unused connections to the pool preserving original FIFO order
+                if temp:
+                    self._pool.extendleft(reversed(temp))
 
                 # Health check the selected connection
                 if pooled is not None:
