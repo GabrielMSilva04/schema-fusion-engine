@@ -21,6 +21,7 @@ from src.core.infrastructure.connectors import (
     update_connector,
 )
 from src.core.middleware.auth import APIKeyDep
+from src.core.monitoring.events import activity_events
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/connectors", tags=["connectors"])
@@ -109,6 +110,15 @@ async def enable_connector_endpoint(
     try:
         result = enable_connector(connector_name, request.properties)
         logger.info(f"Enabled connector '{connector_name}' (request_id: {request_id})")
+        activity_events.add_event(
+            category="connector",
+            type="connector_enabled",
+            message=f"Connector '{connector_name}' enabled",
+            metadata={
+                "connector": connector_name,
+                "request_id": request_id,
+            },
+        )
         return ConnectorResponse(**result)
     except ValueError as exc:
         raise HTTPException(
@@ -141,6 +151,15 @@ async def disable_connector_endpoint(
     try:
         result = disable_connector(connector_name)
         logger.info(f"Disabled connector '{connector_name}' (request_id: {request_id})")
+        activity_events.add_event(
+            category="connector",
+            type="connector_disabled",
+            message=f"Connector '{connector_name}' disabled",
+            metadata={
+                "connector": connector_name,
+                "request_id": request_id,
+            },
+        )
         return ConnectorResponse(**result)
     except ValueError as exc:
         raise HTTPException(
@@ -178,6 +197,15 @@ async def update_connector_endpoint(
     try:
         result = update_connector(connector_name, request.properties)
         logger.info(f"Updated connector '{connector_name}' (request_id: {request_id})")
+        activity_events.add_event(
+            category="connector",
+            type="connector_updated",
+            message=f"Connector '{connector_name}' updated",
+            metadata={
+                "connector": connector_name,
+                "request_id": request_id,
+            },
+        )
         return ConnectorResponse(**result)
     except ValueError as exc:
         raise HTTPException(

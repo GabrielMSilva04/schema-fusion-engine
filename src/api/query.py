@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from src.api.models import QueryRequest, QueryResponse
 from src.api.utils import get_request_id
 from src.core.middleware.auth import APIKeyDep
+from src.core.monitoring.events import activity_events
 from src.core.query.query_executor import query_executor
 
 logger = logging.getLogger(__name__)
@@ -148,10 +149,41 @@ async def execute_query(
         # Convert QueryResult to QueryResponse
         # Handle timeout errors specially
         if result.error and "timeout" in result.error.lower():
+            activity_events.add_event(
+                category="query",
+                type="query_timeout",
+                message="Query execution timed out",
+                metadata={
+                    "query": (
+                        (request.query[:200] + "...") if len(request.query) > 200 else request.query
+                    ),
+                    "catalog": request.catalog,
+                    "schema": request.schema_name,
+                    "request_id": request_id,
+                },
+            )
             raise HTTPException(
                 status_code=status.HTTP_408_REQUEST_TIMEOUT,
                 detail=result.error,
             )
+
+        # Record successful or failed query execution
+        activity_events.add_event(
+            category="query",
+            type="query_executed" if not result.error else "query_failed",
+            message=(
+                "Query executed successfully" if not result.error else "Query execution failed"
+            ),
+            metadata={
+                "query": (result.query[:200] + "...") if len(result.query) > 200 else result.query,
+                "catalog": request.catalog,
+                "schema": request.schema_name,
+                "row_count": result.row_count,
+                "execution_time_ms": result.execution_time_ms,
+                "error": result.error,
+                "request_id": request_id,
+            },
+        )
 
         return QueryResponse(
             query=result.query,
@@ -166,6 +198,16 @@ async def execute_query(
         raise
     except Exception as exc:
         logger.error(f"Unexpected error in query endpoint: {exc}", exc_info=True)
+        activity_events.add_event(
+            category="query",
+            type="query_error",
+            message="Unexpected error executing query",
+            metadata={
+                "error_type": type(exc).__name__,
+                "error_message": str(exc),
+                "request_id": request_id,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Internal server error: {str(exc)}",

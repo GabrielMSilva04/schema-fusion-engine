@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.api.utils import get_request_id
 from src.core.middleware.auth import APIKeyDep
+from src.core.monitoring.events import activity_events
 from src.core.query.query_cache import query_cache
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,16 @@ async def clear_cache(
                     "cache_backend": cache_backend,
                     "request_id": request_id,
                 }
+            },
+        )
+
+        activity_events.add_event(
+            category="cache",
+            type="cache_cleared",
+            message="Query cache cleared",
+            metadata={
+                "cache_backend": cache_backend,
+                "request_id": request_id,
             },
         )
 
@@ -166,6 +177,19 @@ async def get_cache_stats(
 
     try:
         stats = query_cache.stats()
+
+        activity_events.add_event(
+            category="cache",
+            type="cache_stats_read",
+            message="Cache statistics retrieved",
+            metadata={
+                "backend": stats.get("backend"),
+                "hits": stats.get("hits"),
+                "misses": stats.get("misses"),
+                "request_id": request_id,
+            },
+        )
+
         return stats
     except Exception as exc:
         logger.error(f"Error getting cache stats: {exc}", exc_info=True)
@@ -268,6 +292,19 @@ async def invalidate_cache_pattern(
                     "schema": schema,
                     "request_id": request_id,
                 }
+            },
+        )
+
+        activity_events.add_event(
+            category="cache",
+            type="cache_invalidated",
+            message="Cache invalidated by pattern",
+            metadata={
+                "cache_backend": cache_backend,
+                "catalog": catalog,
+                "schema": schema,
+                "invalidated_count": invalidated_count,
+                "request_id": request_id,
             },
         )
 

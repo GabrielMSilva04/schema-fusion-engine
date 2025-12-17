@@ -19,6 +19,7 @@ from src.core.fusion.fusion_multi_source import generate_multi_source_fusion
 from src.core.fusion.view_management import drop_trino_view
 from src.core.infrastructure.config import settings
 from src.core.middleware.auth import APIKeyDep
+from src.core.monitoring.events import activity_events
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fusion", tags=["fusion"])
@@ -103,6 +104,19 @@ async def create_fusion_view(
                     }
                 },
             )
+            activity_events.add_event(
+                category="fusion",
+                type="fusion_view_failed",
+                message=f"Failed to create fusion view '{request.view_name}'",
+                metadata={
+                    "view_name": request.view_name,
+                    "source_a": source_a_ref,
+                    "source_b": source_b_ref,
+                    "error": result["message"],
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "request_id": request_id,
+                },
+            )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Failed to create fusion view '{request.view_name}': {result['message']}",
@@ -116,6 +130,19 @@ async def create_fusion_view(
                     "execution_time_ms": round(execution_time_ms, 2),
                     "sql_length": len(result.get("sql", "")),
                 }
+            },
+        )
+
+        activity_events.add_event(
+            category="fusion",
+            type="fusion_view_created",
+            message=f"Fusion view '{request.view_name}' created",
+            metadata={
+                "view_name": request.view_name,
+                "source_a": source_a_ref,
+                "source_b": source_b_ref,
+                "execution_time_ms": round(execution_time_ms, 2),
+                "request_id": request_id,
             },
         )
 
@@ -143,6 +170,19 @@ async def create_fusion_view(
                     "view_name": request.view_name,
                     "execution_time_ms": round(execution_time_ms, 2),
                 }
+            },
+        )
+
+        activity_events.add_event(
+            category="fusion",
+            type="fusion_view_error",
+            message=f"Unexpected error creating fusion view '{request.view_name}'",
+            metadata={
+                "view_name": request.view_name,
+                "error_type": error_type,
+                "error_message": error_message,
+                "execution_time_ms": round(execution_time_ms, 2),
+                "request_id": request_id,
             },
         )
 
@@ -238,6 +278,18 @@ async def create_multi_source_fusion_view(
                     }
                 },
             )
+            activity_events.add_event(
+                category="fusion",
+                type="multi_fusion_view_failed",
+                message=(f"Failed to create multi-source fusion view '{request.view_name}'"),
+                metadata={
+                    "view_name": request.view_name,
+                    "source_count": len(request.sources),
+                    "error": result["message"],
+                    "execution_time_ms": round(execution_time_ms, 2),
+                    "request_id": request_id,
+                },
+            )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
@@ -255,6 +307,18 @@ async def create_multi_source_fusion_view(
                     "sql_length": len(result.get("sql", "")),
                     "source_count": len(request.sources),
                 }
+            },
+        )
+
+        activity_events.add_event(
+            category="fusion",
+            type="multi_fusion_view_created",
+            message=f"Multi-source fusion view '{request.view_name}' created",
+            metadata={
+                "view_name": request.view_name,
+                "source_count": len(request.sources),
+                "execution_time_ms": round(execution_time_ms, 2),
+                "request_id": request_id,
             },
         )
 
@@ -285,9 +349,25 @@ async def create_multi_source_fusion_view(
             },
         )
 
+        activity_events.add_event(
+            category="fusion",
+            type="multi_fusion_view_error",
+            message=(f"Unexpected error creating multi-source fusion view '{request.view_name}'"),
+            metadata={
+                "view_name": request.view_name,
+                "error_type": error_type,
+                "error_message": error_message,
+                "execution_time_ms": round(execution_time_ms, 2),
+                "request_id": request_id,
+            },
+        )
+
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create multi-source fusion view '{request.view_name}': {error_message}",
+            detail=(
+                f"Failed to create multi-source fusion view "
+                f"'{request.view_name}': {error_message}"
+            ),
         ) from exc
 
 
@@ -541,10 +621,35 @@ async def delete_view(
 
     try:
         result = drop_trino_view(view_name, catalog, schema)
+
+        activity_events.add_event(
+            category="fusion",
+            type="fusion_view_dropped",
+            message=f"Fusion view '{view_name}' dropped",
+            metadata={
+                "view_name": view_name,
+                "catalog": catalog,
+                "schema": schema,
+                "request_id": request_id,
+            },
+        )
+
         return result
     except Exception as exc:
         error_message = str(exc)
         logger.error(f"Failed to delete view {view_ref}: {exc}", exc_info=True)
+        activity_events.add_event(
+            category="fusion",
+            type="fusion_view_drop_error",
+            message=f"Failed to drop fusion view '{view_name}'",
+            metadata={
+                "view_name": view_name,
+                "catalog": catalog,
+                "schema": schema,
+                "error_message": error_message,
+                "request_id": request_id,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to drop view {view_ref}: {error_message}",

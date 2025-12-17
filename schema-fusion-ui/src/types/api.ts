@@ -35,13 +35,15 @@ export type TablesResponse = {
 
 export type ConnectorInfo = {
   name: string
-  status: 'active' | 'inactive' | 'error'
-  type: string
+  enabled: boolean
+  has_template: boolean
   description?: string
+  required: boolean
 }
 
 export type ConnectorsResponse = {
   connectors: ConnectorInfo[]
+  total: number
 }
 
 export type FusionView = {
@@ -58,10 +60,11 @@ export type FusionViewsResponse = {
 }
 
 export type CacheStats = {
-  query_cache_size?: number
-  query_cache_hits?: number
-  query_cache_misses?: number
-  hit_rate?: number
+  backend: string
+  query_cache_size: number
+  query_cache_hits: number
+  query_cache_misses: number
+  hit_rate: number
 }
 
 export type CacheStatsResponse = CacheStats
