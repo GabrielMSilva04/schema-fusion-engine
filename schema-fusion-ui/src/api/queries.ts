@@ -109,7 +109,7 @@ export function useCacheStats() {
   return useQuery<CacheStatsResponse>({
     queryKey: ['cache-stats'],
     queryFn: async () => {
-      const response = await apiClient.get<CacheStatsResponse>('/cache/stats')
+      const response = await apiClient.get<CacheStatsResponse>('/fusion/cache/stats')
       return response.data
     },
     refetchInterval: 10000, // Refetch every 10 seconds

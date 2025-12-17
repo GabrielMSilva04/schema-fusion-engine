@@ -35,13 +35,15 @@ export type TablesResponse = {
 
 export type ConnectorInfo = {
   name: string
-  status: 'active' | 'inactive' | 'error'
-  type: string
+  enabled: boolean
+  has_template: boolean
   description?: string
+  required: boolean
 }
 
 export type ConnectorsResponse = {
   connectors: ConnectorInfo[]
+  total: number
 }
 
 export type FusionView = {
