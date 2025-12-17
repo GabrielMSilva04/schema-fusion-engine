@@ -132,13 +132,11 @@ class TrinoConnectionPool:
                 pooled.conn.cursor()  # Health check
                 with self._lock:
                     if len(self._pool) < self.pool_size:
-                        self._pool.append(
-                            PooledConnection(
-                                conn=pooled.conn,
-                                catalog=catalog,
-                                schema=schema,
-                            )
-                        )
+                        # Reuse the existing pooled wrapper to avoid extra allocations,
+                        # updating its catalog/schema context to reflect this usage.
+                        pooled.catalog = catalog
+                        pooled.schema = schema
+                        self._pool.append(pooled)
                     else:
                         # Pool is full, close connection
                         pooled.conn.close()

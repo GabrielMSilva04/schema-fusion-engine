@@ -350,7 +350,7 @@ export function QueryEditor() {
           label: qualifiedLabel,
           type: 'table',
           detail: 'Fully qualified name',
-          apply: qualifiedLabel,
+          apply: `${formatIdentifier(catalog)}.${formatIdentifier(schema)}.${formatIdentifier(table.name)}`,
         })
       }
       return completions
@@ -631,7 +631,7 @@ export function QueryEditor() {
                 {schema && !tablesLoading && !tablesError && tableOptions.length > 0 && (
                   <ul className="mt-2 max-h-40 overflow-y-auto rounded-md border bg-background/60 font-mono text-xs">
                     {tableOptions.map((table) => (
-                      <li key={table.name} className="border-b border-border/60 last:border-0 px-3 py-1.5">
+                      <li key={table.name} className="px-3 py-1.5 border-b border-border/60 last:border-0">
                         {table.name}
                       </li>
                     ))}

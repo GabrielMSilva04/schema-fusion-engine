@@ -51,7 +51,9 @@ class FakeTrinoClient:
 
 @pytest.mark.parametrize("use_async", [False, True])
 @pytest.mark.anyio
-async def test_query_executor_scopes_session_with_use_statement(monkeypatch: pytest.MonkeyPatch, use_async: bool) -> None:
+async def test_query_executor_scopes_session_with_use_statement(
+    monkeypatch: pytest.MonkeyPatch, use_async: bool
+) -> None:
     """When both catalog and schema are provided, QueryExecutor must issue a USE statement first.
 
     This directly exercises the internal _execute_query / _execute_query_async paths instead of
@@ -111,3 +113,32 @@ async def test_query_executor_escapes_identifier_quotes(monkeypatch: pytest.Monk
 
     # First call should be a USE statement with identifiers properly escaped.
     assert list(calls)[0] == 'USE "cat""alog"."sch""ema"'
+
+
+@pytest.mark.anyio
+async def test_query_executor_does_not_emit_use_for_catalog_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When only catalog is provided, no USE statement is issued.
+
+    The Trino connection itself is created with the catalog parameter, so
+    QueryExecutor should not prepend an explicit USE statement.
+    """
+
+    calls: deque[str] = deque()
+    fake_client = FakeTrinoClient(calls)
+
+    query_executor_module = importlib.import_module("src.core.query.query_executor")
+    monkeypatch.setattr(query_executor_module, "trino_client", fake_client)
+
+    executor = QueryExecutor(enable_validation=False, enable_cache=False)
+
+    await executor.execute_async(
+        query="SELECT 1",
+        catalog="postgres",
+        schema=None,
+        max_rows=1,
+    )
+
+    # Only the query itself should be executed, with no preceding USE.
+    assert list(calls) == ["SELECT 1"]
