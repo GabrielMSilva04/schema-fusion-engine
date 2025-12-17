@@ -38,6 +38,18 @@ class QueryResult:
     cached: bool = False
 
 
+def _quote_identifier(identifier: str) -> str:
+    """Safely quote a SQL identifier for Trino.
+
+    This escapes any embedded double quotes to prevent breaking out of the
+    identifier context and wraps the value in double quotes, which are the
+    standard identifier delimiters in Trino/SQL.
+    """
+
+    escaped = identifier.replace('"', '""')
+    return f'"{escaped}"'
+
+
 class QueryExecutor:
     """Service for executing SQL queries with validation, caching, and timeout."""
 
@@ -511,6 +523,12 @@ class QueryExecutor:
         with trino_client.get_connection(catalog=catalog, schema=schema) as conn:
             cur = conn.cursor()
 
+            # Ensure session is scoped to requested catalog/schema when both are provided.
+            # When only ``catalog`` is provided, the Trino DB-API connection is already
+            # created with that catalog, so we don't issue an extra USE statement.
+            if catalog and schema:
+                cur.execute(f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}")
+
             # Execute query
             cur.execute(query)
 
@@ -537,6 +555,11 @@ class QueryExecutor:
         def _execute() -> tuple[list[str], list[list[Any]]]:
             with trino_client.get_connection(catalog=catalog, schema=schema) as conn:
                 cur = conn.cursor()
+
+                # See comment in _execute_query: catalog-only connections already
+                # have their catalog set via the DB-API connection parameters.
+                if catalog and schema:
+                    cur.execute(f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}")
 
                 # Execute query
                 cur.execute(query)

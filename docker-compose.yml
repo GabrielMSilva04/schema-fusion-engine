@@ -367,7 +367,10 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - LOG_FORMAT=${LOG_FORMAT:-json}
       - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
-      - CORS_ENABLED=${CORS_ENABLED:-false}
+      - CORS_ENABLED=${CORS_ENABLED:-true}
+      - CORS_ORIGINS=${CORS_ORIGINS:-["http://localhost:3000", "http://localhost:5173"]}
+      - TRINO_HOST=trino
+      - TRINO_PORT=8080
       - DEV_RELOAD=${DEV_RELOAD:-false}
     env_file:
       - .env
@@ -424,7 +427,7 @@ services:
   ui:
     build:
       context: ./schema-fusion-ui
-      dockerfile: ${UI_DOCKERFILE:-Dockerfile}
+      dockerfile: ${UI_DOCKERFILE:-Dockerfile.dev}
       args:
         MODE: ${UI_MODE:-prod}
     image: schema-fusion-engine-ui:${UI_MODE:-prod}
@@ -438,8 +441,9 @@ services:
       - schemafusion-net
     restart: unless-stopped
     environment:
-      - VITE_API_URL=http://api:8000
+      - VITE_API_URL=http://localhost:${API_PORT:-8000}
       - UI_MODE=${UI_MODE:-prod}
+      - VITE_API_KEY=${API_KEY:-test-key-change-in-production}
     # Healthcheck works in prod mode (nginx)
     # In dev mode, Vite handles its own health
     healthcheck:
