@@ -226,3 +226,6 @@ schema_fusion.db
 # Google Sheets credentials (sensitive)
 docker/trino/gsheets-credentials.json
 *.credentials.json
+
+# Trino connector config files (may contain sensitive data)
+docker/trino/catalog/gsheets.properties

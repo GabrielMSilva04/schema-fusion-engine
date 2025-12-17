@@ -39,10 +39,6 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Allow Vite env vars (e.g., VITE_API_URL) to be passed at build time
-ARG VITE_API_URL
-ENV VITE_API_URL=${VITE_API_URL}
-
 # Build the application
 RUN npm run build
 

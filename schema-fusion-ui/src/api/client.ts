@@ -6,6 +6,7 @@ import axios, {
 } from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+const API_KEY = import.meta.env.VITE_API_KEY || ''
 
 class ApiClient {
   private client: AxiosInstance
@@ -17,6 +18,16 @@ class ApiClient {
         'Content-Type': 'application/json',
       },
     })
+
+    // Auto-store API key from env if available
+    // Replace stored key if env var is different
+    if (API_KEY) {
+      const storedKey = localStorage.getItem('api_key')
+      if (storedKey !== API_KEY) {
+        console.log('Updating API key from environment')
+        localStorage.setItem('api_key', API_KEY)
+      }
+    }
 
     // Request interceptor to add API key
     this.client.interceptors.request.use(
