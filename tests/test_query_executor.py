@@ -1,8 +1,7 @@
-import asyncio
 import importlib
 from collections import deque
 from contextlib import contextmanager
-from typing import Any, Deque, List
+from typing import Any
 
 import pytest
 
@@ -10,7 +9,7 @@ from src.core.query.query_executor import QueryExecutor
 
 
 class FakeCursor:
-    def __init__(self, calls: Deque[str]) -> None:
+    def __init__(self, calls: deque[str]) -> None:
         self._calls = calls
         self.description = [("col",)]  # minimal non-empty description
 
@@ -18,13 +17,13 @@ class FakeCursor:
         """Record executed SQL instead of sending it to Trino."""
         self._calls.append(sql)
 
-    def fetchmany(self, size: int) -> List[List[Any]]:  # noqa: D401
+    def fetchmany(self, size: int) -> list[list[Any]]:  # noqa: D401
         """Return an empty result set."""
         return []
 
 
 class FakeConnection:
-    def __init__(self, calls: Deque[str]) -> None:
+    def __init__(self, calls: deque[str]) -> None:
         self._calls = calls
 
     def cursor(self) -> FakeCursor:  # noqa: D401
@@ -37,7 +36,7 @@ class FakeConnection:
 
 
 class FakeTrinoClient:
-    def __init__(self, calls: Deque[str]) -> None:
+    def __init__(self, calls: deque[str]) -> None:
         self._calls = calls
 
     @contextmanager
@@ -59,7 +58,7 @@ async def test_query_executor_scopes_session_with_use_statement(monkeypatch: pyt
     mocking QueryExecutor, ensuring the new USE logic is covered.
     """
 
-    calls: Deque[str] = deque()
+    calls: deque[str] = deque()
     fake_client = FakeTrinoClient(calls)
 
     # Patch the module-level trino_client used inside QueryExecutor internals.
@@ -95,7 +94,7 @@ async def test_query_executor_scopes_session_with_use_statement(monkeypatch: pyt
 async def test_query_executor_escapes_identifier_quotes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Catalog and schema names with quotes are safely escaped in USE statement."""
 
-    calls: Deque[str] = deque()
+    calls: deque[str] = deque()
     fake_client = FakeTrinoClient(calls)
 
     query_executor_module = importlib.import_module("src.core.query.query_executor")

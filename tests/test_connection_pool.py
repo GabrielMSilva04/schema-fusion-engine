@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Tuple
-
+from typing import Any
 from unittest.mock import patch
 
 from src.core.infrastructure.connection_pool import TrinoConnectionPool
@@ -17,7 +16,7 @@ class FakeConnection:
     health checks.
     """
 
-    def __init__(self, context: Tuple[str | None, str | None]) -> None:
+    def __init__(self, context: tuple[str | None, str | None]) -> None:
         self.context = context
         self.closed = False
 
@@ -44,7 +43,7 @@ def test_pool_reuses_connection_for_same_catalog_and_schema(mock_connect) -> Non
     requests with the identical context.
     """
 
-    created: List[FakeConnection] = []
+    created: list[FakeConnection] = []
 
     def _factory(*_: Any, **kwargs: Any) -> FakeConnection:
         ctx = (kwargs.get("catalog"), kwargs.get("schema"))
@@ -79,7 +78,7 @@ def test_pool_separates_connections_by_catalog_and_schema(mock_connect) -> None:
     them only for matching contexts.
     """
 
-    created: List[FakeConnection] = []
+    created: list[FakeConnection] = []
 
     def _factory(*_: Any, **kwargs: Any) -> FakeConnection:
         ctx = (kwargs.get("catalog"), kwargs.get("schema"))
