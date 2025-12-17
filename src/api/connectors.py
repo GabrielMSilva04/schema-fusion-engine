@@ -28,6 +28,7 @@ router = APIRouter(prefix="/connectors", tags=["connectors"])
 
 
 @router.get("/", response_model=ConnectorListResponse)
+@router.get("", response_model=ConnectorListResponse, include_in_schema=False)
 async def list_connectors_endpoint(
     api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
