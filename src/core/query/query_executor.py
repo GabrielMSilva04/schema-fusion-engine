@@ -527,9 +527,7 @@ class QueryExecutor:
             # When only ``catalog`` is provided, the Trino DB-API connection is already
             # created with that catalog, so we don't issue an extra USE statement.
             if catalog and schema:
-                cur.execute(
-                    f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}"
-                )
+                cur.execute(f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}")
 
             # Execute query
             cur.execute(query)
@@ -561,9 +559,7 @@ class QueryExecutor:
                 # See comment in _execute_query: catalog-only connections already
                 # have their catalog set via the DB-API connection parameters.
                 if catalog and schema:
-                    cur.execute(
-                        f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}"
-                    )
+                    cur.execute(f"USE {_quote_identifier(catalog)}.{_quote_identifier(schema)}")
 
                 # Execute query
                 cur.execute(query)
