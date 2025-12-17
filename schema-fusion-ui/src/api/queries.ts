@@ -109,8 +109,25 @@ export function useCacheStats() {
   return useQuery<CacheStatsResponse>({
     queryKey: ['cache-stats'],
     queryFn: async () => {
-      const response = await apiClient.get<CacheStatsResponse>('/fusion/cache/stats')
-      return response.data
+    const response = await apiClient.get('/fusion/cache/stats')
+    const raw = response.data as any
+    const hits = Number(raw?.hits ?? 0)
+    const misses = Number(raw?.misses ?? 0)
+    const size = Number(
+    raw?.size ??
+      // Redis backend exposes key_count under redis.key_count
+      raw?.redis?.key_count ??
+      0,
+    )
+    const hitRate = typeof raw?.hit_rate === 'number' ? raw.hit_rate : 0
+    const backend = typeof raw?.backend === 'string' ? raw.backend : 'unknown'
+    return {
+    backend,
+    query_cache_hits: hits,
+    query_cache_misses: misses,
+    query_cache_size: size,
+    hit_rate: hitRate,
+    }
     },
     refetchInterval: 10000, // Refetch every 10 seconds
   })

@@ -17,9 +17,10 @@ export function Dashboard() {
   const activeConnectors =
 	connectors?.filter((c: ConnectorInfo) => c.enabled).length ?? 0
   const fusionViewCount = views?.length ?? 0
-  const cacheHitRate = cacheStats?.hit_rate
-    ? (cacheStats.hit_rate * 100).toFixed(1)
-    : '0.0'
+  const cacheHitRate =
+    typeof cacheStats?.hit_rate === 'number'
+      ? cacheStats.hit_rate.toFixed(1)
+      : '0.0'
 
   const totalQueries =
     (cacheStats?.query_cache_hits ?? 0) + (cacheStats?.query_cache_misses ?? 0)

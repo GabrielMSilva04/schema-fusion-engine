@@ -60,10 +60,11 @@ export type FusionViewsResponse = {
 }
 
 export type CacheStats = {
-  query_cache_size?: number
-  query_cache_hits?: number
-  query_cache_misses?: number
-  hit_rate?: number
+  backend: string
+  query_cache_size: number
+  query_cache_hits: number
+  query_cache_misses: number
+  hit_rate: number
 }
 
 export type CacheStatsResponse = CacheStats
