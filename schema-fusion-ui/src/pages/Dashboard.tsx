@@ -5,7 +5,9 @@ import {
   useConnectors,
   useFusionViews,
   useHealth,
+  useRecentEvents,
 } from '@/api/queries'
+import type { ActivityEvent } from '@/types/events'
 import type { ConnectorInfo } from '@/types/api'
 
 export function Dashboard() {
@@ -13,6 +15,11 @@ export function Dashboard() {
   const { data: connectors, isLoading: connectorsLoading } = useConnectors()
   const { data: views, isLoading: viewsLoading } = useFusionViews()
   const { data: cacheStats, isLoading: cacheLoading } = useCacheStats()
+  const {
+    data: recentEvents,
+    isLoading: eventsLoading,
+    isError: eventsError,
+  } = useRecentEvents(10)
 
   const activeConnectors =
 	connectors?.filter((c: ConnectorInfo) => c.enabled).length ?? 0
@@ -140,13 +147,46 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* Recent Activity Placeholder */}
+      {/* Recent Activity */}
       <div className="mt-8 rounded-lg border bg-card p-6">
         <h2 className="mb-4 text-xl font-semibold">Recent Activity</h2>
-        <p className="text-sm text-muted-foreground">
-          Query execution history and system events will appear here in a future
-          update.
-        </p>
+        {eventsLoading ? (
+          <div className="space-y-2">
+            <div className="h-6 w-full animate-pulse rounded bg-muted" />
+            <div className="h-6 w-full animate-pulse rounded bg-muted" />
+            <div className="h-6 w-full animate-pulse rounded bg-muted" />
+          </div>
+        ) : eventsError ? (
+          <p className="text-sm text-red-500">
+            Unable to load recent activity. Check API logs.
+          </p>
+        ) : !recentEvents || recentEvents.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No recent activity yet. Run a query, manage connectors, or create a
+            fusion view to see events here.
+          </p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {recentEvents.map((event: ActivityEvent, index: number) => (
+              <li
+                key={`${event.timestamp}-${event.type}-${index}`}
+                className="flex items-start justify-between rounded-md bg-muted/40 px-3 py-2"
+              >
+                <div className="mr-4 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-5 items-center rounded-full bg-secondary px-2 text-xs font-medium capitalize">
+                      {event.category}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(event.timestamp).toLocaleTimeString()}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-medium">{event.message}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )

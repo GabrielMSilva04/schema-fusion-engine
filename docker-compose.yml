@@ -430,7 +430,6 @@ services:
       dockerfile: ${UI_DOCKERFILE:-Dockerfile.dev}
       args:
         MODE: ${UI_MODE:-prod}
-        VITE_API_URL: http://localhost:${API_PORT:-8000}
     image: schema-fusion-engine-ui:${UI_MODE:-prod}
     container_name: schemafusion-ui
     ports:

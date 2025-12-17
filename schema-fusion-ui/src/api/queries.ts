@@ -16,6 +16,7 @@ import type {
   SchemasResponse,
   TablesResponse,
 } from '@/types/api'
+import type { ActivityEvent, RecentEventsResponse } from '@/types/events'
 
 /**
  * Fetch system health status
@@ -130,6 +131,25 @@ export function useCacheStats() {
     }
     },
     refetchInterval: 10000, // Refetch every 10 seconds
+  })
+}
+
+/**
+ * Fetch recent activity events for the dashboard.
+ */
+export function useRecentEvents(limit = 20) {
+  return useQuery<ActivityEvent[]>({
+    queryKey: ['recent-events', limit],
+    queryFn: async () => {
+      const response = await apiClient.get<RecentEventsResponse>(
+        `/events/recent`,
+        {
+          params: { limit },
+        },
+      )
+      return response.data.events
+    },
+    refetchInterval: 10000, // keep fairly fresh
   })
 }
 

@@ -124,6 +124,15 @@ def create_app() -> FastAPI:
     app.include_router(cache.router)
     app.include_router(star_schema.router)  # Star schema endpoints
 
+    # Events router (recent activity for dashboard)
+    try:
+        from src.api import events
+
+        app.include_router(events.router)
+        logger.info("Events API enabled")
+    except ImportError as exc:
+        logger.warning(f"Events API not available: {exc}")
+
     # Register connector management router
     try:
         from src.api import connectors

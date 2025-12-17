@@ -36,10 +36,6 @@ COPY package*.json ./
 # Install dependencies
 RUN npm ci
 
-# Build-time API base URL for Vite (injected via build args)
-ARG VITE_API_URL
-ENV VITE_API_URL=${VITE_API_URL}
-
 # Copy source code
 COPY . .
 
