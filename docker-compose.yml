@@ -180,8 +180,6 @@ services:
       - "${TRINO_PORT:-8080}:8080"
     volumes:
       - ./docker/trino:/etc/trino
-      # Google Sheets credentials
-      - ./docker/trino/gsheets-credentials.json:/etc/trino/gsheets-credentials.json:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -449,7 +447,7 @@ services:
     # Healthcheck works in prod mode (nginx)
     # In dev mode, Vite handles its own health
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5173/"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:5173/"]
       interval: 30s
       timeout: 10s
       retries: 3

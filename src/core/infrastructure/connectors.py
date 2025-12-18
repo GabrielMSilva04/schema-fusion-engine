@@ -2,12 +2,18 @@
 
 This module provides connector management functionality that can be used
 by both the API and CLI layers. It handles reading/writing connector
-properties files and managing connector state.
+properties files, persisting desired state, and managing connector validation.
 """
 
+from __future__ import annotations
+
+import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from src.exceptions.trino import TrinoConnectionError
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +26,17 @@ def get_catalog_dir() -> Path:
         return docker_path
     # Fallback to local development path
     return Path(__file__).parent.parent.parent.parent / "docker" / "trino" / "catalog"
+
+
+STATE_FILE_NAME = "connector_state.json"
+STATE_PENDING = "pending"
+STATE_ENABLED = "enabled"
+STATE_DISABLED = "disabled"
+STATE_ERROR = "error"
+
+ACTION_ENABLE = "enable"
+ACTION_DISABLE = "disable"
+ACTION_UPDATE = "update"
 
 
 # Connector definitions
@@ -72,6 +89,120 @@ CONNECTOR_DEFINITIONS: dict[str, dict[str, Any]] = {
 }
 
 
+def _state_file_path() -> Path:
+    return get_catalog_dir() / STATE_FILE_NAME
+
+
+def _load_connector_state() -> dict[str, dict[str, Any]]:
+    state_file = _state_file_path()
+    if not state_file.exists():
+        return {}
+    try:
+        with open(state_file, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning(f"Failed to read connector state file: {exc}")
+        return {}
+
+
+def _save_connector_state(state: dict[str, dict[str, Any]]) -> None:
+    state_file = _state_file_path()
+    try:
+        with open(state_file, "w", encoding="utf-8") as handle:
+            json.dump(state, handle, indent=2)
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.error(f"Failed to persist connector state: {exc}")
+
+
+def _normalize_state(state: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Coerce outdated error entries back to pending when restart is needed."""
+
+    updated = False
+    for entry in state.values():
+        if entry.get("status") == STATE_ERROR and entry.get("pending_action"):
+            entry["status"] = STATE_PENDING
+            updated = True
+
+    if updated:
+        _save_connector_state(state)
+
+    return state
+
+
+def _set_pending_state(
+    connector_name: str,
+    requested_state: str,
+    pending_action: str,
+    status_message: str | None = None,
+) -> None:
+    state = _load_connector_state()
+    now = datetime.now(timezone.utc).isoformat()
+    base_message = status_message or "Awaiting Trino restart to validate changes"
+    state[connector_name] = {
+        "status": STATE_PENDING,
+        "requested_state": requested_state,
+        "pending_action": pending_action,
+        "status_message": base_message,
+        "last_validated_at": state.get(connector_name, {}).get("last_validated_at"),
+        "updated_at": now,
+    }
+    _save_connector_state(state)
+
+
+def _mark_pending_waiting_for_trino(
+    state: dict[str, dict[str, Any]],
+    error_detail: str | None = None,
+) -> None:
+    """Update pending entries when Trino is unavailable or restarting."""
+
+    now = datetime.now(timezone.utc).isoformat()
+    trimmed_detail = (error_detail or "").strip()
+    if trimmed_detail and len(trimmed_detail) > 200:
+        trimmed_detail = f"{trimmed_detail[:197]}..."
+    message_suffix = f": {trimmed_detail}" if trimmed_detail else "."
+    status_message = f"Awaiting Trino restart to validate connectors{message_suffix}"
+
+    pending_statuses = {STATE_PENDING, STATE_ERROR}
+    updated = False
+    for entry in state.values():
+        if entry.get("status") not in pending_statuses:
+            continue
+        entry.update(
+            {
+                "status": STATE_PENDING,
+                "status_message": status_message,
+                "updated_at": now,
+            }
+        )
+        updated = True
+
+    if updated:
+        _save_connector_state(state)
+
+
+def _update_state_entry(connector_name: str, **updates: Any) -> None:
+    state = _load_connector_state()
+    entry = state.setdefault(connector_name, {})
+    entry.update(updates)
+    entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+    _save_connector_state(state)
+
+
+def _build_status_payload(
+    connector_name: str,
+    enabled: bool,
+    state: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    entry = state.get(connector_name)
+    default_status = STATE_ENABLED if enabled else STATE_DISABLED
+    return {
+        "status": entry.get("status", default_status) if entry else default_status,
+        "pending_action": entry.get("pending_action") if entry else None,
+        "status_message": entry.get("status_message") if entry else None,
+        "last_validated_at": entry.get("last_validated_at") if entry else None,
+    }
+
+
 def read_properties_file(file_path: Path) -> dict[str, str]:
     """Read a properties file and return as dictionary."""
     properties: dict[str, str] = {}
@@ -114,11 +245,13 @@ def is_connector_enabled(connector_name: str) -> bool:
 def list_connectors() -> list[dict[str, Any]]:
     """List all available connectors and their status."""
     catalog_dir = get_catalog_dir()
+    state = _normalize_state(_load_connector_state())
     connectors: list[dict[str, Any]] = []
 
     for name, definition in CONNECTOR_DEFINITIONS.items():
         template_file = catalog_dir / definition["template_file"]
         enabled = is_connector_enabled(name)
+        status_payload = _build_status_payload(name, enabled, state)
 
         connectors.append(
             {
@@ -127,6 +260,7 @@ def list_connectors() -> list[dict[str, Any]]:
                 "has_template": template_file.exists(),
                 "description": definition["description"],
                 "required": definition.get("required", False),
+                **status_payload,
             }
         )
 
@@ -182,6 +316,11 @@ def enable_connector(
     write_properties_file(props_file, final_properties)
 
     logger.info(f"Enabled connector '{connector_name}'")
+    _set_pending_state(
+        connector_name,
+        requested_state=STATE_ENABLED,
+        pending_action=ACTION_ENABLE,
+    )
 
     return {
         "status": "success",
@@ -211,6 +350,11 @@ def disable_connector(connector_name: str) -> dict[str, Any]:
 
     props_file.unlink()
     logger.info(f"Disabled connector '{connector_name}'")
+    _set_pending_state(
+        connector_name,
+        requested_state=STATE_DISABLED,
+        pending_action=ACTION_DISABLE,
+    )
 
     return {
         "status": "success",
@@ -246,6 +390,12 @@ def update_connector(connector_name: str, properties: dict[str, Any]) -> dict[st
     write_properties_file(props_file, current_properties)
 
     logger.info(f"Updated connector '{connector_name}'")
+    _set_pending_state(
+        connector_name,
+        requested_state=STATE_ENABLED,
+        pending_action=ACTION_UPDATE,
+        status_message="Awaiting Trino restart to apply configuration changes",
+    )
 
     return {
         "status": "success",
@@ -254,3 +404,82 @@ def update_connector(connector_name: str, properties: dict[str, Any]) -> dict[st
         "enabled": True,
         "restart_required": True,
     }
+
+
+def validate_connectors() -> list[dict[str, Any]]:
+    """Validate pending connector operations against live Trino catalogs."""
+
+    state = _normalize_state(_load_connector_state())
+    # If nothing is pending we can short-circuit
+    pending_entries = [
+        name
+        for name, entry in state.items()
+        if entry.get("status") in {STATE_PENDING, STATE_ERROR}
+    ]
+    if not pending_entries:
+        return list_connectors()
+
+    from src.core.query.trino_client import trino_client  # Local import to avoid cycles
+
+    try:
+        catalog_set = set(trino_client.get_catalogs())
+    except TrinoConnectionError as exc:  # Gracefully handle Trino restarts
+        error_detail = exc.details.get("error") if hasattr(exc, "details") else None
+        logger.warning(
+            "Trino unavailable during connector validation: %s",
+            error_detail or exc,
+        )
+        _mark_pending_waiting_for_trino(state, error_detail or str(exc))
+        return list_connectors()
+
+    now = datetime.now(timezone.utc).isoformat()
+    for connector_name, entry in state.items():
+        if entry.get("status") not in {STATE_PENDING, STATE_ERROR}:
+            continue
+
+        requested_state = entry.get("requested_state", STATE_ENABLED)
+        actual_enabled = connector_name in catalog_set
+
+        if requested_state == STATE_ENABLED:
+            if actual_enabled:
+                entry.update(
+                    {
+                        "status": STATE_ENABLED,
+                        "pending_action": None,
+                        "status_message": None,
+                        "last_validated_at": now,
+                    }
+                )
+            else:
+                entry.update(
+                    {
+                        "status": STATE_PENDING,
+                        "pending_action": entry.get("pending_action") or ACTION_ENABLE,
+                        "status_message": "Awaiting Trino restart to load this connector.",
+                        "last_validated_at": now,
+                    }
+                )
+        elif requested_state == STATE_DISABLED:
+            if not actual_enabled:
+                entry.update(
+                    {
+                        "status": STATE_DISABLED,
+                        "pending_action": None,
+                        "status_message": None,
+                        "last_validated_at": now,
+                    }
+                )
+            else:
+                entry.update(
+                    {
+                        "status": STATE_PENDING,
+                        "pending_action": entry.get("pending_action") or ACTION_DISABLE,
+                        "status_message": "Connector still active in Trino. Restart the engine to unload it.",
+                        "last_validated_at": now,
+                    }
+                )
+
+        entry["updated_at"] = now
+
+    _save_connector_state(state)
+    return list_connectors()

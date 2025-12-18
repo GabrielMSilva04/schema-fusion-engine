@@ -171,6 +171,20 @@ export function useUpdateConnector() {
   })
 }
 
+export function useValidateConnectors() {
+  const queryClient = useQueryClient()
+  return useMutation<ConnectorsResponse, AxiosError<ApiError>, void>({
+    mutationFn: async () => {
+      const response = await apiClient.post<ConnectorsResponse>('/connectors/validate')
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connectors'] })
+      queryClient.invalidateQueries({ queryKey: ['recent-events'] })
+    },
+  })
+}
+
 /**
  * Fetch fusion views
  */

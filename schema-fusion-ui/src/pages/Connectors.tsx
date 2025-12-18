@@ -5,6 +5,7 @@ import {
   useConnectorConfig,
   useDisableConnector,
   useEnableConnector,
+  useValidateConnectors,
   useUpdateConnector,
 } from '@/api/queries'
 import type { ConnectorInfo } from '@/types/api'
@@ -21,15 +22,49 @@ const formatConnectorName = (name: string) =>
     .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
     .join(' ')
 
-const statusBadge = (enabled: boolean) => (
-  <span
-    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-      enabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-muted text-muted-foreground'
-    }`}
-  >
-    {enabled ? 'Enabled' : 'Disabled'}
-  </span>
-)
+const formatTimestamp = (timestamp?: string | null) => {
+  if (!timestamp) return null
+  const parsed = new Date(timestamp)
+  if (Number.isNaN(parsed.getTime())) return null
+  return parsed.toLocaleString()
+}
+
+const formatActionLabel = (action?: string | null) => {
+  if (!action) return ''
+  return action.charAt(0).toUpperCase() + action.slice(1)
+}
+
+const statusBadge = (connector: ConnectorInfo) => {
+  const themes: Record<ConnectorInfo['status'], { label: string; className: string }> = {
+    enabled: {
+      label: 'Enabled',
+      className: 'bg-emerald-500/15 text-emerald-300',
+    },
+    disabled: {
+      label: 'Disabled',
+      className: 'bg-muted text-muted-foreground',
+    },
+    pending: {
+      label: connector.pending_action
+        ? `Pending (${formatActionLabel(connector.pending_action)})`
+        : 'Pending validation',
+      className: 'bg-amber-500/15 text-amber-300',
+    },
+    error: {
+      label: 'Validation failed',
+      className: 'bg-destructive/15 text-destructive',
+    },
+  }
+
+  const theme = themes[connector.status] ?? themes.disabled
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${theme.className}`}
+    >
+      {theme.label}
+    </span>
+  )
+}
 
 const templateBadge = (connector: ConnectorInfo) => {
   if (connector.required) {
@@ -47,16 +82,21 @@ export function Connectors() {
   const [selectedConnector, setSelectedConnector] = useState<string | null>(null)
   const [formValues, setFormValues] = useState<Record<string, string>>({})
   const [feedback, setFeedback] = useState<FeedbackState | null>(null)
+  const [autoValidated, setAutoValidated] = useState(false)
 
   const selectedConnectorSummary = useMemo(
     () => connectors?.find((connector) => connector.name === selectedConnector) ?? null,
     [connectors, selectedConnector],
   )
+  const selectedConnectorLastValidated = selectedConnectorSummary
+    ? formatTimestamp(selectedConnectorSummary.last_validated_at)
+    : null
 
   const { data: connectorConfig, isFetching: configLoading } = useConnectorConfig(selectedConnector)
   const enableMutation = useEnableConnector()
   const updateMutation = useUpdateConnector()
   const disableMutation = useDisableConnector()
+  const validateMutation = useValidateConnectors()
 
   useEffect(() => {
     if (connectorConfig) {
@@ -71,6 +111,30 @@ export function Connectors() {
       setSelectedConnector(connectors[0].name)
     }
   }, [connectors, selectedConnector])
+
+  // Run a silent validation once after load when connectors are still pending/error
+  useEffect(() => {
+    if (autoValidated || !connectors || connectors.length === 0) {
+      return
+    }
+
+    const needsAutoValidation = connectors.some((connector) =>
+      ['pending', 'error'].includes(connector.status),
+    )
+
+    if (!needsAutoValidation) {
+      return
+    }
+
+    setAutoValidated(true)
+    ;(async () => {
+      try {
+        await validateMutation.mutateAsync()
+      } catch (err) {
+        console.error('Automatic connector validation failed', err)
+      }
+    })()
+  }, [autoValidated, connectors, validateMutation])
 
   const handlePropertyChange = (key: string, value: string) => {
     setFormValues((prev) => ({ ...prev, [key]: value }))
@@ -134,11 +198,13 @@ export function Connectors() {
 
   return (
     <div className="container mx-auto p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Connectors</h1>
-        <p className="text-muted-foreground">
-          Enable, disable, and configure Trino connectors that power SchemaFusion
-        </p>
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Connectors</h1>
+          <p className="text-muted-foreground">
+            Enable, disable, and configure Trino connectors that power SchemaFusion
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -170,7 +236,7 @@ export function Connectors() {
                   {connector.description || 'Connector description not available.'}
                 </p>
               </div>
-              {statusBadge(connector.enabled)}
+              {statusBadge(connector)}
             </div>
             <div className="mt-4 flex items-center justify-between text-xs">
               {templateBadge(connector)}
@@ -202,16 +268,44 @@ export function Connectors() {
                   <h2 className="text-2xl font-semibold">
                     {formatConnectorName(selectedConnectorSummary.name)}
                   </h2>
-                  {statusBadge(connectorConfig?.enabled ?? selectedConnectorSummary.enabled)}
+                  {statusBadge(selectedConnectorSummary)}
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {selectedConnectorSummary.description}
                 </p>
               </div>
               <div className="text-xs text-muted-foreground">
-                Changes require restarting the Trino container to fully apply.
+                {selectedConnectorLastValidated
+                  ? `Last validated ${selectedConnectorLastValidated}. Restart the Trino container before applying new changes.`
+                  : 'Restart the Trino container and validate to finalize pending changes.'}
               </div>
             </div>
+
+            {['pending', 'error'].includes(selectedConnectorSummary.status) && (
+              <div
+                className={`mt-4 rounded-md border px-3 py-2 text-sm ${
+                  selectedConnectorSummary.status === 'error'
+                    ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                }`}
+              >
+                {selectedConnectorSummary.status === 'pending'
+                  ? 'Changes are pending a Trino restart. Restart the container, then run validation to activate the connector.'
+                  : 'Validation failed. Fix the issues below and validate again.'}
+              </div>
+            )}
+
+            {selectedConnectorSummary.status_message && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {selectedConnectorSummary.status_message}
+              </p>
+            )}
+
+            {selectedConnectorSummary.pending_action && (
+              <p className="text-xs text-muted-foreground">
+                Pending action: {formatActionLabel(selectedConnectorSummary.pending_action)}
+              </p>
+            )}
 
             {configLoading && (
               <div className="flex items-center gap-2 py-8 text-muted-foreground">
