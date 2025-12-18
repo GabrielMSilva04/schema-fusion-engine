@@ -99,7 +99,8 @@ async def validate_connectors_endpoint(
     """Validate pending connector operations by checking live Trino catalogs."""
 
     try:
-        connectors = validate_connector_states()
+        connectors_data = validate_connector_states()
+        connectors = [ConnectorInfo(**conn) for conn in connectors_data]
     except TrinoConnectionError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

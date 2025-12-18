@@ -11,7 +11,7 @@ import json
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from src.exceptions.trino import TrinoConnectionError
 
@@ -99,7 +99,8 @@ def _load_connector_state() -> dict[str, dict[str, Any]]:
         return {}
     try:
         with open(state_file, encoding="utf-8") as handle:
-            return json.load(handle)
+            data = json.load(handle)
+        return cast(dict[str, dict[str, Any]], data)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning(f"Failed to read connector state file: {exc}")
         return {}
