@@ -412,9 +412,7 @@ def validate_connectors() -> list[dict[str, Any]]:
     state = _normalize_state(_load_connector_state())
     # If nothing is pending we can short-circuit
     pending_entries = [
-        name
-        for name, entry in state.items()
-        if entry.get("status") in {STATE_PENDING, STATE_ERROR}
+        name for name, entry in state.items() if entry.get("status") in {STATE_PENDING, STATE_ERROR}
     ]
     if not pending_entries:
         return list_connectors()
