@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -136,7 +136,7 @@ def _set_pending_state(
     status_message: str | None = None,
 ) -> None:
     state = _load_connector_state()
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     base_message = status_message or "Awaiting Trino restart to validate changes"
     state[connector_name] = {
         "status": STATE_PENDING,
@@ -155,7 +155,7 @@ def _mark_pending_waiting_for_trino(
 ) -> None:
     """Update pending entries when Trino is unavailable or restarting."""
 
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     trimmed_detail = (error_detail or "").strip()
     if trimmed_detail and len(trimmed_detail) > 200:
         trimmed_detail = f"{trimmed_detail[:197]}..."
@@ -184,7 +184,7 @@ def _update_state_entry(connector_name: str, **updates: Any) -> None:
     state = _load_connector_state()
     entry = state.setdefault(connector_name, {})
     entry.update(updates)
-    entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+    entry["updated_at"] = datetime.now(UTC).isoformat()
     _save_connector_state(state)
 
 
@@ -432,7 +432,7 @@ def validate_connectors() -> list[dict[str, Any]]:
         _mark_pending_waiting_for_trino(state, error_detail or str(exc))
         return list_connectors()
 
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     for connector_name, entry in state.items():
         if entry.get("status") not in {STATE_PENDING, STATE_ERROR}:
             continue

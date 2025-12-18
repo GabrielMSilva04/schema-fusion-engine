@@ -18,8 +18,10 @@ from src.core.infrastructure.connectors import (
     enable_connector,
     get_connector_config,
     list_connectors,
-    validate_connectors as validate_connector_states,
     update_connector,
+)
+from src.core.infrastructure.connectors import (
+    validate_connectors as validate_connector_states,
 )
 from src.core.middleware.auth import APIKeyDep
 from src.core.monitoring.events import activity_events
