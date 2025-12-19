@@ -71,7 +71,7 @@ export function Discovery() {
 
   // Filter catalogs based on search
   const filteredCatalogs = useMemo(() => {
-    if (!catalogsData) return []
+    if (!catalogsData?.catalogs || !Array.isArray(catalogsData.catalogs)) return []
     return catalogsData.catalogs.filter((catalog) =>
       catalog.toLowerCase().includes(catalogSearch.toLowerCase())
     )
@@ -79,7 +79,7 @@ export function Discovery() {
 
   // Filter schemas based on search
   const filteredSchemas = useMemo(() => {
-    if (!schemasData) return []
+    if (!schemasData?.schemas || !Array.isArray(schemasData.schemas)) return []
     return schemasData.schemas.filter((schema) =>
       schema.toLowerCase().includes(schemaSearch.toLowerCase())
     )
@@ -87,7 +87,7 @@ export function Discovery() {
 
   // Filter tables based on search
   const filteredTables = useMemo(() => {
-    if (!tablesData) return []
+    if (!tablesData?.tables || !Array.isArray(tablesData.tables)) return []
     return tablesData.tables.filter((table) =>
       table.name.toLowerCase().includes(tableSearch.toLowerCase())
     )

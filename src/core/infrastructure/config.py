@@ -38,6 +38,20 @@ class Settings(BaseSettings):
     redis_password: str = ""  # Redis password (empty = no password)
     redis_socket_connect_timeout: int = 3  # Redis connection timeout in seconds
 
+    # PostgreSQL Configuration (for health checks)
+    postgres_host: str = "localhost"  # PostgreSQL host
+    postgres_port: int = 5432  # PostgreSQL port
+    postgres_user: str = "postgres"  # PostgreSQL user
+    postgres_password: str = "postgres"  # PostgreSQL password
+    postgres_database: str = "postgres"  # PostgreSQL database name
+
+    # MongoDB Configuration (for health checks)
+    mongo_host: str = "localhost"  # MongoDB host
+    mongo_port: int = 27017  # MongoDB port
+    mongo_user: str = "trino"  # MongoDB username
+    mongo_password: str = "trino"  # MongoDB password
+    mongo_auth_source: str = "admin"  # MongoDB authentication database
+
     # Rate Limiting Configuration
     rate_limit_enabled: bool = True  # Enable rate limiting
     rate_limit_per_minute: int = 60  # Requests per minute per IP
