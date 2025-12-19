@@ -18,6 +18,12 @@ from datetime import datetime, timedelta
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
+# Test IP addresses for sample data (RFC 1918 private IP ranges)
+# These are intentionally hardcoded for test data purposes only
+TEST_IP_ADDRESS_1 = "192.168.1.1"  # Private network IP for test data
+TEST_IP_ADDRESS_2 = "10.0.0.5"  # Private network IP for test data
+TEST_IP_ADDRESS_3 = "172.16.0.1"  # Private network IP for test data
+
 
 def load_postgres_data():
     """Load test data into PostgreSQL."""
@@ -307,7 +313,7 @@ def load_mongo_data():
                 "userId": "user_001",
                 "eventType": "login",
                 "timestamp": datetime.now() - timedelta(days=1),
-                "metadata": {"ip": "192.168.1.1", "device": "desktop"},
+                "metadata": {"ip": TEST_IP_ADDRESS_1, "device": "desktop"},
             },
             {
                 "userId": "user_001",
@@ -319,7 +325,7 @@ def load_mongo_data():
                 "userId": "user_002",
                 "eventType": "login",
                 "timestamp": datetime.now() - timedelta(hours=5),
-                "metadata": {"ip": "10.0.0.5", "device": "mobile"},
+                "metadata": {"ip": TEST_IP_ADDRESS_2, "device": "mobile"},
             },
         ]
 
@@ -388,7 +394,7 @@ def load_kafka_data():
                 "user_id": "user_001",
                 "event_type": "login",
                 "timestamp": datetime.now().isoformat(),
-                "ip_address": "192.168.1.1",
+                "ip_address": TEST_IP_ADDRESS_1,
                 "device": "desktop",
             },
             {
@@ -402,7 +408,7 @@ def load_kafka_data():
                 "user_id": "user_002",
                 "event_type": "login",
                 "timestamp": datetime.now().isoformat(),
-                "ip_address": "10.0.0.5",
+                "ip_address": TEST_IP_ADDRESS_2,
                 "device": "mobile",
             },
             {
@@ -502,7 +508,7 @@ def load_redis_data():
                     "email": "john.doe@email.com",
                     "login_time": datetime.now().isoformat(),
                     "last_activity": datetime.now().isoformat(),
-                    "ip_address": "192.168.1.1",
+                    "ip_address": TEST_IP_ADDRESS_1,
                 }
             ),
             "session:user_002": json.dumps(
@@ -511,7 +517,7 @@ def load_redis_data():
                     "email": "jane.smith@email.com",
                     "login_time": datetime.now().isoformat(),
                     "last_activity": datetime.now().isoformat(),
-                    "ip_address": "10.0.0.5",
+                    "ip_address": TEST_IP_ADDRESS_2,
                 }
             ),
             "session:user_003": json.dumps(
@@ -520,7 +526,7 @@ def load_redis_data():
                     "email": "mike.taylor@email.com",
                     "login_time": datetime.now().isoformat(),
                     "last_activity": datetime.now().isoformat(),
-                    "ip_address": "172.16.0.1",
+                    "ip_address": TEST_IP_ADDRESS_3,
                 }
             ),
         }

@@ -50,11 +50,11 @@ def check_postgres() -> tuple[bool, str]:
             return False, "PostgreSQL driver (psycopg2) not installed"
 
         conn = psycopg2.connect(
-            host=settings.trino_host,  # Using same host as Trino (localhost in dev)
-            port=5432,
-            user="postgres",
-            password="postgres",
-            database="postgres",
+            host=settings.postgres_host,
+            port=settings.postgres_port,
+            user=settings.postgres_user,
+            password=settings.postgres_password,
+            database=settings.postgres_database,
             connect_timeout=3,
         )
         cur = conn.cursor()
@@ -81,11 +81,11 @@ def check_mongodb() -> tuple[bool, str]:
             return False, "MongoDB driver (pymongo) not installed"
 
         client: MongoClient = MongoClient(
-            host=settings.trino_host,  # Using same host as Trino (localhost in dev)
-            port=27017,
-            username="trino",
-            password="trino",
-            authSource="admin",
+            host=settings.mongo_host,
+            port=settings.mongo_port,
+            username=settings.mongo_user,
+            password=settings.mongo_password,
+            authSource=settings.mongo_auth_source,
             serverSelectionTimeoutMS=3000,
         )
         # Force connection by accessing server info
