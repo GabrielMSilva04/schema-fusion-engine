@@ -39,11 +39,29 @@ export type ConnectorInfo = {
   has_template: boolean
   description?: string
   required: boolean
+  status: 'pending' | 'enabled' | 'disabled' | 'error'
+  pending_action?: 'enable' | 'disable' | 'update' | null
+  status_message?: string | null
+  last_validated_at?: string | null
 }
 
 export type ConnectorsResponse = {
   connectors: ConnectorInfo[]
   total: number
+}
+
+export type ConnectorConfigResponse = {
+  name: string
+  enabled: boolean
+  properties: Record<string, string>
+}
+
+export type ConnectorOperationResponse = {
+  status: string
+  message: string
+  connector_name: string
+  enabled: boolean
+  restart_required: boolean
 }
 
 export type FusionView = {

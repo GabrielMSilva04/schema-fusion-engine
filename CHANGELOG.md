@@ -7,6 +7,137 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2025-12-19
+
+### Added
+- **Discovery/Data Sources Page** - Complete data source browsing interface
+  - 4-panel browse interface (Catalogs, Schemas, Tables, Details)
+  - Real-time data fetching with React Query
+  - Search and filtering for catalogs, schemas, and tables
+  - Table details view with column information and types
+  - Support for nested MongoDB fields display
+  - Loading states and error handling
+- **Fusion Views Page** - Full implementation of federated view management
+  - List all fusion views with search functionality
+  - View details panel with SQL preview
+  - Create new 2-source fusion views with interactive form
+  - Delete fusion views with confirmation
+  - Column matching interface with confidence scores
+  - Join key selection for data source relationships
+  - Support for nested MongoDB fields in joins
+- **Query Editor Enhancements** - Advanced SQL query interface
+  - CodeMirror integration with SQL syntax highlighting
+  - SQL autocompletion for keywords, catalogs, schemas, tables, and columns
+  - Query history with localStorage persistence
+  - Catalog and schema context selection
+  - Query execution with loading states
+  - Results table display with error handling
+  - Query validation and error messages
+- **Test Data Loader** - Development data seeding script
+  - Conditional loading via `LOAD_TEST_DATA` environment variable
+  - PostgreSQL test data (customers table with sample records)
+  - MySQL test data (users table with overlapping data)
+  - MongoDB test data (members collection with nested fields)
+  - Kafka test data (user_events and order_events topics)
+  - Redis test data (user session data)
+  - Automatic topic creation for Kafka
+  - Retry logic for database connections
+  - Comprehensive documentation in `docs/test-data.md`
+- **Reusable UI Components** - Atomic selector components
+  - `CatalogSelector` - Dropdown for selecting catalogs
+  - `SchemaSelector` - Dropdown for selecting schemas (catalog-dependent)
+  - `TableSelector` - Dropdown for selecting tables (schema-dependent)
+  - `ColumnSelector` - Dropdown for selecting columns with type information
+  - `DataSourceSelector` - Composite component combining catalog/schema/table
+  - `CreateFusionViewForm` - Form for creating fusion views
+  - Support for nested MongoDB fields in column selection
+- **Connector Management UI** - Complete UI for managing Trino connectors
+  - Connector list with status badges (enabled, disabled, pending, error)
+  - Enable/disable connectors with configuration forms
+  - Update connector properties with validation
+  - Automatic validation of pending connector operations
+  - Real-time status updates and feedback
+  - Template availability indicators
+  - Required connector markers
+- **Gateway Service** - Nginx reverse proxy for unified access
+  - Single entry point on port 80
+  - API proxying (`/api/` → backend)
+  - UI proxying (all other routes → frontend)
+  - WebSocket support for hot reload
+  - Proper header forwarding for API authentication
+- **Connector State Management** - Persistent connector state tracking
+  - State persistence in `connector_state.json`
+  - Pending action tracking (enable, disable, update)
+  - Validation against live Trino catalogs
+  - Error state handling with retry logic
+  - Last validated timestamp tracking
+- **Environment Configuration** - Improved environment management
+  - `env.example.dev` - Development-specific configuration
+  - `env.example.prod` - Production-specific configuration
+  - Clear separation of dev/prod settings
+  - Database credentials configuration (PostgreSQL, MongoDB, MySQL, Redis)
+  - Health check configuration for connectors
+- **API Type Definitions** - Comprehensive TypeScript types
+  - `discovery.ts` - Types for Discovery API responses
+  - `fusion.ts` - Types for Fusion Views API
+  - Enhanced `api.ts` with connector types
+  - Type-safe API client integration
+- **Properties File Handling** - Improved connector configuration management
+  - Proper escaping of special characters in properties files
+  - Support for newlines and backslashes in values
+  - Safe file operations with path validation
+  - Default properties from templates
+
+### Changed
+- **Security Improvements** - Enhanced security posture
+  - Moved hardcoded passwords to environment variables
+  - Replaced MD5 hashing with SHA-256 for cache keys
+  - Extracted hardcoded IP addresses to constants
+  - Added security hotspot fixes throughout codebase
+- **API Error Handling** - Enhanced error handling in connector endpoints
+  - Added catch-all exception handler in validate endpoint
+  - Improved error messages and logging
+  - Better HTTP status code mapping
+  - Defensive array checks in UI components
+- **Code Quality** - Reduced cognitive complexity and improved maintainability
+  - Refactored `validate_connectors()` function (reduced from 22 to <15)
+  - Extracted helper functions for state management
+  - Fixed nested ternary operations in UI
+  - Improved React key usage (removed array indices)
+  - Made React component props readonly
+  - Reduced cognitive complexity in `column-selector.tsx` and `fusion.py`
+  - Fixed duplicate branches in fusion view generation
+- **Docker Compose** - Enhanced container configuration
+  - Gateway service for unified access
+  - API volume mount for connector properties access
+  - Updated UI API URL to use relative path for gateway compatibility
+  - Removed Google Sheets credentials volume mount (use env vars instead)
+  - Improved health checks and service dependencies
+- **Query Execution** - Enhanced SQL generation
+  - Proper quoting for nested MongoDB fields (e.g., `m."profile"."fullName"`)
+  - Improved join condition generation with type casting
+  - Better handling of MongoDB ObjectId in joins
+- **Dashboard** - Enhanced monitoring capabilities
+  - Active connectors count display
+  - Fusion views count
+  - Cache statistics (hits, misses, size, hit rate)
+  - Recent activity events feed
+  - Improved error handling and loading states
+
+### Fixed
+- Properties file parsing now handles escaped characters correctly
+- Properties file writing escapes special characters (newlines, backslashes)
+- Missing exception handling in validate connectors endpoint
+- Array index usage in React keys (replaced with unique identifiers)
+- Nested ternary operations extracted for better readability
+- CORS configuration for UI development
+- API key management in localStorage (auto-update from env)
+- Nginx proxy configuration for production UI
+- Database initialization on API startup
+- SQL generation for nested MongoDB fields in fusion views
+- Defensive checks for undefined data in UI components
+- GitHub Actions release workflow changelog extraction
+
 ## [0.15.0] - 2025-12-14
 
 ### Added

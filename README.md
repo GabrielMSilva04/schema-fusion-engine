@@ -26,6 +26,7 @@ The project uses Docker Compose to orchestrate:
 - **CSV Files**: CSV files imported into PostgreSQL (example files in `docker/trino/csv-data/`)
 - **Google Sheets**: Query Google Sheets as tables (requires OAuth2 credentials)
 - **Redis** (port 6379): Caching layer
+- **Gateway** (port 80): Single entrypoint reverse proxy that serves the UI and forwards `/api` requests to FastAPI
 
 ### Middleware (Python)
 
@@ -48,6 +49,8 @@ The project uses Docker Compose to orchestrate:
    ```bash
    docker compose up -d
    ```
+
+  Once the stack is healthy, the gateway exposes the UI at `http://localhost/` and proxies all `/api/*` calls to FastAPI, so you no longer need to remember separate ports in the browser. (The UI container remains reachable on `http://localhost:3000/` if you prefer to bypass the proxy while developing.)
 
 2. **Install Python dependencies:**
 

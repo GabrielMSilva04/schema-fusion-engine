@@ -152,7 +152,7 @@ async def health_detailed() -> dict[str, Any]:
                 "application/json": {
                     "example": {
                         "service": "schemafusion-api",
-                        "version": "0.13.0",
+                        "version": "0.16.0",
                         "connection_pool": {
                             "pool_size": 5,
                             "available": 3,
@@ -190,7 +190,7 @@ async def stats() -> dict[str, Any]:
     """
     stats_data: dict[str, Any] = {
         "service": "schemafusion-api",
-        "version": "0.13.0",
+        "version": "0.16.0",
     }
 
     # Connection pool stats

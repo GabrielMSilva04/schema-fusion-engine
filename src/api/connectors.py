@@ -20,14 +20,19 @@ from src.core.infrastructure.connectors import (
     list_connectors,
     update_connector,
 )
+from src.core.infrastructure.connectors import (
+    validate_connectors as validate_connector_states,
+)
 from src.core.middleware.auth import APIKeyDep
 from src.core.monitoring.events import activity_events
+from src.exceptions.trino import TrinoConnectionError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/connectors", tags=["connectors"])
 
 
 @router.get("/", response_model=ConnectorListResponse)
+@router.get("", response_model=ConnectorListResponse, include_in_schema=False)
 async def list_connectors_endpoint(
     api_key: APIKeyDep,
     request_id: str = Depends(get_request_id),
@@ -85,6 +90,30 @@ async def get_connector_config_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to get connector config: {str(exc)}",
         ) from exc
+
+
+@router.post("/validate", response_model=ConnectorListResponse)
+async def validate_connectors_endpoint(
+    api_key: APIKeyDep,
+) -> ConnectorListResponse:
+    """Validate pending connector operations by checking live Trino catalogs."""
+
+    try:
+        connectors_data = validate_connector_states()
+        connectors = [ConnectorInfo(**conn) for conn in connectors_data]
+    except TrinoConnectionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.error(f"Failed to validate connectors: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to validate connectors: {str(exc)}",
+        ) from exc
+
+    return ConnectorListResponse(connectors=connectors, total=len(connectors))
 
 
 @router.post("/{connector_name}/enable", response_model=ConnectorResponse)

@@ -22,7 +22,7 @@ export function Dashboard() {
   } = useRecentEvents(10)
 
   const activeConnectors =
-	connectors?.filter((c: ConnectorInfo) => c.enabled).length ?? 0
+    connectors?.filter((c: ConnectorInfo) => c.status === 'enabled').length ?? 0
   const fusionViewCount = views?.length ?? 0
   const cacheHitRate =
     typeof cacheStats?.hit_rate === 'number'

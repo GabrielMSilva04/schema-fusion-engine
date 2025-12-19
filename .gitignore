@@ -231,3 +231,4 @@ docker/trino/gsheets-credentials.json
 # Ignore all .properties files but keep .properties.example files
 docker/trino/catalog/*.properties
 !docker/trino/catalog/*.properties.example
+docker/trino/catalog/connector_state.json

@@ -1,6 +1,6 @@
 """Request and Response models for connector management API."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,22 @@ class ConnectorInfo(BaseModel):
     has_template: bool = Field(..., description="Whether a template file exists")
     description: str | None = Field(None, description="Connector description")
     required: bool = Field(False, description="Whether this connector is required")
+    status: Literal["pending", "enabled", "disabled", "error"] = Field(
+        "disabled",
+        description="Lifecycle status including pending and error states",
+    )
+    pending_action: Literal["enable", "disable", "update", None] = Field(
+        None,
+        description="Last requested action waiting for validation",
+    )
+    status_message: str | None = Field(
+        None,
+        description="Additional context for the current status",
+    )
+    last_validated_at: str | None = Field(
+        None,
+        description="ISO-8601 timestamp of the last successful validation",
+    )
 
 
 class ConnectorListResponse(BaseModel):

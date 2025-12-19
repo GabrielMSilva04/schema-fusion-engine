@@ -180,8 +180,6 @@ services:
       - "${TRINO_PORT:-8080}:8080"
     volumes:
       - ./docker/trino:/etc/trino
-      # Google Sheets credentials
-      - ./docker/trino/gsheets-credentials.json:/etc/trino/gsheets-credentials.json:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -315,6 +313,8 @@ services:
     networks:
       - schemafusion-net
     restart: unless-stopped
+    volumes:
+      - ./docker/trino/catalog:/etc/trino/catalog
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
       interval: 30s
@@ -488,13 +488,13 @@ services:
       - schemafusion-net
     restart: unless-stopped
     environment:
-      - VITE_API_URL=http://localhost:${API_PORT:-8000}
+      - VITE_API_URL=/api
       - UI_MODE=${UI_MODE:-prod}
       - VITE_API_KEY=${API_KEY:-test-key-change-in-production}
     # Healthcheck works in prod mode (nginx)
     # In dev mode, Vite handles its own health
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5173/"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:5173/"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -511,6 +511,22 @@ services:
       - ./schema-fusion-ui/postcss.config.js:/app/postcss.config.js
       # Exclude node_modules to use container's version
       - /app/node_modules
+
+  gateway:
+    image: nginx:alpine
+    container_name: schemafusion-gateway
+    depends_on:
+      ui:
+        condition: service_started
+      api:
+        condition: service_healthy
+    ports:
+      - "${GATEWAY_PORT:-80}:80"
+    networks:
+      - schemafusion-net
+    restart: unless-stopped
+    volumes:
+      - ./docker/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
 
 networks:

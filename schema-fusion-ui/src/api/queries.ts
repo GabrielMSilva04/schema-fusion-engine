@@ -1,12 +1,14 @@
 // TanStack Query hooks for API calls
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import { apiClient } from './client'
 import type {
   ApiError,
   CacheStatsResponse,
   CatalogResponse,
+  ConnectorConfigResponse,
   ConnectorInfo,
+  ConnectorOperationResponse,
   ConnectorsResponse,
   FusionView,
   FusionViewsResponse,
@@ -86,6 +88,99 @@ export function useConnectors() {
     queryFn: async () => {
       const response = await apiClient.get<ConnectorsResponse>('/connectors')
       return response.data.connectors
+    },
+  })
+}
+
+export function useConnectorConfig(connectorName?: string | null) {
+  return useQuery<ConnectorConfigResponse>({
+    queryKey: ['connector-config', connectorName],
+    queryFn: async () => {
+      const response = await apiClient.get<ConnectorConfigResponse>(
+        `/connectors/${connectorName}`,
+      )
+      return response.data
+    },
+    enabled: Boolean(connectorName),
+    staleTime: 30_000,
+  })
+}
+
+type ConnectorMutationPayload = {
+  connectorName: string
+  properties?: Record<string, string>
+}
+
+const invalidateConnectorQueries = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  connectorName: string,
+) => {
+  queryClient.invalidateQueries({ queryKey: ['connectors'] })
+  queryClient.invalidateQueries({ queryKey: ['connector-config', connectorName] })
+  queryClient.invalidateQueries({ queryKey: ['recent-events'] })
+}
+
+export function useEnableConnector() {
+  const queryClient = useQueryClient()
+  return useMutation<ConnectorOperationResponse, AxiosError<ApiError>, ConnectorMutationPayload>({
+    mutationFn: async ({ connectorName, properties }) => {
+      const response = await apiClient.post<ConnectorOperationResponse>(
+        `/connectors/${connectorName}/enable`,
+        {
+          properties: properties ?? {},
+        },
+      )
+      return response.data
+    },
+    onSuccess: (_, variables) => {
+      invalidateConnectorQueries(queryClient, variables.connectorName)
+    },
+  })
+}
+
+export function useDisableConnector() {
+  const queryClient = useQueryClient()
+  return useMutation<ConnectorOperationResponse, AxiosError<ApiError>, { connectorName: string }>({
+    mutationFn: async ({ connectorName }) => {
+      const response = await apiClient.post<ConnectorOperationResponse>(
+        `/connectors/${connectorName}/disable`,
+      )
+      return response.data
+    },
+    onSuccess: (_, variables) => {
+      invalidateConnectorQueries(queryClient, variables.connectorName)
+    },
+  })
+}
+
+export function useUpdateConnector() {
+  const queryClient = useQueryClient()
+  return useMutation<ConnectorOperationResponse, AxiosError<ApiError>, ConnectorMutationPayload>({
+    mutationFn: async ({ connectorName, properties }) => {
+      const response = await apiClient.put<ConnectorOperationResponse>(
+        `/connectors/${connectorName}`,
+        {
+          properties: properties ?? {},
+        },
+      )
+      return response.data
+    },
+    onSuccess: (_, variables) => {
+      invalidateConnectorQueries(queryClient, variables.connectorName)
+    },
+  })
+}
+
+export function useValidateConnectors() {
+  const queryClient = useQueryClient()
+  return useMutation<ConnectorsResponse, AxiosError<ApiError>, void>({
+    mutationFn: async () => {
+      const response = await apiClient.post<ConnectorsResponse>('/connectors/validate')
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connectors'] })
+      queryClient.invalidateQueries({ queryKey: ['recent-events'] })
     },
   })
 }
