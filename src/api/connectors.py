@@ -106,6 +106,12 @@ async def validate_connectors_endpoint(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
+    except Exception as exc:
+        logger.error(f"Failed to validate connectors: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to validate connectors: {str(exc)}",
+        ) from exc
 
     return ConnectorListResponse(connectors=connectors, total=len(connectors))
 
