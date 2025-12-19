@@ -47,7 +47,8 @@ export function ColumnSelector({
     colName: string,
     rowType: string,
   ): Array<{ name: string; type: string }> => {
-    const rowMatch = rowType.match(/row\(([^)]+)\)/)
+    const rowRegex = /row\(([^)]+)\)/
+    const rowMatch = rowRegex.exec(rowType)
     if (!rowMatch) return []
 
     const fields = rowMatch[1].split(',').map((f) => f.trim())
