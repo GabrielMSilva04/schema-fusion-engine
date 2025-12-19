@@ -89,7 +89,7 @@ class RedisQueryCache:
             "schema": schema,
         }
         key_str = json.dumps(key_data, sort_keys=True)
-        key_hash = hashlib.md5(key_str.encode()).hexdigest()
+        key_hash = hashlib.sha256(key_str.encode()).hexdigest()
         return f"{self.key_prefix}{key_hash}"
 
     def _is_connected(self) -> bool:

@@ -31,6 +31,15 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("SchemaFusion API starting up...")
 
+    # Initialize database
+    try:
+        from src.core.infrastructure.models import init_db
+
+        init_db()
+        logger.info("Database initialized successfully")
+    except Exception as exc:
+        logger.error(f"Failed to initialize database: {exc}")
+
     # Setup signal handlers for graceful shutdown
     def signal_handler(signum, frame):
         logger.info(f"Received signal {signum}, initiating graceful shutdown...")

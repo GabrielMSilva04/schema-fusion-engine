@@ -471,7 +471,7 @@ def generate_cache_key(
         "type_aware": type_aware,
     }
     key_str = json.dumps(key_data, sort_keys=True)
-    return hashlib.md5(key_str.encode()).hexdigest()
+    return hashlib.sha256(key_str.encode()).hexdigest()
 
 
 # Simple in-memory cache for match results

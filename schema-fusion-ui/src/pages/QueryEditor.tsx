@@ -306,7 +306,7 @@ export function QueryEditor() {
   }
 
   const catalogCompletions = useMemo<Completion[]>(() => {
-    if (!catalogs?.length) {
+    if (!Array.isArray(catalogs) || !catalogs.length) {
       return []
     }
     return catalogs.map((name) => ({
@@ -432,7 +432,7 @@ export function QueryEditor() {
                   disabled={catalogsLoading || Boolean(catalogsError)}
                 >
                   <option value="">Auto-detect</option>
-                  {(catalogs ?? []).map((item) => (
+                  {Array.isArray(catalogs) && catalogs.map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>
