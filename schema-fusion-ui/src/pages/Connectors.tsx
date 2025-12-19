@@ -210,7 +210,7 @@ export function Connectors() {
       <div className="grid gap-4 md:grid-cols-2">
         {isLoading &&
           Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="rounded-lg border bg-card p-5">
+            <div key={`connector-skeleton-${index}`} className="rounded-lg border bg-card p-5">
               <div className="h-6 w-1/3 animate-pulse rounded bg-muted" />
               <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-muted" />
               <div className="mt-6 h-10 w-24 animate-pulse rounded bg-muted" />
@@ -367,16 +367,17 @@ export function Connectors() {
                     </Button>
                   )}
                   <Button onClick={handleSave} disabled={saving || configLoading}>
-                    {saving ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Saving...
-                      </span>
-                    ) : connectorConfig.enabled ? (
-                      'Save Changes'
-                    ) : (
-                      'Enable Connector'
-                    )}
+                    {(() => {
+                      if (saving) {
+                        return (
+                          <span className="flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Saving...
+                          </span>
+                        )
+                      }
+                      return connectorConfig.enabled ? 'Save Changes' : 'Enable Connector'
+                    })()}
                   </Button>
                 </div>
               </div>

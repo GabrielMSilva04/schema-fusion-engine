@@ -219,6 +219,8 @@ def read_properties_file(file_path: Path) -> dict[str, str]:
             # Parse key=value
             if "=" in line:
                 key, value = line.split("=", 1)
+                # Unescape common escape sequences
+                value = value.replace("\\n", "\n").replace("\\\\", "\\")
                 properties[key.strip()] = value.strip()
     return properties
 
@@ -230,7 +232,11 @@ def write_properties_file(file_path: Path, properties: dict[str, Any]) -> None:
 
     with open(file_path, "w", encoding="utf-8") as f:
         for key, value in properties.items():
-            f.write(f"{key}={value}\n")
+            # Convert value to string and escape special characters
+            value_str = str(value)
+            # Escape newlines and backslashes for properties file format
+            value_str = value_str.replace("\\", "\\\\").replace("\n", "\\n")
+            f.write(f"{key}={value_str}\n")
 
 
 def is_connector_enabled(connector_name: str) -> bool:
@@ -407,6 +413,91 @@ def update_connector(connector_name: str, properties: dict[str, Any]) -> dict[st
     }
 
 
+def _get_catalog_set() -> tuple[set[str] | None, str | None]:
+    """Get set of available Trino catalogs, or (None, error_detail) if Trino is unavailable."""
+    from src.core.query.trino_client import trino_client  # Local import to avoid cycles
+
+    try:
+        return set(trino_client.get_catalogs()), None
+    except TrinoConnectionError as exc:  # Gracefully handle Trino restarts
+        error_detail = exc.details.get("error") if hasattr(exc, "details") else None
+        logger.warning(
+            "Trino unavailable during connector validation: %s",
+            error_detail or exc,
+        )
+        return None, error_detail or str(exc)
+
+
+def _update_entry_for_enabled_state(
+    entry: dict[str, Any],
+    actual_enabled: bool,
+    now: str,
+) -> None:
+    """Update state entry when requested state is ENABLED."""
+    if actual_enabled:
+        entry.update(
+            {
+                "status": STATE_ENABLED,
+                "pending_action": None,
+                "status_message": None,
+                "last_validated_at": now,
+            }
+        )
+    else:
+        entry.update(
+            {
+                "status": STATE_PENDING,
+                "pending_action": entry.get("pending_action") or ACTION_ENABLE,
+                "status_message": "Awaiting Trino restart to load this connector.",
+                "last_validated_at": now,
+            }
+        )
+
+
+def _update_entry_for_disabled_state(
+    entry: dict[str, Any],
+    actual_enabled: bool,
+    now: str,
+) -> None:
+    """Update state entry when requested state is DISABLED."""
+    if not actual_enabled:
+        entry.update(
+            {
+                "status": STATE_DISABLED,
+                "pending_action": None,
+                "status_message": None,
+                "last_validated_at": now,
+            }
+        )
+    else:
+        entry.update(
+            {
+                "status": STATE_PENDING,
+                "pending_action": entry.get("pending_action") or ACTION_DISABLE,
+                "status_message": "Connector still active in Trino. Restart the engine to unload it.",
+                "last_validated_at": now,
+            }
+        )
+
+
+def _validate_connector_entry(
+    connector_name: str,
+    entry: dict[str, Any],
+    catalog_set: set[str],
+    now: str,
+) -> None:
+    """Validate a single connector entry against actual Trino state."""
+    requested_state = entry.get("requested_state", STATE_ENABLED)
+    actual_enabled = connector_name in catalog_set
+
+    if requested_state == STATE_ENABLED:
+        _update_entry_for_enabled_state(entry, actual_enabled, now)
+    elif requested_state == STATE_DISABLED:
+        _update_entry_for_disabled_state(entry, actual_enabled, now)
+
+    entry["updated_at"] = now
+
+
 def validate_connectors() -> list[dict[str, Any]]:
     """Validate pending connector operations against live Trino catalogs."""
 
@@ -418,17 +509,10 @@ def validate_connectors() -> list[dict[str, Any]]:
     if not pending_entries:
         return list_connectors()
 
-    from src.core.query.trino_client import trino_client  # Local import to avoid cycles
-
-    try:
-        catalog_set = set(trino_client.get_catalogs())
-    except TrinoConnectionError as exc:  # Gracefully handle Trino restarts
-        error_detail = exc.details.get("error") if hasattr(exc, "details") else None
-        logger.warning(
-            "Trino unavailable during connector validation: %s",
-            error_detail or exc,
-        )
-        _mark_pending_waiting_for_trino(state, error_detail or str(exc))
+    catalog_set, error_detail = _get_catalog_set()
+    if catalog_set is None:
+        # Trino unavailable - mark all as waiting
+        _mark_pending_waiting_for_trino(state, error_detail)
         return list_connectors()
 
     now = datetime.now(UTC).isoformat()
@@ -436,49 +520,7 @@ def validate_connectors() -> list[dict[str, Any]]:
         if entry.get("status") not in {STATE_PENDING, STATE_ERROR}:
             continue
 
-        requested_state = entry.get("requested_state", STATE_ENABLED)
-        actual_enabled = connector_name in catalog_set
-
-        if requested_state == STATE_ENABLED:
-            if actual_enabled:
-                entry.update(
-                    {
-                        "status": STATE_ENABLED,
-                        "pending_action": None,
-                        "status_message": None,
-                        "last_validated_at": now,
-                    }
-                )
-            else:
-                entry.update(
-                    {
-                        "status": STATE_PENDING,
-                        "pending_action": entry.get("pending_action") or ACTION_ENABLE,
-                        "status_message": "Awaiting Trino restart to load this connector.",
-                        "last_validated_at": now,
-                    }
-                )
-        elif requested_state == STATE_DISABLED:
-            if not actual_enabled:
-                entry.update(
-                    {
-                        "status": STATE_DISABLED,
-                        "pending_action": None,
-                        "status_message": None,
-                        "last_validated_at": now,
-                    }
-                )
-            else:
-                entry.update(
-                    {
-                        "status": STATE_PENDING,
-                        "pending_action": entry.get("pending_action") or ACTION_DISABLE,
-                        "status_message": "Connector still active in Trino. Restart the engine to unload it.",
-                        "last_validated_at": now,
-                    }
-                )
-
-        entry["updated_at"] = now
+        _validate_connector_entry(connector_name, entry, catalog_set, now)
 
     _save_connector_state(state)
     return list_connectors()
