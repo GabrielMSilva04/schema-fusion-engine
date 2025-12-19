@@ -1,26 +1,3 @@
-{
-  "redis": {
-    "status": "enabled",
-    "requested_state": "enabled",
-    "pending_action": null,
-    "status_message": null,
-    "last_validated_at": "2025-12-18T17:03:47.198831+00:00",
-    "updated_at": "2025-12-18T17:03:47.198831+00:00"
-  },
-  "kafka": {
-    "status": "enabled",
-    "requested_state": "enabled",
-    "pending_action": null,
-    "status_message": null,
-    "last_validated_at": "2025-12-18T17:22:26.943056+00:00",
-    "updated_at": "2025-12-18T17:22:26.943056+00:00"
-  },
-  "mysql": {
-    "status": "enabled",
-    "requested_state": "enabled",
-    "pending_action": null,
-    "status_message": null,
-    "last_validated_at": "2025-12-18T17:34:16.999202+00:00",
-    "updated_at": "2025-12-18T17:34:16.999202+00:00"
-  }
-}
+    {
+      "_documentation": "This is a placeholder for Trino connector runtime state. The actual connector_state.json file is generated and modified at runtime when connectors are enabled, disabled, or validated. Do not store real runtime connector state in version control; instead, ensure this path is ignored (for example via .gitignore), and let the system create the file on first use."
+    }
