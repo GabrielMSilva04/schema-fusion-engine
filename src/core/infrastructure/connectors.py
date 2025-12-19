@@ -50,6 +50,30 @@ ACTION_UPDATE = "update"
 
 # Connector definitions
 CONNECTOR_DEFINITIONS: dict[str, dict[str, Any]] = {
+    "postgres": {
+        "description": "PostgreSQL database connector",
+        "required": True,
+        "template_file": "postgres.properties.example",
+        "properties_file": "postgres.properties",
+        "default_properties": {
+            "connector.name": "postgresql",
+            "connection-url": "jdbc:postgresql://postgres:5432/postgres",
+            "connection-user": "postgres",
+            "connection-password": "postgres",
+        },
+    },
+    "mongo": {
+        "description": "MongoDB NoSQL database connector",
+        "required": True,
+        "template_file": "mongo.properties.example",
+        "properties_file": "mongo.properties",
+        "default_properties": {
+            "connector.name": "mongodb",
+            "mongodb.connection-url": "mongodb://trino:trino@mongo:27017",
+            "mongodb.connection-min-size": "1",
+            "mongodb.connection-max-size": "10",
+        },
+    },
     "mysql": {
         "description": "MySQL database connector",
         "required": False,

@@ -1,0 +1,4 @@
+connector.name=mongodb
+mongodb.connection-url=mongodb://trino:trino@mongo:27017
+mongodb.connection-min-size=1
+mongodb.connection-max-size=10

@@ -171,7 +171,7 @@ export function SchemaMatching() {
     targetCatalog &&
     targetSchema &&
     targetTable &&
-    sourceCatalog !== targetCatalog &&
+    // Allow same catalog, just prevent exact same table
     !(sourceCatalog === targetCatalog && sourceSchema === targetSchema && sourceTable === targetTable)
 
   const getConfidenceColor = (confidence: number) => {
@@ -416,11 +416,10 @@ export function SchemaMatching() {
                       <button
                         key={index}
                         onClick={() => setSelectedMatch(match)}
-                        className={`w-full p-4 rounded-lg border transition-all text-left ${
-                          selectedMatch === match
+                        className={`w-full p-4 rounded-lg border transition-all text-left ${selectedMatch === match
                             ? 'border-purple-500 bg-purple-500/20'
                             : getConfidenceBg(match.confidence)
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex-1">
@@ -507,13 +506,12 @@ export function SchemaMatching() {
                     </div>
                     <div className="w-full bg-gray-700 rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${
-                          selectedMatch.confidence >= 0.9
+                        className={`h-2 rounded-full ${selectedMatch.confidence >= 0.9
                             ? 'bg-emerald-500'
                             : selectedMatch.confidence >= 0.7
                               ? 'bg-yellow-500'
                               : 'bg-orange-500'
-                        }`}
+                          }`}
                         style={{ width: `${selectedMatch.confidence * 100}%` }}
                       />
                     </div>

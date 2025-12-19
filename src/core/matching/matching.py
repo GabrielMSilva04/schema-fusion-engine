@@ -264,6 +264,8 @@ def find_matches(
     for col_a in source_a_cols:
         best_match = None
         best_score = 0.0
+        best_name_score = 0.0
+        best_type_b = ""
 
         type_a = type_map_a.get(col_a, "") if type_map_a else ""
 
@@ -301,11 +303,15 @@ def find_matches(
                 if combined_score > best_score:
                     best_score = combined_score
                     best_match = col_b
+                    best_name_score = name_score
+                    best_type_b = type_map_b.get(col_b, "") if type_map_b else ""
             else:
                 # Schema-based only
                 if schema_score > best_score:
                     best_score = schema_score
                     best_match = col_b
+                    best_name_score = name_score
+                    best_type_b = type_map_b.get(col_b, "") if type_map_b else ""
 
         if best_match and best_score >= threshold:
             match_type = (
@@ -313,12 +319,19 @@ def find_matches(
                 if instance_based and (col_a, best_match) in instance_matches
                 else "schema"
             )
+            # Check if types are compatible for type_match field
+            type_match = None
+            if type_aware and type_map_a and type_map_b and type_a and best_type_b:
+                type_match = are_types_compatible(type_a, best_type_b)
+
             matches.append(
                 {
                     "source_col": col_a,
                     "target_col": best_match,
                     "confidence": round(best_score, 3),
                     "match_type": match_type,
+                    "type_match": type_match,
+                    "similarity_score": round(best_name_score, 3),
                 },
             )
             used_target_cols.add(best_match)
@@ -403,18 +416,31 @@ def match_tables(
                 type_map_b,
             )
 
+        # Format columns with type information
+        source_columns = (
+            [{"name": col, "type": type_map_a.get(col, "unknown")} for col in cols_a]
+            if type_map_a
+            else [{"name": col, "type": "unknown"} for col in cols_a]
+        )
+
+        target_columns = (
+            [{"name": col, "type": type_map_b.get(col, "unknown")} for col in cols_b]
+            if type_map_b
+            else [{"name": col, "type": "unknown"} for col in cols_b]
+        )
+
         result = {
             "source": {
                 "catalog": catalog_a,
                 "schema": schema_a,
                 "table": table_a,
-                "columns": cols_a,
+                "columns": source_columns,
             },
             "target": {
                 "catalog": catalog_b,
                 "schema": schema_b,
                 "table": table_b,
-                "columns": cols_b,
+                "columns": target_columns,
             },
             "matches": matches,
             "match_count": len(matches),
@@ -422,10 +448,10 @@ def match_tables(
         }
 
         # Add detected join keys if found
+        # Use direct mapping format: {source_col: target_col}
         if join_key_a and join_key_b:
             result["detected_join_keys"] = {
-                "source": join_key_a,
-                "target": join_key_b,
+                join_key_a: join_key_b,
             }
 
         return result
