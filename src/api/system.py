@@ -240,9 +240,7 @@ async def stats() -> dict[str, Any]:
         },
     },
 )
-def _create_process_result(
-    process: asyncio.subprocess.Process, stdout: bytes, stderr: bytes
-) -> Any:
+def _create_process_result(process: Any, stdout: bytes | None, stderr: bytes | None) -> Any:
     """Create a result object from subprocess output."""
     return type(
         "Result",
