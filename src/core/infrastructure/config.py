@@ -89,6 +89,11 @@ class Settings(BaseSettings):
         "your-secret-key-change-in-production"  # Cube.js API secret for JWT signing
     )
 
+    # Docker Socket Access (Security Risk - Development Only)
+    # WARNING: Enabling this grants root-level access to the host system
+    # Should be False in production environments
+    docker_socket_enabled: bool = False
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

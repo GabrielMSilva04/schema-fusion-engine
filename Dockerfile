@@ -27,6 +27,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
+    gnupg \
+    lsb-release \
     && curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg \
     && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/debian $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list \
     && apt-get update && apt-get install -y --no-install-recommends \
@@ -34,8 +36,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     docker-compose-plugin \
     && rm -rf /var/lib/apt/lists/*
 
-# Create non-root user first
-RUN useradd -m -u 1000 schemafusion
+# Create non-root user with docker group access
+# Docker group GID typically matches host (usually 984 or 999)
+# We'll create the docker group and add user to it
+RUN groupadd -g 984 docker || groupadd -g 999 docker || groupadd docker && \
+    useradd -m -u 1000 -G docker schemafusion
 
 # Copy installed packages from builder to user's home
 COPY --from=builder /root/.local /home/schemafusion/.local

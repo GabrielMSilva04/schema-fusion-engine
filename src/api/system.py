@@ -248,17 +248,45 @@ async def restart_trino() -> dict[str, Any]:
     after enabling or disabling connectors, as Trino only loads catalog
     configurations on startup.
 
+    ⚠️ SECURITY WARNING: This endpoint requires Docker socket access, which is
+    a security risk. It should be disabled in production environments.
+
     Returns:
         Status of the restart operation
 
     Raises:
+        HTTPException: 503 if Docker socket access is disabled
         HTTPException: 500 if restart fails
     """
+    # Check if Docker socket access is enabled
+    if not settings.docker_socket_enabled:
+        logger.warning("Trino restart requested but Docker socket access is disabled")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Docker socket access is disabled for security reasons. "
+            "To enable (development only), set DOCKER_SOCKET_ENABLED=true. "
+            "For production, restart Trino manually: docker compose restart trino",
+        )
+
     try:
         # Try to restart Trino using docker compose
         # Check if we're running in Docker and have access to docker compose
+        # Use full path to docker in case it's not in PATH
+        docker_cmd = "/usr/bin/docker"
+        docker_compose_cmd = ["/usr/bin/docker", "compose"]
+
+        # Check if docker command exists
+        check_result = subprocess.run(
+            [docker_cmd, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if check_result.returncode != 0:
+            raise FileNotFoundError("Docker CLI not found")
+
         result = subprocess.run(
-            ["docker", "compose", "restart", "trino"],
+            docker_compose_cmd + ["restart", "trino"],
             capture_output=True,
             text=True,
             timeout=30,
@@ -277,7 +305,7 @@ async def restart_trino() -> dict[str, Any]:
             # Fallback: try docker restart directly
             logger.warning(f"docker compose restart failed: {result.stderr}, trying docker restart")
             result = subprocess.run(
-                ["docker", "restart", "schemafusion-trino"],
+                [docker_cmd, "restart", "schemafusion-trino"],
                 capture_output=True,
                 text=True,
                 timeout=30,
