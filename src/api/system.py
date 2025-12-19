@@ -240,6 +240,69 @@ async def stats() -> dict[str, Any]:
         },
     },
 )
+def _create_process_result(
+    process: asyncio.subprocess.Process, stdout: bytes, stderr: bytes
+) -> Any:
+    """Create a result object from subprocess output."""
+    return type(
+        "Result",
+        (),
+        {
+            "returncode": process.returncode,
+            "stdout": stdout.decode("utf-8") if stdout else "",
+            "stderr": stderr.decode("utf-8") if stderr else "",
+        },
+    )()
+
+
+async def _check_docker_cli(docker_cmd: str) -> None:
+    """Check if Docker CLI is available."""
+    check_process = await asyncio.create_subprocess_exec(
+        docker_cmd,
+        "--version",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    _, _ = await asyncio.wait_for(check_process.communicate(), timeout=5.0)
+    if check_process.returncode != 0:
+        raise FileNotFoundError("Docker CLI not found")
+
+
+async def _restart_with_docker_compose(
+    docker_compose_cmd: list[str], work_dir: Path
+) -> tuple[int, str, str]:
+    """Restart Trino using docker compose."""
+    result_process = await asyncio.create_subprocess_exec(
+        *docker_compose_cmd,
+        "restart",
+        "trino",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        cwd=work_dir,
+    )
+    result_stdout, result_stderr = await asyncio.wait_for(
+        result_process.communicate(), timeout=30.0
+    )
+    result = _create_process_result(result_process, result_stdout, result_stderr)
+    return result.returncode, result.stdout, result.stderr
+
+
+async def _restart_with_docker_restart(docker_cmd: str) -> tuple[int, str, str]:
+    """Restart Trino using docker restart directly."""
+    fallback_process = await asyncio.create_subprocess_exec(
+        docker_cmd,
+        "restart",
+        "schemafusion-trino",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    fallback_stdout, fallback_stderr = await asyncio.wait_for(
+        fallback_process.communicate(), timeout=30.0
+    )
+    result = _create_process_result(fallback_process, fallback_stdout, fallback_stderr)
+    return result.returncode, result.stdout, result.stderr
+
+
 async def restart_trino() -> dict[str, Any]:
     """
     Restart Trino container to reload connector configurations.
@@ -274,85 +337,40 @@ async def restart_trino() -> dict[str, Any]:
         # Use full path to docker in case it's not in PATH
         docker_cmd = "/usr/bin/docker"
         docker_compose_cmd = ["/usr/bin/docker", "compose"]
+        work_dir = Path(__file__).parent.parent.parent.parent
 
         # Check if docker command exists
-        check_process = await asyncio.create_subprocess_exec(
-            docker_cmd,
-            "--version",
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        check_stdout, check_stderr = await asyncio.wait_for(
-            check_process.communicate(), timeout=5.0
-        )
-        if check_process.returncode != 0:
-            raise FileNotFoundError("Docker CLI not found")
+        await _check_docker_cli(docker_cmd)
 
-        result_process = await asyncio.create_subprocess_exec(
-            *docker_compose_cmd,
-            "restart",
-            "trino",
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            cwd=Path(__file__).parent.parent.parent.parent,
+        # Try docker compose restart first
+        returncode, stdout, stderr = await _restart_with_docker_compose(
+            docker_compose_cmd, work_dir
         )
-        result_stdout, result_stderr = await asyncio.wait_for(
-            result_process.communicate(), timeout=30.0
-        )
-        result = type(
-            "Result",
-            (),
-            {
-                "returncode": result_process.returncode,
-                "stdout": result_stdout.decode("utf-8") if result_stdout else "",
-                "stderr": result_stderr.decode("utf-8") if result_stderr else "",
-            },
-        )()
-
-        if result.returncode == 0:
+        if returncode == 0:
             logger.info("Trino restart initiated successfully")
             return {
                 "status": "success",
                 "message": "Trino restart initiated",
                 "trino_status": "restarting",
-                "output": result.stdout.strip(),
+                "output": stdout.strip(),
             }
-        else:
-            # Fallback: try docker restart directly
-            logger.warning(f"docker compose restart failed: {result.stderr}, trying docker restart")
-            fallback_process = await asyncio.create_subprocess_exec(
-                docker_cmd,
-                "restart",
-                "schemafusion-trino",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            fallback_stdout, fallback_stderr = await asyncio.wait_for(
-                fallback_process.communicate(), timeout=30.0
-            )
-            result = type(
-                "Result",
-                (),
-                {
-                    "returncode": fallback_process.returncode,
-                    "stdout": fallback_stdout.decode("utf-8") if fallback_stdout else "",
-                    "stderr": fallback_stderr.decode("utf-8") if fallback_stderr else "",
-                },
-            )()
 
-            if result.returncode == 0:
-                logger.info("Trino restart initiated via docker restart")
-                return {
-                    "status": "success",
-                    "message": "Trino restart initiated",
-                    "trino_status": "restarting",
-                    "output": result.stdout.strip(),
-                }
-            else:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"Failed to restart Trino: {result.stderr}",
-                )
+        # Fallback: try docker restart directly
+        logger.warning(f"docker compose restart failed: {stderr}, trying docker restart")
+        returncode, stdout, stderr = await _restart_with_docker_restart(docker_cmd)
+        if returncode == 0:
+            logger.info("Trino restart initiated via docker restart")
+            return {
+                "status": "success",
+                "message": "Trino restart initiated",
+                "trino_status": "restarting",
+                "output": stdout.strip(),
+            }
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to restart Trino: {stderr}",
+        )
 
     except TimeoutError:
         logger.error("Trino restart command timed out")

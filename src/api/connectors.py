@@ -443,7 +443,7 @@ def _test_redis_service(redis_nodes: str) -> dict[str, Any]:
             decode_responses=True,
         )
         r.ping()
-        info = r.info("server")
+        info: dict[str, Any] = r.info("server")  # type: ignore[assignment]
         version = info.get("redis_version", "unknown")
         r.close()
 
