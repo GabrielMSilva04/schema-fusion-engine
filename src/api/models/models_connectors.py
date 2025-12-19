@@ -61,6 +61,15 @@ class UpdateConnectorRequest(BaseModel):
     properties: dict[str, Any] = Field(..., description="Connector properties to update")
 
 
+class TestServiceRequest(BaseModel):
+    """Request model for testing service connectivity."""
+
+    properties: dict[str, Any] = Field(
+        ...,
+        description="Connector properties to use for testing (connection URL, credentials, etc.)",
+    )
+
+
 class ConnectorResponse(BaseModel):
     """Response model for connector operations."""
 

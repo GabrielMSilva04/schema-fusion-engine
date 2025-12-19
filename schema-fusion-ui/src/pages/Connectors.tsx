@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, Loader2, Plug, Settings2 } from 'lucide-react'
+import { AlertCircle, Loader2, Plug, Settings2, RefreshCw, Wifi } from 'lucide-react'
 import {
   useConnectors,
   useConnectorConfig,
@@ -7,6 +7,8 @@ import {
   useEnableConnector,
   useValidateConnectors,
   useUpdateConnector,
+  useRestartTrino,
+  useTestService,
 } from '@/api/queries'
 import type { ConnectorInfo } from '@/types/api'
 import { Button } from '@/components/ui/button'
@@ -97,6 +99,8 @@ export function Connectors() {
   const updateMutation = useUpdateConnector()
   const disableMutation = useDisableConnector()
   const validateMutation = useValidateConnectors()
+  const restartTrinoMutation = useRestartTrino()
+  const testServiceMutation = useTestService()
 
   useEffect(() => {
     if (connectorConfig) {
@@ -180,6 +184,31 @@ export function Connectors() {
 
   const saving = enableMutation.isPending || updateMutation.isPending
   const disabling = disableMutation.isPending
+  const testingService = testServiceMutation.isPending
+
+  const handleTestService = async () => {
+    if (!selectedConnector || !connectorConfig) return
+    try {
+      const result = await testServiceMutation.mutateAsync({
+        connectorName: selectedConnector,
+        properties: formValues,
+      })
+      if (result.success) {
+        setFeedback({
+          type: 'success',
+          message: result.message || `Service '${selectedConnector}' is reachable and accessible`,
+        })
+      } else {
+        setFeedback({
+          type: 'error',
+          message: result.error || result.message || 'Service connectivity test failed',
+        })
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to test service connectivity'
+      setFeedback({ type: 'error', message: errorMessage })
+    }
+  }
 
   if (error) {
     const message = error instanceof Error ? error.message : 'Unable to load connectors'
@@ -196,6 +225,25 @@ export function Connectors() {
     )
   }
 
+  const handleRestartTrino = async () => {
+    try {
+      await restartTrinoMutation.mutateAsync()
+      setFeedback({
+        type: 'success',
+        message: 'Trino restart initiated. Connectors will be reloaded shortly.',
+      })
+      // Auto-validate after a delay to check connector status
+      setTimeout(() => {
+        validateMutation.mutate()
+      }, 5000)
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to restart Trino',
+      })
+    }
+  }
+
   return (
     <div className="container mx-auto p-8">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -205,6 +253,24 @@ export function Connectors() {
             Enable, disable, and configure Trino connectors that power SchemaFusion
           </p>
         </div>
+        <Button
+          onClick={handleRestartTrino}
+          disabled={restartTrinoMutation.isPending}
+          variant="outline"
+          className="gap-2"
+        >
+          {restartTrinoMutation.isPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Restarting...
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-4 w-4" />
+              Restart Trino
+            </>
+          )}
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -366,6 +432,24 @@ export function Connectors() {
                       )}
                     </Button>
                   )}
+                  <Button
+                    onClick={handleTestService}
+                    disabled={testingService || configLoading || !connectorConfig}
+                    variant="outline"
+                    className="gap-2"
+                  >
+                    {testingService ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Testing...
+                      </>
+                    ) : (
+                      <>
+                        <Wifi className="h-4 w-4" />
+                        Test Connectivity
+                      </>
+                    )}
+                  </Button>
                   <Button onClick={handleSave} disabled={saving || configLoading}>
                     {(() => {
                       if (saving) {

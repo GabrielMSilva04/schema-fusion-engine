@@ -186,6 +186,75 @@ export function useValidateConnectors() {
 }
 
 /**
+ * Restart Trino service to reload connector configurations
+ */
+export function useRestartTrino() {
+  const queryClient = useQueryClient()
+  return useMutation<{ status: string; message: string; trino_status: string }, AxiosError<ApiError>, void>({
+    mutationFn: async () => {
+      const response = await apiClient.post<{ status: string; message: string; trino_status: string }>(
+        '/system/trino/restart',
+      )
+      return response.data
+    },
+    onSuccess: () => {
+      // Invalidate connectors after restart to refresh status
+      queryClient.invalidateQueries({ queryKey: ['connectors'] })
+      queryClient.invalidateQueries({ queryKey: ['catalogs'] })
+      queryClient.invalidateQueries({ queryKey: ['recent-events'] })
+    },
+  })
+}
+
+/**
+ * Test connector connectivity (via Trino)
+ */
+export function useTestConnector() {
+  const queryClient = useQueryClient()
+  return useMutation<
+    { success: boolean; message: string; error?: string; connector: string; [key: string]: any },
+    AxiosError<ApiError>,
+    string
+  >({
+    mutationFn: async (connectorName: string) => {
+      const response = await apiClient.post<{
+        success: boolean
+        message: string
+        error?: string
+        connector: string
+        [key: string]: any
+      }>(`/connectors/${connectorName}/test`)
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connectors'] })
+    },
+  })
+}
+
+/**
+ * Test service connectivity (direct connection test before enabling connector)
+ */
+export function useTestService() {
+  return useMutation<
+    { success: boolean; message: string; error?: string; connector: string; [key: string]: any },
+    AxiosError<ApiError>,
+    { connectorName: string; properties: Record<string, string> }
+  >({
+    mutationFn: async ({ connectorName, properties }) => {
+      const response = await apiClient.post<{
+        success: boolean
+        message: string
+        error?: string
+        connector: string
+        [key: string]: any
+      }>(`/connectors/${connectorName}/test-service`, { properties })
+      return response.data
+    },
+  })
+}
+
+/**
  * Fetch fusion views
  */
 export function useFusionViews() {

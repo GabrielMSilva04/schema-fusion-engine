@@ -162,7 +162,7 @@ def load_mysql_data():
         # Connect as root to create database
         conn = pymysql.connect(
             host=os.getenv("MYSQL_HOST", "localhost"),
-            port=int(os.getenv("MYSQL_PORT", "3307")),
+            port=int(os.getenv("MYSQL_PORT", "3306")),
             user="root",
             password=os.getenv("MYSQL_ROOT_PASSWORD", "mysql"),
         )

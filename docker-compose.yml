@@ -315,6 +315,9 @@ services:
     restart: unless-stopped
     volumes:
       - ./docker/trino/catalog:/etc/trino/catalog
+      # Mount Docker socket to allow API to restart Trino (requires docker CLI in container)
+      # Note: Read-write access needed to restart containers
+      - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
       interval: 30s
