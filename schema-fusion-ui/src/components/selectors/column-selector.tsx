@@ -42,6 +42,38 @@ export function ColumnSelector({
 
   const columns = data?.columns || []
 
+  // Flatten nested columns (for MongoDB row types)
+  const flattenColumns = (cols: typeof columns): Array<{ name: string; type: string }> => {
+    const result: Array<{ name: string; type: string }> = []
+
+    for (const col of cols) {
+      // Check if it's a row type (MongoDB nested objects)
+      if (col.type.startsWith('row(')) {
+        // Extract nested fields from row(type1, type2, ...)
+        const rowMatch = col.type.match(/row\(([^)]+)\)/)
+        if (rowMatch) {
+          const fields = rowMatch[1].split(',').map(f => f.trim())
+          for (const field of fields) {
+            const [fieldName, fieldType] = field.split(/\s+/)
+            if (fieldName && fieldType) {
+              result.push({
+                name: `${col.name}.${fieldName}`,
+                type: fieldType,
+              })
+            }
+          }
+        }
+      } else {
+        // Regular column
+        result.push(col)
+      }
+    }
+
+    return result
+  }
+
+  const flatColumns = flattenColumns(columns)
+
   return (
     <div className={className}>
       {label && <label className="mb-2 block text-sm font-medium">{label}</label>}
@@ -54,7 +86,7 @@ export function ColumnSelector({
           required={required}
         >
           <option value="">{placeholder}</option>
-          {columns.map((col) => (
+          {flatColumns.map((col) => (
             <option key={col.name} value={col.name}>
               {showType ? `${col.name} (${col.type})` : col.name}
             </option>

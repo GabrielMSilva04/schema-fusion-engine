@@ -110,6 +110,7 @@ def list_fusion_views() -> list[dict[str, Any]]:
                 "sources": view.sources,
                 "matches": view.matches,
                 "join_keys": view.join_keys,
+                "view_sql": view.view_sql,
                 "view_catalog": view.view_catalog,
                 "view_schema": view.view_schema,
                 "enable_type_coercion": view.enable_type_coercion == "true",

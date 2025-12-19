@@ -96,14 +96,28 @@ def generate_view_sql(
         if join_condition:
             # Vertical partitioning (JOIN)
             # Prefer source_a, fallback to source_b with COALESCE
+            # Handle nested MongoDB fields (e.g., profile.fullName)
+            def quote_column(col: str, alias: str) -> str:
+                """Quote column identifier, handling nested fields."""
+                if "." in col and not col.startswith('"'):
+                    # Nested field like profile.fullName - quote each level
+                    parts = col.split(".")
+                    quoted_parts = [f'"{part}"' for part in parts]
+                    return f"{alias}.{'.'.join(quoted_parts)}"
+                return f'{alias}."{col}"'
+
             if source_a_col and source_b_col:
+                col_a = quote_column(source_a_col, "p")
+                col_b = quote_column(source_b_col, "m")
                 select_parts_a.append(
-                    f"COALESCE(p.{source_a_col}, m.{source_b_col}) AS {global_name}",
+                    f'COALESCE({col_a}, {col_b}) AS "{global_name}"',
                 )
             elif source_a_col:
-                select_parts_a.append(f"p.{source_a_col} AS {global_name}")
+                col_a = quote_column(source_a_col, "p")
+                select_parts_a.append(f'{col_a} AS "{global_name}"')
             elif source_b_col:
-                select_parts_a.append(f"m.{source_b_col} AS {global_name}")
+                col_b = quote_column(source_b_col, "m")
+                select_parts_a.append(f'{col_b} AS "{global_name}"')
         else:
             # Horizontal partitioning (UNION ALL)
             # Handle type coercion and missing columns
@@ -292,19 +306,29 @@ def generate_fusion_from_matches(
 
     # Generate join condition with type casting for compatibility
     # MongoDB ObjectId needs to be cast to VARCHAR for comparison with other types
-    join_key_a_expr = f"p.{join_key_a}"
-    join_key_b_expr = f"m.{join_key_b}"
+    # Handle nested MongoDB fields in join keys
+    def quote_join_key(col: str, alias: str) -> str:
+        """Quote join key identifier, handling nested fields."""
+        if "." in col and not col.startswith('"'):
+            # Nested field - quote each level
+            parts = col.split(".")
+            quoted_parts = [f'"{part}"' for part in parts]
+            return f"{alias}.{'.'.join(quoted_parts)}"
+        return f'{alias}."{col}"'
+
+    join_key_a_expr = quote_join_key(join_key_a, "p")
+    join_key_b_expr = quote_join_key(join_key_b, "m")
 
     # If MongoDB is involved, cast ObjectId to VARCHAR
     # Also cast the other side to VARCHAR for compatibility
     if source_b.get("catalog") == "mongo" and join_key_b == "_id":
         # MongoDB _id is ObjectId, cast both to VARCHAR
-        join_key_a_expr = f"CAST(p.{join_key_a} AS VARCHAR)"
-        join_key_b_expr = f"CAST(m.{join_key_b} AS VARCHAR)"
+        join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
+        join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
     elif source_a.get("catalog") == "mongo" and join_key_a == "_id":
         # MongoDB _id is ObjectId, cast both to VARCHAR
-        join_key_a_expr = f"CAST(p.{join_key_a} AS VARCHAR)"
-        join_key_b_expr = f"CAST(m.{join_key_b} AS VARCHAR)"
+        join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
+        join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
 
     join_condition = f"{join_key_a_expr} = {join_key_b_expr}"
 

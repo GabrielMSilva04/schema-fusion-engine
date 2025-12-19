@@ -338,15 +338,41 @@ def load_mongo_data():
 def load_kafka_data():
     """Load test data into Kafka."""
     try:
-        from kafka import KafkaProducer
+        from kafka import KafkaAdminClient, KafkaProducer
+        from kafka.admin import NewTopic
 
         logger.info("Loading Kafka test data...")
 
-        kafka_host = os.getenv("KAFKA_HOST", "localhost")
-        kafka_port = os.getenv("KAFKA_PORT", "9092")
+        kafka_host = os.getenv("KAFKA_HOST", "kafka")
+        # Use internal port 29092 for container-to-container communication
+        kafka_port = os.getenv("KAFKA_INTERNAL_PORT", "29092")
         bootstrap_servers = f"{kafka_host}:{kafka_port}"
 
-        # Create producer (topics will be auto-created)
+        # Create topics explicitly so Trino can discover them
+        admin_client = KafkaAdminClient(
+            bootstrap_servers=bootstrap_servers,
+            client_id="test-data-admin",
+        )
+
+        user_events_topic = "user_events"
+        order_events_topic = "order_events"
+
+        topics = [
+            NewTopic(name=user_events_topic, num_partitions=1, replication_factor=1),
+            NewTopic(name=order_events_topic, num_partitions=1, replication_factor=1),
+        ]
+
+        try:
+            admin_client.create_topics(new_topics=topics, validate_only=False)
+            logger.info(f"Created Kafka topics: {user_events_topic}, {order_events_topic}")
+        except Exception as e:
+            # Topics might already exist, which is fine
+            if "TopicExistsException" not in str(type(e).__name__):
+                logger.warning(f"Topic creation issue (may already exist): {e}")
+
+        admin_client.close()
+
+        # Create producer
         producer = KafkaProducer(
             bootstrap_servers=bootstrap_servers,
             value_serializer=lambda v: json.dumps(v).encode("utf-8"),
@@ -356,8 +382,7 @@ def load_kafka_data():
             retries=3,
         )
 
-        # User events topic
-        user_events_topic = "user_events"
+        # User events
         user_events = [
             {
                 "user_id": "user_001",
@@ -392,8 +417,7 @@ def load_kafka_data():
         for event in user_events:
             producer.send(user_events_topic, key=event["user_id"], value=event)
 
-        # Order events topic
-        order_events_topic = "order_events"
+        # Order events
         order_events = [
             {
                 "order_id": "order_001",
