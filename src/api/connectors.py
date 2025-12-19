@@ -193,10 +193,13 @@ async def test_connector_connectivity_endpoint(
     except HTTPException:
         raise
     except Exception as exc:
-        logger.error(f"Unexpected error testing connector '{connector_name}': {exc}")
+        # Log error without user-controlled data (connector_name is safe, but exc may contain sensitive info)
+        logger.error(
+            "Unexpected error testing connector", exc_info=exc, extra={"connector": connector_name}
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to test connector: {str(exc)}",
+            detail="Failed to test connector",
         ) from exc
 
 
@@ -568,8 +571,13 @@ async def test_service_connectivity_endpoint(
     except HTTPException:
         raise
     except Exception as exc:
-        logger.error(f"Unexpected error testing service connectivity for '{connector_name}': {exc}")
+        # Log error without user-controlled data (connector_name is safe, but exc may contain sensitive info)
+        logger.error(
+            "Unexpected error testing service connectivity",
+            exc_info=exc,
+            extra={"connector": connector_name},
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to test service connectivity: {str(exc)}",
+            detail="Failed to test service connectivity",
         ) from exc

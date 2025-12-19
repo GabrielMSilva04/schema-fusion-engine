@@ -236,7 +236,6 @@ export function useTestConnector() {
  * Test service connectivity (direct connection test before enabling connector)
  */
 export function useTestService() {
-  const queryClient = useQueryClient()
   return useMutation<
     { success: boolean; message: string; error?: string; connector: string; [key: string]: any },
     AxiosError<ApiError>,
