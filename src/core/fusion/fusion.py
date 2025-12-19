@@ -269,6 +269,50 @@ def apply_fusion(view_sql: str, validate: bool = True) -> dict[str, Any]:
         }
 
 
+def _convert_matches_to_mappings(matches: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Convert schema matching results to fusion view mappings format."""
+    return [
+        {
+            "global": match.get("source_col"),  # Use source as global name
+            "source_a": match.get("source_col"),
+            "source_b": match.get("target_col"),
+        }
+        for match in matches
+    ]
+
+
+def _quote_join_key(col: str, alias: str) -> str:
+    """Quote join key identifier, handling nested fields."""
+    if "." in col and not col.startswith('"'):
+        # Nested field - quote each level
+        parts = col.split(".")
+        quoted_parts = [f'"{part}"' for part in parts]
+        return f"{alias}.{'.'.join(quoted_parts)}"
+    return f'{alias}."{col}"'
+
+
+def _build_join_condition(
+    source_a: dict[str, str],
+    source_b: dict[str, str],
+    join_key_a: str,
+    join_key_b: str,
+) -> str:
+    """Build join condition with type casting for MongoDB ObjectId compatibility."""
+    join_key_a_expr = _quote_join_key(join_key_a, "p")
+    join_key_b_expr = _quote_join_key(join_key_b, "m")
+
+    # If MongoDB is involved, cast ObjectId to VARCHAR
+    is_mongo_id_join = (source_b.get("catalog") == "mongo" and join_key_b == "_id") or (
+        source_a.get("catalog") == "mongo" and join_key_a == "_id"
+    )
+    if is_mongo_id_join:
+        # MongoDB _id is ObjectId, cast both to VARCHAR
+        join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
+        join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
+
+    return f"{join_key_a_expr} = {join_key_b_expr}"
+
+
 def generate_fusion_from_matches(
     view_name: str,
     matches: list[dict[str, Any]],
@@ -294,43 +338,10 @@ def generate_fusion_from_matches(
         Dictionary with fusion result
     """
     # Convert matches to mappings format
-    mappings = []
-    for match in matches:
-        mappings.append(
-            {
-                "global": match.get("source_col"),  # Use source as global name
-                "source_a": match.get("source_col"),
-                "source_b": match.get("target_col"),
-            },
-        )
+    mappings = _convert_matches_to_mappings(matches)
 
     # Generate join condition with type casting for compatibility
-    # MongoDB ObjectId needs to be cast to VARCHAR for comparison with other types
-    # Handle nested MongoDB fields in join keys
-    def quote_join_key(col: str, alias: str) -> str:
-        """Quote join key identifier, handling nested fields."""
-        if "." in col and not col.startswith('"'):
-            # Nested field - quote each level
-            parts = col.split(".")
-            quoted_parts = [f'"{part}"' for part in parts]
-            return f"{alias}.{'.'.join(quoted_parts)}"
-        return f'{alias}."{col}"'
-
-    join_key_a_expr = quote_join_key(join_key_a, "p")
-    join_key_b_expr = quote_join_key(join_key_b, "m")
-
-    # If MongoDB is involved, cast ObjectId to VARCHAR
-    # Also cast the other side to VARCHAR for compatibility
-    if source_b.get("catalog") == "mongo" and join_key_b == "_id":
-        # MongoDB _id is ObjectId, cast both to VARCHAR
-        join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
-        join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
-    elif source_a.get("catalog") == "mongo" and join_key_a == "_id":
-        # MongoDB _id is ObjectId, cast both to VARCHAR
-        join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
-        join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
-
-    join_condition = f"{join_key_a_expr} = {join_key_b_expr}"
+    join_condition = _build_join_condition(source_a, source_b, join_key_a, join_key_b)
 
     # Generate SQL
     view_sql = generate_view_sql(

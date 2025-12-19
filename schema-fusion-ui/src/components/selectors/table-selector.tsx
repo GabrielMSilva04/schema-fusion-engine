@@ -8,15 +8,15 @@ import { Loader2 } from 'lucide-react'
 import { fetchTables } from '@/api/discovery'
 
 interface TableSelectorProps {
-  catalog: string
-  schema: string
-  value: string
-  onChange: (table: string) => void
-  label?: string
-  placeholder?: string
-  required?: boolean
-  disabled?: boolean
-  className?: string
+  readonly catalog: string
+  readonly schema: string
+  readonly value: string
+  readonly onChange: (table: string) => void
+  readonly label?: string
+  readonly placeholder?: string
+  readonly required?: boolean
+  readonly disabled?: boolean
+  readonly className?: string
 }
 
 export function TableSelector({

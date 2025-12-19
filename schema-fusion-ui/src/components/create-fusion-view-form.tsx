@@ -7,8 +7,8 @@ import { ColumnSelector } from '@/components/selectors'
 import type { CreateViewRequest } from '@/types/fusion'
 
 interface CreateFusionViewFormProps {
-  onSuccess: () => void
-  onCancel: () => void
+  readonly onSuccess: () => void
+  readonly onCancel: () => void
 }
 
 export function CreateFusionViewForm({
@@ -27,7 +27,7 @@ export function CreateFusionViewForm({
   const [newMatch, setNewMatch] = useState({
     source_col: '',
     target_col: '',
-    confidence: 1.0,
+    confidence: 1,
   })
 
   const createMutation = useMutation({
@@ -43,7 +43,7 @@ export function CreateFusionViewForm({
         ...formData,
         matches: [...formData.matches, { ...newMatch }],
       })
-      setNewMatch({ source_col: '', target_col: '', confidence: 1.0 })
+      setNewMatch({ source_col: '', target_col: '', confidence: 1 })
     }
   }
 
@@ -73,8 +73,11 @@ export function CreateFusionViewForm({
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* View Name */}
       <div>
-        <label className="mb-2 block text-sm font-medium">View Name</label>
+        <label htmlFor="view-name" className="mb-2 block text-sm font-medium">
+          View Name
+        </label>
         <input
+          id="view-name"
           type="text"
           value={formData.view_name}
           onChange={(e) =>
@@ -184,7 +187,7 @@ export function CreateFusionViewForm({
           <div className="mb-3 space-y-2">
             {formData.matches.map((match, index) => (
               <div
-                key={index}
+                key={`${match.source_col}-${match.target_col}-${index}`}
                 className="flex items-center gap-2 rounded-md border border-white/10 bg-black/20 p-3 text-sm"
               >
                 <div className="flex-1">

@@ -183,16 +183,7 @@ export function FusionViews() {
 
         {/* View Details */}
         <div className="rounded-lg border border-white/10 bg-black/30 p-6">
-          {!selectedView ? (
-            <div className="flex h-full items-center justify-center py-12">
-              <div className="text-center">
-                <Code2 className="mx-auto mb-3 h-12 w-12 text-muted-foreground opacity-50" />
-                <p className="text-sm text-muted-foreground">
-                  Select a view to see details
-                </p>
-              </div>
-            </div>
-          ) : (
+          {selectedView ? (
             <div className="space-y-6">
               <div>
                 <h2 className="mb-4 text-lg font-semibold">View Details</h2>
@@ -235,9 +226,9 @@ export function FusionViews() {
                       Data Sources ({selectedView.source_count})
                     </h3>
                     <div className="space-y-2">
-                      {selectedView.sources.map((source, idx) => (
+                      {selectedView.sources.map((source) => (
                         <div
-                          key={idx}
+                          key={`${source.catalog}-${source.schema}-${source.table}-${source.alias || ''}`}
                           className="rounded-md border border-white/10 bg-black/20 p-3 text-sm"
                         >
                           <div className="font-mono">
@@ -265,6 +256,15 @@ export function FusionViews() {
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center py-12">
+              <div className="text-center">
+                <Code2 className="mx-auto mb-3 h-12 w-12 text-muted-foreground opacity-50" />
+                <p className="text-sm text-muted-foreground">
+                  Select a view to see details
+                </p>
               </div>
             </div>
           )}

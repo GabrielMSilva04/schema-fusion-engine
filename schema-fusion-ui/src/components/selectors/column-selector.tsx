@@ -8,17 +8,17 @@ import { Loader2 } from 'lucide-react'
 import { fetchTableInfo } from '@/api/discovery'
 
 interface ColumnSelectorProps {
-  catalog: string
-  schema: string
-  table: string
-  value: string
-  onChange: (column: string) => void
-  label?: string
-  placeholder?: string
-  required?: boolean
-  disabled?: boolean
-  showType?: boolean
-  className?: string
+  readonly catalog: string
+  readonly schema: string
+  readonly table: string
+  readonly value: string
+  readonly onChange: (column: string) => void
+  readonly label?: string
+  readonly placeholder?: string
+  readonly required?: boolean
+  readonly disabled?: boolean
+  readonly showType?: boolean
+  readonly className?: string
 }
 
 export function ColumnSelector({
@@ -42,27 +42,33 @@ export function ColumnSelector({
 
   const columns = data?.columns || []
 
+  // Extract nested fields from MongoDB row type
+  const extractNestedFields = (
+    colName: string,
+    rowType: string,
+  ): Array<{ name: string; type: string }> => {
+    const rowMatch = rowType.match(/row\(([^)]+)\)/)
+    if (!rowMatch) return []
+
+    const fields = rowMatch[1].split(',').map((f) => f.trim())
+    return fields
+      .map((field) => {
+        const [fieldName, fieldType] = field.split(/\s+/)
+        return fieldName && fieldType
+          ? { name: `${colName}.${fieldName}`, type: fieldType }
+          : null
+      })
+      .filter((f): f is { name: string; type: string } => f !== null)
+  }
+
   // Flatten nested columns (for MongoDB row types)
   const flattenColumns = (cols: typeof columns): Array<{ name: string; type: string }> => {
     const result: Array<{ name: string; type: string }> = []
 
     for (const col of cols) {
-      // Check if it's a row type (MongoDB nested objects)
       if (col.type.startsWith('row(')) {
-        // Extract nested fields from row(type1, type2, ...)
-        const rowMatch = col.type.match(/row\(([^)]+)\)/)
-        if (rowMatch) {
-          const fields = rowMatch[1].split(',').map(f => f.trim())
-          for (const field of fields) {
-            const [fieldName, fieldType] = field.split(/\s+/)
-            if (fieldName && fieldType) {
-              result.push({
-                name: `${col.name}.${fieldName}`,
-                type: fieldType,
-              })
-            }
-          }
-        }
+        // Extract nested fields from row type
+        result.push(...extractNestedFields(col.name, col.type))
       } else {
         // Regular column
         result.push(col)

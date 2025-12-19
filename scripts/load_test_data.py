@@ -24,6 +24,19 @@ TEST_IP_ADDRESS_1 = "192.168.1.1"  # Private network IP for test data
 TEST_IP_ADDRESS_2 = "10.0.0.5"  # Private network IP for test data
 TEST_IP_ADDRESS_3 = "172.16.0.1"  # Private network IP for test data
 
+# Test user constants (used across multiple databases)
+TEST_USER_EMAIL_1 = "john.doe@email.com"
+TEST_USER_EMAIL_2 = "jane.smith@email.com"
+TEST_USER_EMAIL_3 = "bob.johnson@email.com"
+TEST_USER_EMAIL_4 = "alice.williams@email.com"
+TEST_USER_EMAIL_5 = "charlie.brown@email.com"
+
+TEST_USER_NAME_1 = "John Doe"
+TEST_USER_NAME_2 = "Jane Smith"
+TEST_USER_NAME_3 = "Bob Johnson"
+TEST_USER_NAME_4 = "Alice Williams"
+TEST_USER_NAME_5 = "Charlie Brown"
+
 
 def load_postgres_data():
     """Load test data into PostgreSQL."""
@@ -59,11 +72,11 @@ def load_postgres_data():
 
         # Insert sample customers
         customers = [
-            ("john.doe@email.com", "John Doe", 32, "USA", "2023-01-15", True),
-            ("jane.smith@email.com", "Jane Smith", 28, "UK", "2023-02-20", False),
-            ("bob.johnson@email.com", "Bob Johnson", 45, "Canada", "2023-03-10", True),
-            ("alice.williams@email.com", "Alice Williams", 35, "Australia", "2023-04-05", False),
-            ("charlie.brown@email.com", "Charlie Brown", 29, "USA", "2023-05-12", True),
+            (TEST_USER_EMAIL_1, TEST_USER_NAME_1, 32, "USA", "2023-01-15", True),
+            (TEST_USER_EMAIL_2, TEST_USER_NAME_2, 28, "UK", "2023-02-20", False),
+            (TEST_USER_EMAIL_3, TEST_USER_NAME_3, 45, "Canada", "2023-03-10", True),
+            (TEST_USER_EMAIL_4, TEST_USER_NAME_4, 35, "Australia", "2023-04-05", False),
+            (TEST_USER_EMAIL_5, TEST_USER_NAME_5, 29, "USA", "2023-05-12", True),
         ]
 
         cur.executemany(
@@ -182,16 +195,16 @@ def load_mysql_data():
         # Insert sample users (some overlap with PostgreSQL customers)
         users = [
             (
-                "john.doe@email.com",
-                "John Doe",
+                TEST_USER_EMAIL_1,
+                TEST_USER_NAME_1,
                 1991,
                 "United States",
                 "2023-01-15 08:00:00",
                 "premium",
             ),
             (
-                "jane.smith@email.com",
-                "Jane Smith",
+                TEST_USER_EMAIL_2,
+                TEST_USER_NAME_2,
                 1995,
                 "United Kingdom",
                 "2023-02-20 10:30:00",
@@ -281,8 +294,8 @@ def load_mongo_data():
         member_docs = [
             {
                 "_id": "user_001",
-                "email": "john.doe@email.com",
-                "profile": {"fullName": "John Doe", "age": 32, "country": "USA"},
+                "email": TEST_USER_EMAIL_1,
+                "profile": {"fullName": TEST_USER_NAME_1, "age": 32, "country": "USA"},
                 "preferences": {"newsletter": True, "notifications": True},
                 "joinDate": datetime(2023, 1, 15),
             },
@@ -479,8 +492,8 @@ def load_kafka_data():
     except Exception as e:
         logger.warning(f"Kafka connection issue: {e}")
         logger.info("Kafka messages will be queued when Kafka becomes available")
-        # Still return True since this is not critical
-        return True
+        # Return False to indicate failure, even though it's non-critical
+        return False
 
 
 def load_redis_data():
@@ -505,7 +518,7 @@ def load_redis_data():
             "session:user_001": json.dumps(
                 {
                     "user_id": "user_001",
-                    "email": "john.doe@email.com",
+                    "email": TEST_USER_EMAIL_1,
                     "login_time": datetime.now().isoformat(),
                     "last_activity": datetime.now().isoformat(),
                     "ip_address": TEST_IP_ADDRESS_1,
@@ -514,7 +527,7 @@ def load_redis_data():
             "session:user_002": json.dumps(
                 {
                     "user_id": "user_002",
-                    "email": "jane.smith@email.com",
+                    "email": TEST_USER_EMAIL_2,
                     "login_time": datetime.now().isoformat(),
                     "last_activity": datetime.now().isoformat(),
                     "ip_address": TEST_IP_ADDRESS_2,

@@ -8,14 +8,14 @@ import { Loader2 } from 'lucide-react'
 import { fetchSchemas } from '@/api/discovery'
 
 interface SchemaSelectorProps {
-  catalog: string
-  value: string
-  onChange: (schema: string) => void
-  label?: string
-  placeholder?: string
-  required?: boolean
-  disabled?: boolean
-  className?: string
+  readonly catalog: string
+  readonly value: string
+  readonly onChange: (schema: string) => void
+  readonly label?: string
+  readonly placeholder?: string
+  readonly required?: boolean
+  readonly disabled?: boolean
+  readonly className?: string
 }
 
 export function SchemaSelector({

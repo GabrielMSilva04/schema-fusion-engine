@@ -6,15 +6,15 @@
 import { CatalogSelector, SchemaSelector, TableSelector } from './selectors'
 
 interface DataSourceSelectorProps {
-  catalog: string
-  schema: string
-  table: string
-  onCatalogChange: (catalog: string) => void
-  onSchemaChange: (schema: string) => void
-  onTableChange: (table: string) => void
-  label?: string
-  required?: boolean
-  className?: string
+  readonly catalog: string
+  readonly schema: string
+  readonly table: string
+  readonly onCatalogChange: (catalog: string) => void
+  readonly onSchemaChange: (schema: string) => void
+  readonly onTableChange: (table: string) => void
+  readonly label?: string
+  readonly required?: boolean
+  readonly className?: string
 }
 
 export function DataSourceSelector({
