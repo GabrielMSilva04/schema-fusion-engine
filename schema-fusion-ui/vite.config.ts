@@ -12,7 +12,10 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    host: '0.0.0.0', // Allow connections from other containers
+    port: 5173, // Match the port exposed in Docker
+    strictPort: true,
+    allowedHosts: ['ui', 'localhost', 'gateway'], // Allow connections from gateway and other containers
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

@@ -25,7 +25,16 @@ def get_catalog_dir() -> Path:
     if docker_path.exists():
         return docker_path
     # Fallback to local development path
-    return Path(__file__).parent.parent.parent.parent / "docker" / "trino" / "catalog"
+    local_path = Path(__file__).parent.parent.parent.parent / "docker" / "trino" / "catalog"
+    # If local path exists, use it (for local dev or if volume mount isn't working)
+    if local_path.exists():
+        return local_path
+    # Last resort: try /app/docker/trino/catalog (container build path)
+    app_path = Path("/app/docker/trino/catalog")
+    if app_path.exists():
+        return app_path
+    # Return docker_path anyway (will be created by volume mount)
+    return docker_path
 
 
 STATE_FILE_NAME = "connector_state.json"
@@ -196,8 +205,19 @@ def _build_status_payload(
 ) -> dict[str, Any]:
     entry = state.get(connector_name)
     default_status = STATE_ENABLED if enabled else STATE_DISABLED
+
+    # If entry exists and has a status, use it (especially for pending state)
+    # Otherwise, use default based on enabled state
+    if entry:
+        status = entry.get("status", default_status)
+        # If there's a pending_action, ensure status is pending
+        if entry.get("pending_action") and status != STATE_PENDING:
+            status = STATE_PENDING
+    else:
+        status = default_status
+
     return {
-        "status": entry.get("status", default_status) if entry else default_status,
+        "status": status,
         "pending_action": entry.get("pending_action") if entry else None,
         "status_message": entry.get("status_message") if entry else None,
         "last_validated_at": entry.get("last_validated_at") if entry else None,

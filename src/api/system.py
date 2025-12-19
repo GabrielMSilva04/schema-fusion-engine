@@ -1,5 +1,8 @@
 """System endpoints for SchemaFusion API."""
 
+import logging
+import subprocess
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
@@ -9,7 +12,8 @@ from src.core.monitoring.health_check import check_all, check_trino
 from src.core.query.query_cache import query_cache
 from src.core.query.trino_client import trino_client
 
-router = APIRouter(tags=["system"])
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/system", tags=["system"])
 
 
 @router.get(
@@ -211,3 +215,103 @@ async def stats() -> dict[str, Any]:
     }
 
     return stats_data
+
+
+@router.post(
+    "/trino/restart",
+    summary="Restart Trino service",
+    description="Restart the Trino container to reload connector configurations. "
+    "This is required after enabling/disabling connectors.",
+    responses={
+        200: {
+            "description": "Trino restart initiated",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "success",
+                        "message": "Trino restart initiated",
+                        "trino_status": "restarting",
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Failed to restart Trino",
+        },
+    },
+)
+async def restart_trino() -> dict[str, Any]:
+    """
+    Restart Trino container to reload connector configurations.
+
+    This endpoint restarts the Trino Docker container, which is necessary
+    after enabling or disabling connectors, as Trino only loads catalog
+    configurations on startup.
+
+    Returns:
+        Status of the restart operation
+
+    Raises:
+        HTTPException: 500 if restart fails
+    """
+    try:
+        # Try to restart Trino using docker compose
+        # Check if we're running in Docker and have access to docker compose
+        result = subprocess.run(
+            ["docker", "compose", "restart", "trino"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            cwd=Path(__file__).parent.parent.parent.parent,
+        )
+
+        if result.returncode == 0:
+            logger.info("Trino restart initiated successfully")
+            return {
+                "status": "success",
+                "message": "Trino restart initiated",
+                "trino_status": "restarting",
+                "output": result.stdout.strip(),
+            }
+        else:
+            # Fallback: try docker restart directly
+            logger.warning(f"docker compose restart failed: {result.stderr}, trying docker restart")
+            result = subprocess.run(
+                ["docker", "restart", "schemafusion-trino"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+
+            if result.returncode == 0:
+                logger.info("Trino restart initiated via docker restart")
+                return {
+                    "status": "success",
+                    "message": "Trino restart initiated",
+                    "trino_status": "restarting",
+                    "output": result.stdout.strip(),
+                }
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=f"Failed to restart Trino: {result.stderr}",
+                )
+
+    except subprocess.TimeoutExpired:
+        logger.error("Trino restart command timed out")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Trino restart command timed out",
+        )
+    except FileNotFoundError:
+        logger.error("Docker command not found. Is Docker installed?")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Docker command not available. Cannot restart Trino.",
+        )
+    except Exception as exc:
+        logger.error(f"Unexpected error restarting Trino: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to restart Trino: {str(exc)}",
+        ) from exc
