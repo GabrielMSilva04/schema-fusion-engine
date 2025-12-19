@@ -35,6 +35,7 @@ COPY --from=builder /root/.local /home/schemafusion/.local
 
 # Copy application code
 COPY src/ ./src/
+COPY scripts/ ./scripts/
 COPY pyproject.toml ./
 COPY README.md* ./
 
@@ -57,4 +58,3 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 # Run the application
 CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
-

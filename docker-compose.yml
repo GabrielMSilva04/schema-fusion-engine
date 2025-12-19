@@ -389,6 +389,10 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+      kafka:
+        condition: service_started
+      redis:
+        condition: service_healthy
     networks:
       - schemafusion-net
     restart: "no"
@@ -396,12 +400,13 @@ services:
       - LOAD_TEST_DATA=${LOAD_TEST_DATA:-false}
       - POSTGRES_HOST=postgres
       - POSTGRES_PORT=5432
-      - POSTGRES_DATABASE=${POSTGRES_DATABASE:-postgres}
-      - POSTGRES_USER=${POSTGRES_USER:-trino}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-trino}
+      - POSTGRES_DATABASE=${POSTGRES_DB:-postgres}
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
-      - MYSQL_DATABASE=${MYSQL_DATABASE:-mysql}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-testdb}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-mysql}
       - MYSQL_USER=${MYSQL_USER:-trino}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-trino}
       - MONGO_HOST=mongo
@@ -409,6 +414,10 @@ services:
       - MONGO_DATABASE=${MONGO_DATABASE:-testdb}
       - MONGO_USER=${MONGO_USER:-trino}
       - MONGO_PASSWORD=${MONGO_PASSWORD:-trino}
+      - KAFKA_HOST=kafka
+      - KAFKA_PORT=9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     profiles:
       - test-data
 
