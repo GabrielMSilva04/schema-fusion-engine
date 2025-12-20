@@ -11,13 +11,7 @@ export interface SystemSettings {
   cache_ttl: number
 }
 
-export interface UISettings {
-  theme: 'light' | 'dark' | 'auto'
-  compact_mode: boolean
-}
-
 export interface Settings {
   preferences: UserPreferences
   system: SystemSettings
-  ui: UISettings
 }

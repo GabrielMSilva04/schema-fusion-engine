@@ -270,27 +270,6 @@ function SystemTab({
           </div>
         </SettingItem>
       </SettingSection>
-
-      <SettingSection title="UI Preferences" description="Customize the user interface">
-        <SettingItem label="Theme" description="Choose your preferred color scheme">
-          <select
-            value={settings.ui.theme}
-            onChange={(e) => onChange('ui', 'theme', e.target.value)}
-            className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="auto">Auto</option>
-          </select>
-        </SettingItem>
-
-        <SettingItem label="Compact Mode" description="Use a more condensed layout">
-          <ToggleSwitch
-            checked={settings.ui.compact_mode}
-            onChange={(checked) => onChange('ui', 'compact_mode', checked)}
-          />
-        </SettingItem>
-      </SettingSection>
     </div>
   )
 }
