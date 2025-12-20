@@ -284,8 +284,8 @@ export function SchemaMatching() {
                   Confidence Threshold: {(threshold * 100).toFixed(0)}%
                 </label>
                 <Slider
-                  value={[threshold]}
-                  onValueChange={(values: number[]) => setThreshold(values[0])}
+                  value={threshold}
+                  onChange={setThreshold}
                   min={0}
                   max={1}
                   step={0.05}
@@ -338,8 +338,8 @@ export function SchemaMatching() {
                     Sample Size: {instanceSampleSize}
                   </label>
                   <Slider
-                    value={[instanceSampleSize]}
-                    onValueChange={(values: number[]) => setInstanceSampleSize(values[0])}
+                    value={instanceSampleSize}
+                    onChange={setInstanceSampleSize}
                     min={100}
                     max={10000}
                     step={100}
