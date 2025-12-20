@@ -124,8 +124,8 @@ export function FusionViews() {
                 <div
                   key={view.view_name}
                   className={`rounded-md border border-border p-4 transition-colors ${selectedView?.view_name === view.view_name
-                      ? 'border-primary bg-primary/10'
-                      : 'hover:border-border hover:bg-muted'
+                    ? 'border-primary bg-primary/10'
+                    : 'hover:border-border hover:bg-muted'
                     }`}
                 >
                   <div className="mb-2 flex items-start justify-between">
@@ -181,7 +181,7 @@ export function FusionViews() {
         </div>
 
         {/* View Details */}
-        <div className="rounded-lg border border-white/10 bg-black/30 p-6">
+        <div className="rounded-lg border border-border bg-card p-6">
           {selectedView ? (
             <div className="space-y-6">
               <div>

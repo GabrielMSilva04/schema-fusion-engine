@@ -164,7 +164,7 @@ export function Discovery() {
         </div>
 
         {/* Schemas Panel */}
-        <div className="rounded-lg border border-white/10 bg-black/30 p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <div className="mb-4 flex items-center gap-2">
             <Database className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold">Schemas</h2>
@@ -178,7 +178,7 @@ export function Discovery() {
                 placeholder="Search schemas..."
                 value={schemaSearch}
                 onChange={(e) => setSchemaSearch(e.target.value)}
-                className="w-full rounded-md border border-white/20 bg-black/30 py-2 pl-9 pr-3 text-sm text-white placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           )}
@@ -214,8 +214,8 @@ export function Discovery() {
                   key={schema}
                   onClick={() => handleSchemaSelect(schema)}
                   className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${selectedSchema === schema
-                      ? 'bg-primary text-primary-foreground'
-                      : 'hover:bg-muted'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'hover:bg-muted'
                     }`}
                 >
                   <div className="flex items-center justify-between">
@@ -281,8 +281,8 @@ export function Discovery() {
                   key={table.name}
                   onClick={() => handleTableSelect(table.name)}
                   className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${selectedTable === table.name
-                      ? 'bg-primary text-primary-foreground'
-                      : 'hover:bg-muted'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'hover:bg-muted'
                     }`}
                 >
                   <div className="flex items-center justify-between">
