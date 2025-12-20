@@ -240,7 +240,7 @@ export function SchemaMatching() {
         {/* Left Column: Configuration */}
         <div className="lg:col-span-1 space-y-6">
           {/* Source Table */}
-          <div className="bg-black/40 border border-white/20 rounded-lg p-4">
+          <div className="bg-card border border-border rounded-lg p-4">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <Database className="h-5 w-5 text-blue-400" />
               Source Table
@@ -256,7 +256,7 @@ export function SchemaMatching() {
           </div>
 
           {/* Target Table */}
-          <div className="bg-black/40 border border-white/20 rounded-lg p-4">
+          <div className="bg-card border border-border rounded-lg p-4">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <Database className="h-5 w-5 text-purple-400" />
               Target Table
@@ -272,7 +272,7 @@ export function SchemaMatching() {
           </div>
 
           {/* Matching Options */}
-          <div className="bg-black/40 border border-white/20 rounded-lg p-4">
+          <div className="bg-card border border-border rounded-lg p-4">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <Settings2 className="h-5 w-5 text-gray-400" />
               Matching Options
@@ -304,7 +304,7 @@ export function SchemaMatching() {
                   type="checkbox"
                   checked={typeAware}
                   onChange={(e) => setTypeAware(e.target.checked)}
-                  className="rounded border-gray-600 bg-black/40 text-purple-500 focus:ring-purple-500"
+                  className="rounded border-border bg-background focus:ring-primary"
                 />
                 <span className="text-sm">Type-aware matching</span>
               </label>
@@ -315,7 +315,7 @@ export function SchemaMatching() {
                   type="checkbox"
                   checked={autoDetectJoinKeys}
                   onChange={(e) => setAutoDetectJoinKeys(e.target.checked)}
-                  className="rounded border-gray-600 bg-black/40 text-purple-500 focus:ring-purple-500"
+                  className="rounded border-border bg-background focus:ring-primary"
                 />
                 <span className="text-sm">Auto-detect join keys</span>
               </label>
@@ -391,7 +391,7 @@ export function SchemaMatching() {
           {matchResult ? (
             <>
               {/* Match Summary */}
-              <div className="bg-black/40 border border-white/20 rounded-lg p-6">
+              <div className="bg-card border border-border rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xl font-semibold flex items-center gap-2">
                     <BarChart3 className="h-6 w-6 text-purple-400" />
@@ -494,7 +494,7 @@ export function SchemaMatching() {
 
               {/* Column Comparison */}
               {selectedMatch && (
-                <div className="bg-black/40 border border-white/20 rounded-lg p-6">
+                <div className="bg-card border border-border rounded-lg p-6">
                   <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                     <Zap className="h-5 w-5 text-yellow-400" />
                     Match Details
@@ -532,14 +532,14 @@ export function SchemaMatching() {
                   </div>
 
                   {/* Confidence Score */}
-                  <div className="mt-4 p-4 bg-gray-800/50 rounded-lg">
+                  <div className="mt-4 p-4 bg-muted rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium">Confidence Score</span>
                       <span className={`text-lg font-bold ${getConfidenceColor(selectedMatch.confidence)}`}>
                         {(selectedMatch.confidence * 100).toFixed(2)}%
                       </span>
                     </div>
-                    <div className="w-full bg-gray-700 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className={`h-2 rounded-full ${getConfidenceColor(selectedMatch.confidence)}`}
                         style={{ width: `${selectedMatch.confidence * 100}%` }}
@@ -557,7 +557,7 @@ export function SchemaMatching() {
               {/* Table Info Comparison */}
               <div className="grid grid-cols-2 gap-4">
                 {/* Source Table Info */}
-                <div className="bg-black/40 border border-white/20 rounded-lg p-4">
+                <div className="bg-card border border-border rounded-lg p-4">
                   <h3 className="text-sm font-semibold mb-3 text-blue-400">Source Table</h3>
                   <p className="text-xs text-muted-foreground mb-2">
                     {matchResult.source.catalog}.{matchResult.source.schema}.{matchResult.source.table}
@@ -600,7 +600,7 @@ export function SchemaMatching() {
               </div>
             </>
           ) : (
-            <div className="bg-black/40 border border-white/20 rounded-lg p-12 text-center">
+            <div className="bg-card border border-border rounded-lg p-12 text-center">
               <Sparkles className="h-16 w-16 mx-auto mb-4 text-purple-400 opacity-50" />
               <h3 className="text-lg font-semibold mb-2">No Match Results</h3>
               <p className="text-muted-foreground text-sm">
@@ -614,8 +614,8 @@ export function SchemaMatching() {
 
       {/* Create Fusion View Modal */}
       {showCreateViewModal && matchResult && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-900 border border-white/20 rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-card border border-border rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-semibold flex items-center gap-2">
                 <Plus className="h-6 w-6 text-purple-400" />
@@ -641,7 +641,7 @@ export function SchemaMatching() {
                   value={viewName}
                   onChange={(e) => setViewName(e.target.value)}
                   placeholder="e.g., unified_customers"
-                  className="w-full px-3 py-2 bg-black/40 border border-white/20 rounded-md text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-3 py-2 bg-background border border-border rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
 
@@ -661,7 +661,7 @@ export function SchemaMatching() {
                         ? Object.keys(matchResult.detected_join_keys)[0] || 'id'
                         : 'id'
                     }
-                    className="w-full px-3 py-2 bg-black/40 border border-white/20 rounded-md text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
@@ -684,7 +684,7 @@ export function SchemaMatching() {
               </div>
 
               {/* Match Summary */}
-              <div className="bg-black/40 border border-white/20 rounded-lg p-4">
+              <div className="bg-card border border-border rounded-lg p-4">
                 <p className="text-sm font-medium mb-2">Match Summary</p>
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p>
