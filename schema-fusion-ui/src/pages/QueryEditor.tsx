@@ -275,7 +275,7 @@ export function QueryEditor() {
 
   const handleHistoryRun = (entry: QueryHistoryEntry) => {
     handleHistoryLoad(entry)
-    void runQuery({
+    runQuery({
       query: entry.query,
       catalog: entry.catalog ?? undefined,
       schema: entry.schema ?? undefined,
@@ -303,7 +303,7 @@ export function QueryEditor() {
     link.download = `schema-fusion-query-${new Date().toISOString()}.csv`
     document.body.appendChild(link)
     link.click()
-    document.body.removeChild(link)
+    link.remove()
     URL.revokeObjectURL(url)
   }
 
