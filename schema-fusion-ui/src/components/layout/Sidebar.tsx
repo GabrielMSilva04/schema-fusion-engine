@@ -12,8 +12,8 @@ import {
   Sun,
   Moon,
   Monitor,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeft,
 } from 'lucide-react'
 import { useTheme } from '../theme-provider'
 
@@ -68,34 +68,18 @@ export function Sidebar() {
         ${isCollapsed ? 'w-16' : 'w-64'}
       `}
     >
-      {/* Logo & Toggle */}
-      <div className="flex h-16 items-center justify-between border-b px-4">
-        {!isCollapsed && (
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="SchemaFusion" className="h-8 w-8" />
-            <div>
-              <h1 className="text-sm font-bold">SchemaFusion</h1>
-              <p className="text-xs text-muted-foreground">Data Integration</p>
+      {/* Header with Logo */}
+      <div className="flex h-16 items-center justify-center border-b px-4">
+        {/* Logo */}
+        <div className="flex items-center gap-3 min-w-0">
+          <img src="/logo.png" alt="SchemaFusion" className="h-8 w-8 flex-shrink-0" />
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <h1 className="text-sm font-bold truncate">SchemaFusion</h1>
+              <p className="text-xs text-muted-foreground truncate">Data Integration</p>
             </div>
-          </div>
-        )}
-        {isCollapsed && (
-          <img src="/logo.png" alt="SchemaFusion" className="h-8 w-8 mx-auto" />
-        )}
-        <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className={`
-            p-1.5 rounded-md hover:bg-muted transition-colors
-            ${isCollapsed ? 'absolute right-2' : ''}
-          `}
-          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {isCollapsed ? (
-            <ChevronRight className="h-4 w-4" />
-          ) : (
-            <ChevronLeft className="h-4 w-4" />
           )}
-        </button>
+        </div>
       </div>
 
       {/* Navigation */}
@@ -124,8 +108,28 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Footer with Theme Toggle */}
+      {/* Footer with Toggle and Theme */}
       <div className="border-t p-2 space-y-2">
+        {/* Toggle Button - First */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className={`
+            w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
+            text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-800
+            hover:text-slate-900 dark:hover:text-white transition-colors
+            ${isCollapsed ? 'justify-center' : 'justify-end'}
+          `}
+          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {isCollapsed ? (
+            <PanelLeft className="h-4 w-4" />
+          ) : (
+            <PanelLeftClose className="h-4 w-4" />
+          )}
+        </button>
+
+        {/* Theme Toggle */}
         <button
           onClick={cycleTheme}
           className={`
@@ -147,6 +151,7 @@ export function Sidebar() {
             </>
           )}
         </button>
+
         {!isCollapsed && (
           <p className="text-xs text-muted-foreground px-3">
             SchemaFusion Engine v0.15.0
