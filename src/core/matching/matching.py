@@ -193,6 +193,31 @@ def detect_join_keys(
     return None, None
 
 
+def flatten_column_names(columns: list[str]) -> dict[str, str]:
+    """
+    Flatten nested column names for matching purposes.
+
+    Extracts the last component of nested paths (e.g., 'profile.fullName' -> 'fullName')
+    while preserving the original full path.
+
+    Args:
+        columns: List of column names (may include nested paths like 'profile.age')
+
+    Returns:
+        Dictionary mapping original column names to flattened names
+    """
+    flattened = {}
+    for col in columns:
+        if "." in col:
+            # Extract last part of nested path
+            flat_name = col.split(".")[-1]
+            flattened[col] = flat_name
+        else:
+            # Non-nested column, use as-is
+            flattened[col] = col
+    return flattened
+
+
 def find_matches(
     source_a_cols: list[str],
     source_b_cols: list[str],
@@ -261,6 +286,10 @@ def find_matches(
         except Exception as exc:
             logger.warning(f"Instance-based matching failed, falling back to schema-based: {exc}")
 
+    # Flatten column names for better matching of nested fields
+    flat_map_a = flatten_column_names(source_a_cols)
+    flat_map_b = flatten_column_names(source_b_cols)
+
     for col_a in source_a_cols:
         best_match = None
         best_score = 0.0
@@ -268,13 +297,17 @@ def find_matches(
         best_type_b = ""
 
         type_a = type_map_a.get(col_a, "") if type_map_a else ""
+        flat_a = flat_map_a[col_a]
 
         for col_b in source_b_cols:
             if col_b in used_target_cols:
                 continue  # Avoid duplicate matches
 
-            # Calculate name similarity (schema-based)
-            name_score = ratio(col_a.lower(), col_b.lower())
+            flat_b = flat_map_b[col_b]
+
+            # Calculate name similarity using flattened names (schema-based)
+            # This allows 'profile.fullName' to match 'fullName' or 'name'
+            name_score = ratio(flat_a.lower(), flat_b.lower())
 
             # If type-aware matching is enabled, adjust score based on type compatibility
             if type_aware and type_map_a and type_map_b:

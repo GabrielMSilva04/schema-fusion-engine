@@ -388,7 +388,7 @@ export function SchemaMatching() {
                     </div>
                     <div className="text-sm">
                       <span className="text-muted-foreground">Threshold: </span>
-                      <span className="font-semibold">{(matchResult.threshold * 100).toFixed(0)}%</span>
+                      <span className="font-semibold">{(threshold * 100).toFixed(0)}%</span>
                     </div>
                     <Button
                       onClick={() => {
