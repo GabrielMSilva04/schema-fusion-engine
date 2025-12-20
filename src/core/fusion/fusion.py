@@ -367,7 +367,7 @@ def _build_join_condition(
     join_key_b_expr = _quote_join_key(join_key_b, "m")
 
     # Check if type casting is needed
-    should_cast, type_a, type_b = _should_cast_join_keys(source_a, source_b, join_key_a, join_key_b)
+    should_cast, _, _ = _should_cast_join_keys(source_a, source_b, join_key_a, join_key_b)
 
     if should_cast:
         join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"

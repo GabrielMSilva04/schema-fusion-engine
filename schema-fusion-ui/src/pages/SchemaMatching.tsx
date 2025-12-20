@@ -27,6 +27,20 @@ import { createFusionView } from '@/api/fusion'
 import type { CreateViewRequest } from '@/types/fusion'
 import type { ApiError } from '@/types/api'
 
+// Helper function to get confidence-based background color
+const getConfidenceBg = (confidence: number) => {
+  if (confidence >= 0.9) return 'border-emerald-500/50 bg-emerald-500/10'
+  if (confidence >= 0.7) return 'border-yellow-500/50 bg-yellow-500/10'
+  return 'border-orange-500/50 bg-orange-500/10'
+}
+
+// Helper function to get confidence-based color for progress bar
+const getConfidenceColor = (confidence: number) => {
+  if (confidence >= 0.9) return 'bg-emerald-500'
+  if (confidence >= 0.7) return 'bg-yellow-500'
+  return 'bg-orange-500'
+}
+
 export function SchemaMatching() {
   const navigate = useNavigate()
 
@@ -120,13 +134,16 @@ export function SchemaMatching() {
     // Use detected join keys if available, otherwise use provided or defaults
     const detectedJoinKeys = matchResult.detected_join_keys
     const finalJoinKeyA = joinKeyA || (detectedJoinKeys ? Object.keys(detectedJoinKeys)[0] : 'id')
-    const finalJoinKeyB =
-      joinKeyB ||
-      (detectedJoinKeys && finalJoinKeyA && detectedJoinKeys[finalJoinKeyA]
-        ? detectedJoinKeys[finalJoinKeyA]
-        : detectedJoinKeys
-          ? (Object.values(detectedJoinKeys)[0] as string) || 'id'
-          : 'id')
+    // Determine join key B from detected join keys
+    const getJoinKeyB = () => {
+      if (!detectedJoinKeys) return 'id'
+      if (finalJoinKeyA && detectedJoinKeys[finalJoinKeyA]) {
+        return detectedJoinKeys[finalJoinKeyA]
+      }
+      return (Object.values(detectedJoinKeys)[0] as string) || 'id'
+    }
+
+    const finalJoinKeyB = getJoinKeyB()
 
     const request: CreateViewRequest = {
       view_name: viewName,
@@ -431,9 +448,9 @@ export function SchemaMatching() {
                 {/* Matches List */}
                 {matchResult.matches.length > 0 ? (
                   <div className="space-y-2 max-h-96 overflow-y-auto">
-                    {matchResult.matches.map((match, index) => (
+                    {matchResult.matches.map((match) => (
                       <button
-                        key={index}
+                        key={`${match.source_col}-${match.target_col}`}
                         onClick={() => setSelectedMatch(match)}
                         className={`w-full p-4 rounded-lg border transition-all text-left ${selectedMatch === match
                           ? 'border-purple-500 bg-purple-500/20'
@@ -525,12 +542,7 @@ export function SchemaMatching() {
                     </div>
                     <div className="w-full bg-gray-700 rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${selectedMatch.confidence >= 0.9
-                          ? 'bg-emerald-500'
-                          : selectedMatch.confidence >= 0.7
-                            ? 'bg-yellow-500'
-                            : 'bg-orange-500'
-                          }`}
+                        className={`h-2 rounded-full ${getConfidenceColor(selectedMatch.confidence)}`}
                         style={{ width: `${selectedMatch.confidence * 100}%` }}
                       />
                     </div>
