@@ -107,6 +107,7 @@ def _create_fact_view(
     measures: list[dict[str, Any]],
     dimension_keys: list[str],
     dimensions: list[dict[str, Any]],
+    star_schema_name: str,
 ) -> str:
     """
     Create a fact view with JOINs to dimension views.
@@ -117,6 +118,7 @@ def _create_fact_view(
         measures: List of measure definitions
         dimension_keys: List of foreign key column names
         dimensions: List of dimension definitions
+        star_schema_name: Parent star schema name used to namespace dimension views
 
     Returns:
         SQL CREATE VIEW statement
@@ -162,7 +164,8 @@ def _create_fact_view(
             # Default to first dimension_key if no match
             fk_col = dimension_keys[i] if i < len(dimension_keys) else dimension_keys[0]
 
-        dim_view_ref = f"{view_catalog}.{view_schema}.{dim_name}"
+        dim_view_name = f"{star_schema_name}_{dim_name}"
+        dim_view_ref = f"{view_catalog}.{view_schema}.{dim_view_name}"
         joins.append(f"LEFT JOIN {dim_view_ref} d{i} ON f.{fk_col} = d{i}.{dim_key}")
 
     join_clause = "\n        ".join(joins) if joins else ""
@@ -273,6 +276,7 @@ def create_star_schema(star_schema_def: dict[str, Any]) -> dict[str, Any]:
             measures=fact_table.get("measures", []),
             dimension_keys=fact_table.get("dimension_keys", []),
             dimensions=dimensions,
+            star_schema_name=schema_name,
         )
 
         # Execute CREATE VIEW for fact table

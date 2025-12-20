@@ -102,3 +102,82 @@ export type QueryResponse = {
   execution_time_ms?: number | null
   error?: string | null
 }
+
+export type MeasureDefinition = {
+  name: string
+  aggregation: string
+  source_column: string
+  description?: string | null
+}
+
+export type DimensionAttribute = {
+  name: string
+  source_column: string
+  data_type?: string
+  description?: string | null
+}
+
+export type DimensionDefinition = {
+  name: string
+  source_view: string
+  key_column: string
+  attributes: DimensionAttribute[]
+  description?: string | null
+}
+
+export type FactTableDefinition = {
+  name: string
+  source_view: string
+  measures: MeasureDefinition[]
+  dimension_keys: string[]
+  grain?: string | null
+  description?: string | null
+}
+
+export type StarSchemaDefinition = {
+  name: string
+  description?: string | null
+  fact_table: FactTableDefinition
+  dimensions: DimensionDefinition[]
+}
+
+export type StarSchemaSummary = {
+  name: string
+  fact_table: string
+  dimension_count: number
+  created_at?: string | null
+}
+
+export type StarSchemaListResponse = {
+  star_schemas: StarSchemaSummary[]
+}
+
+export type StarSchemaDetail = {
+  name: string
+  description?: string | null
+  fact_table: FactTableDefinition
+  dimensions: DimensionDefinition[]
+  fact_view_name?: string | null
+  dimension_view_names?: string[]
+  created_at?: string | null
+  updated_at?: string | null
+}
+
+export type StarSchemaResponse = {
+  status: string
+  message: string
+  star_schema_name?: string | null
+  sql?: string | null
+}
+
+export type CreateStarSchemaRequest = {
+  star_schema: StarSchemaDefinition
+}
+
+export type StarSchemaQueryRequest = {
+  star_schema_name: string
+  measures: string[]
+  dimensions?: string[]
+  filters?: Record<string, unknown>
+  limit?: number | null
+}

@@ -13,9 +13,15 @@ import type {
   FusionView,
   FusionViewsResponse,
   HealthResponse,
+  CreateStarSchemaRequest,
   QueryRequest,
   QueryResponse,
   SchemasResponse,
+  StarSchemaDetail,
+  StarSchemaListResponse,
+  StarSchemaQueryRequest,
+  StarSchemaResponse,
+  StarSchemaSummary,
   TablesResponse,
 } from '@/types/api'
 import type { ActivityEvent, RecentEventsResponse } from '@/types/events'
@@ -263,6 +269,67 @@ export function useFusionViews() {
     queryFn: async () => {
       const response = await apiClient.get<FusionViewsResponse>('/fusion/views')
       return response.data.views
+    },
+  })
+}
+
+export function useStarSchemas() {
+  return useQuery<StarSchemaSummary[]>({
+    queryKey: ['star-schemas'],
+    queryFn: async () => {
+      const response = await apiClient.get<StarSchemaListResponse>('/star-schema/list')
+      return response.data.star_schemas
+    },
+  })
+}
+
+export function useStarSchemaDetails(starSchemaName?: string | null) {
+  return useQuery<StarSchemaDetail>({
+    queryKey: ['star-schema', starSchemaName],
+    queryFn: async () => {
+      const response = await apiClient.get<StarSchemaDetail>(`/star-schema/${starSchemaName}`)
+      return response.data
+    },
+    enabled: Boolean(starSchemaName),
+  })
+}
+
+export function useCreateStarSchema() {
+  const queryClient = useQueryClient()
+  return useMutation<StarSchemaResponse, AxiosError<ApiError>, CreateStarSchemaRequest>({
+    mutationFn: async (payload) => {
+      const response = await apiClient.post<StarSchemaResponse>('/star-schema/create', payload)
+      return response.data
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['star-schemas'] })
+      const name = variables.star_schema?.name
+      if (name) {
+        queryClient.invalidateQueries({ queryKey: ['star-schema', name] })
+      }
+    },
+  })
+}
+
+export function useDeleteStarSchema() {
+  const queryClient = useQueryClient()
+  return useMutation<StarSchemaResponse, AxiosError<ApiError>, { name: string }>({
+    mutationFn: async ({ name }) => {
+      const response = await apiClient.delete<StarSchemaResponse>(`/star-schema/${name}`)
+      return response.data
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['star-schemas'] })
+      queryClient.removeQueries({ queryKey: ['star-schema', variables.name] })
+    },
+  })
+}
+
+export function useStarSchemaQuery() {
+  return useMutation<StarSchemaResponse, AxiosError<ApiError>, StarSchemaQueryRequest>({
+    mutationFn: async (payload) => {
+      const response = await apiClient.post<StarSchemaResponse>('/star-schema/query', payload)
+      return response.data
     },
   })
 }
