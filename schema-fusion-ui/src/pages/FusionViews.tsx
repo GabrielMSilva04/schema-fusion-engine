@@ -70,9 +70,9 @@ export function FusionViews() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Views List */}
-        <div className="rounded-lg border border-white/10 bg-black/30 p-6">
+        <div className="rounded-lg border border-border bg-card p-6">
           <div className="mb-4">
             <h2 className="mb-3 text-lg font-semibold">Views</h2>
 
@@ -84,7 +84,7 @@ export function FusionViews() {
                 placeholder="Search views..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border border-white/20 bg-black/30 py-2 pl-9 pr-3 text-sm text-white placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -123,11 +123,10 @@ export function FusionViews() {
               {filteredViews.map((view: FusionView) => (
                 <div
                   key={view.view_name}
-                  className={`rounded-md border border-white/10 p-4 transition-colors ${
-                    selectedView?.view_name === view.view_name
+                  className={`rounded-md border border-border p-4 transition-colors ${selectedView?.view_name === view.view_name
                       ? 'border-primary bg-primary/10'
-                      : 'hover:border-white/20 hover:bg-white/5'
-                  }`}
+                      : 'hover:border-border hover:bg-muted'
+                    }`}
                 >
                   <div className="mb-2 flex items-start justify-between">
                     <div className="flex-1">
@@ -141,7 +140,7 @@ export function FusionViews() {
                     <div className="flex gap-1">
                       <button
                         onClick={() => setSelectedView(view)}
-                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-white/10 hover:text-white"
+                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         title="View details"
                       >
                         <Eye className="h-4 w-4" />
@@ -153,7 +152,7 @@ export function FusionViews() {
                         title="Delete view"
                       >
                         {deleteMutation.isPending &&
-                        deleteMutation.variables === view.view_name ? (
+                          deleteMutation.variables === view.view_name ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <Trash2 className="h-4 w-4" />
@@ -194,7 +193,7 @@ export function FusionViews() {
                     <h3 className="mb-2 text-sm font-medium text-muted-foreground">
                       Basic Information
                     </h3>
-                    <div className="space-y-2 rounded-md border border-white/10 bg-black/20 p-3 text-sm">
+                    <div className="space-y-2 rounded-md border border-border bg-muted p-3 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Name:</span>
                         <span className="font-mono">{selectedView.view_name}</span>
@@ -249,7 +248,7 @@ export function FusionViews() {
                     <h3 className="mb-2 text-sm font-medium text-muted-foreground">
                       Generated SQL
                     </h3>
-                    <div className="max-h-64 overflow-auto rounded-md border border-white/10 bg-black/40 p-4">
+                    <div className="max-h-64 overflow-auto rounded-md border border-border bg-muted p-4">
                       <pre className="text-xs font-mono text-white">
                         {selectedView.view_sql}
                       </pre>
