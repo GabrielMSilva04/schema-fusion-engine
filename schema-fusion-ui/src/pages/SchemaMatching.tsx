@@ -27,20 +27,6 @@ import { createFusionView } from '@/api/fusion'
 import type { CreateViewRequest } from '@/types/fusion'
 import type { ApiError } from '@/types/api'
 
-// Helper function to get confidence-based background color
-const getConfidenceBg = (confidence: number) => {
-  if (confidence >= 0.9) return 'border-emerald-500/50 bg-emerald-500/10'
-  if (confidence >= 0.7) return 'border-yellow-500/50 bg-yellow-500/10'
-  return 'border-orange-500/50 bg-orange-500/10'
-}
-
-// Helper function to get confidence-based color for progress bar
-const getConfidenceColor = (confidence: number) => {
-  if (confidence >= 0.9) return 'bg-emerald-500'
-  if (confidence >= 0.7) return 'bg-yellow-500'
-  return 'bg-orange-500'
-}
-
 export function SchemaMatching() {
   const navigate = useNavigate()
 
@@ -99,33 +85,26 @@ export function SchemaMatching() {
       return
     }
 
-    try {
-      const result = await matchMutation.mutateAsync({
-        source_catalog: sourceCatalog,
-        source_schema: sourceSchema,
-        source_table: sourceTable,
-        target_catalog: targetCatalog,
-        target_schema: targetSchema,
-        target_table: targetTable,
-        threshold,
-        type_aware: typeAware,
-        auto_detect_join_keys: autoDetectJoinKeys,
-        instance_based: instanceBased,
-        instance_sample_size: instanceSampleSize,
-      })
-      setMatchResult(result)
-      setSelectedMatch(null)
-    } catch (error) {
-      // Error handled by mutation
-    }
+
+    const result = await matchMutation.mutateAsync({
+      source_catalog: sourceCatalog,
+      source_schema: sourceSchema,
+      source_table: sourceTable,
+      target_catalog: targetCatalog,
+      target_schema: targetSchema,
+      target_table: targetTable,
+      threshold,
+      type_aware: typeAware,
+      auto_detect_join_keys: autoDetectJoinKeys,
+      instance_based: instanceBased,
+      instance_sample_size: instanceSampleSize,
+    })
+    setMatchResult(result)
+    setSelectedMatch(null)
   }
 
   const handleClearCache = async () => {
-    try {
-      await clearCacheMutation.mutateAsync()
-    } catch (error) {
-      // Error handled by mutation
-    }
+    await clearCacheMutation.mutateAsync()
   }
 
   const handleCreateFusionView = async () => {
@@ -166,11 +145,7 @@ export function SchemaMatching() {
       join_key_b: finalJoinKeyB,
     }
 
-    try {
-      await createViewMutation.mutateAsync(request)
-    } catch (error) {
-      // Error handled by mutation
-    }
+    await createViewMutation.mutateAsync(request)
   }
 
   // Initialize join keys from detected keys when match result changes
