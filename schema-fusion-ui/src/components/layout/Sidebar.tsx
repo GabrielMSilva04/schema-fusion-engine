@@ -147,12 +147,10 @@ export function Sidebar() {
           {isCollapsed ? (
             getThemeIcon()
           ) : (
-            <>
-              <span className="flex items-center gap-2">
-                {getThemeIcon()}
-                Theme: {getThemeLabel()}
-              </span>
-            </>
+            <span className="flex items-center gap-2">
+              {getThemeIcon()}
+              Theme: {getThemeLabel()}
+            </span>
           )}
         </button>
 
