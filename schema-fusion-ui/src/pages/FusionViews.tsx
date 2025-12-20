@@ -165,7 +165,7 @@ export function FusionViews() {
                     <span className="rounded-full bg-primary/20 px-2 py-0.5 text-primary">
                       {view.fusion_type.toUpperCase()}
                     </span>
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-muted-foreground">
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
                       {view.source_count} sources
                     </span>
                     {view.enable_type_coercion && (
@@ -276,7 +276,7 @@ export function FusionViews() {
           <div className="relative w-full max-w-4xl rounded-lg border border-white/10 bg-zinc-900 p-6 shadow-2xl">
             <button
               onClick={() => setIsCreateDialogOpen(false)}
-              className="absolute right-4 top-4 rounded-md p-2 text-muted-foreground hover:bg-white/10 hover:text-white"
+              className="absolute right-4 top-4 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-5 w-5" />
             </button>

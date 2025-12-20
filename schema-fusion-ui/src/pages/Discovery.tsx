@@ -298,7 +298,7 @@ export function Discovery() {
         </div>
 
         {/* Table Details Panel */}
-        <div className="rounded-lg border border-white/10 bg-black/30 p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <div className="mb-4 flex items-center gap-2">
             <Table2 className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold">Details</h2>

@@ -12,6 +12,7 @@ import {
   RefreshCcw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useTheme } from '@/components/theme-provider'
 import { useCatalogs, useExecuteQuery, useSchemasList, useTablesList } from '@/api/queries'
 import type { ApiError, QueryRequest, QueryResponse } from '@/types/api'
 
@@ -125,6 +126,7 @@ type QueryOverrides = {
 }
 
 export function QueryEditor() {
+  const { theme } = useTheme()
   const [query, setQuery] = useState(DEFAULT_QUERY)
   const [catalog, setCatalog] = useState('')
   const [schema, setSchema] = useState('')
@@ -506,7 +508,7 @@ export function QueryEditor() {
                   id="query-editor"
                   value={query}
                   height="16rem"
-                  theme="dark"
+                  theme={theme === 'light' ? 'light' : 'dark'}
                   basicSetup={{
                     lineNumbers: true,
                     highlightActiveLine: true,
