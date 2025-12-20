@@ -28,7 +28,7 @@ export function Slider({ min, max, step, value, onChange, disabled = false, clas
       disabled={disabled}
       className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       style={{
-        background: `linear-gradient(to right, rgb(168 85 247) 0%, rgb(168 85 247) ${percentage}%, rgb(55 65 81) ${percentage}%, rgb(55 65 81) 100%)`,
+        background: `linear-gradient(to right, rgb(168 85 247) 0%, rgb(168 85 247) ${percentage}%, rgb(203 213 225) ${percentage}%, rgb(203 213 225) 100%)`,
       }}
     />
   )
