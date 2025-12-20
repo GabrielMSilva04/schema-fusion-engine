@@ -131,13 +131,13 @@ export function Connectors() {
     }
 
     setAutoValidated(true)
-    ;(async () => {
-      try {
-        await validateMutation.mutateAsync()
-      } catch (err) {
-        console.error('Automatic connector validation failed', err)
-      }
-    })()
+      ; (async () => {
+        try {
+          await validateMutation.mutateAsync()
+        } catch (err) {
+          console.error('Automatic connector validation failed', err)
+        }
+      })()
   }, [autoValidated, connectors, validateMutation])
 
   const handlePropertyChange = (key: string, value: string) => {
@@ -246,7 +246,7 @@ export function Connectors() {
 
   return (
     <div className="container mx-auto p-8">
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold">Connectors</h1>
           <p className="text-muted-foreground">
@@ -276,7 +276,7 @@ export function Connectors() {
       <div className="grid gap-4 md:grid-cols-2">
         {isLoading &&
           Array.from({ length: 4 }).map((_, index) => (
-            <div key={`connector-skeleton-${index}`} className="rounded-lg border bg-card p-5">
+            <div key={`skeleton-${index}`} className="rounded-lg border bg-card p-5">
               <div className="h-6 w-1/3 animate-pulse rounded bg-muted" />
               <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-muted" />
               <div className="mt-6 h-10 w-24 animate-pulse rounded bg-muted" />
@@ -286,9 +286,8 @@ export function Connectors() {
         {!isLoading && connectors?.map((connector) => (
           <div
             key={connector.name}
-            className={`rounded-lg border bg-card p-5 transition-shadow hover:shadow-md ${
-              connector.name === selectedConnector ? 'border-primary/70 shadow-lg' : ''
-            }`}
+            className={`rounded-lg border bg-card p-5 transition-shadow hover:shadow-md ${connector.name === selectedConnector ? 'border-primary/70 shadow-lg' : ''
+              }`}
           >
             <div className="flex items-start justify-between">
               <div>
@@ -349,11 +348,10 @@ export function Connectors() {
 
             {['pending', 'error'].includes(selectedConnectorSummary.status) && (
               <div
-                className={`mt-4 rounded-md border px-3 py-2 text-sm ${
-                  selectedConnectorSummary.status === 'error'
+                className={`mt-4 rounded-md border px-3 py-2 text-sm ${selectedConnectorSummary.status === 'error'
                     ? 'border-destructive/40 bg-destructive/10 text-destructive'
                     : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                }`}
+                  }`}
               >
                 {selectedConnectorSummary.status === 'pending'
                   ? 'Changes are pending a Trino restart. Restart the container, then run validation to activate the connector.'
@@ -405,11 +403,10 @@ export function Connectors() {
 
                 {feedback && (
                   <div
-                    className={`rounded-md border px-3 py-2 text-sm ${
-                      feedback.type === 'success'
+                    className={`rounded-md border px-3 py-2 text-sm ${feedback.type === 'success'
                         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
                         : 'border-destructive/40 bg-destructive/10 text-destructive'
-                    }`}
+                      }`}
                   >
                     {feedback.message}
                   </div>
