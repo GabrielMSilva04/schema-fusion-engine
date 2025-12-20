@@ -59,24 +59,39 @@ export interface ViewResponse {
   sql?: string
 }
 
+export interface FusionViewSource {
+  catalog: string
+  schema: string
+  table: string
+  alias?: string | null
+}
+
+export interface FusionViewMatch {
+  source?: string
+  column?: string
+  target?: string
+  target_column?: string
+  confidence?: number
+}
+
 export interface FusionView {
   view_name: string
-  description?: string
+  description?: string | null
   fusion_type: string
   source_count: number
-  sources: Record<string, unknown>[]
-  matches: Record<string, unknown>[]
+  sources: FusionViewSource[]
+  matches?: FusionViewMatch[]
   join_keys?: JoinKey[]
   view_sql: string
   view_catalog: string
   view_schema: string
-  enable_type_coercion: boolean
-  created_at?: string
-  updated_at?: string
+  enable_type_coercion?: boolean
+  created_at?: string | null
+  updated_at?: string | null
 }
 
 export interface FusionViewListResponse {
-  views: Record<string, unknown>[]
+  views: FusionView[]
   total: number
 }
 

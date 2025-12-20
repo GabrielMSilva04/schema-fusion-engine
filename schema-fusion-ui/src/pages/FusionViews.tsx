@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { listGlobalSchemas, deleteGlobalSchema } from '@/api/fusion'
-import type { FusionView } from '@/types/fusion'
+import type { FusionView, FusionViewListResponse } from '@/types/fusion'
 import { CreateFusionViewForm } from '@/components/create-fusion-view-form'
 
 export function FusionViews() {
@@ -26,7 +26,7 @@ export function FusionViews() {
     data: viewsData,
     isLoading,
     error,
-  } = useQuery({
+  } = useQuery<FusionViewListResponse>({
     queryKey: ['fusion-views'],
     queryFn: listGlobalSchemas,
   })
@@ -42,7 +42,7 @@ export function FusionViews() {
 
   // Filter views based on search
   const filteredViews =
-    viewsData?.views.filter((view: FusionView) =>
+    viewsData?.views.filter((view) =>
       view.view_name.toLowerCase().includes(searchQuery.toLowerCase())
     ) || []
 

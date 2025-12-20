@@ -83,6 +83,16 @@ The project uses Docker Compose to orchestrate:
    python -m src.cli version
    ```
 
+  6. **Seed demo fusion views for the Star Schema UI:**
+
+     The Star Schema builder expects at least one fusion view to already exist in Trino. Run the helper below after the stack is up to create `global_sales_fusion`, `global_customers_fusion`, and `global_products_fusion` inside the default `memory.default` catalog:
+
+     ```bash
+     python scripts/seed_demo_star_schema_views.py
+     ```
+
+     The script uses the same configuration as the backend (`TRINO_HOST`, `TRINO_PORT`, etc.), so ensure those environment variables are set if you are not running everything on the default localhost ports.
+
 ## Project Structure
 
 ```
