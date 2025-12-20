@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,49 @@ from src.core.query.trino_client import trino_client
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/system", tags=["system"])
+
+# Track API start time for uptime calculation
+START_TIME = time.time()
+VERSION = "0.16.0"
+
+
+@router.get(
+    "/info",
+    summary="System information",
+    description="Get system version, status, and uptime information.",
+    responses={
+        200: {
+            "description": "System information",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "application_version": "0.16.0",
+                        "api_version": "0.16.0",
+                        "status": "healthy",
+                        "uptime_seconds": 3600,
+                    }
+                }
+            },
+        }
+    },
+)
+async def system_info() -> dict[str, Any]:
+    """
+    Get system information.
+
+    Returns version, status, and uptime information.
+    Used by the frontend About tab.
+
+    Returns:
+        Dictionary with system information
+    """
+    uptime = int(time.time() - START_TIME)
+    return {
+        "application_version": VERSION,
+        "api_version": VERSION,
+        "status": "healthy",
+        "uptime_seconds": uptime,
+    }
 
 
 @router.get(

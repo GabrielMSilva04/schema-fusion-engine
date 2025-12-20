@@ -2,7 +2,27 @@
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from src.core.settings.settings_manager import get_preference
+
+
+def _apply_matching_settings_defaults(data: dict[str, Any]) -> None:
+    """Apply user settings as defaults for matching request fields.
+
+    Args:
+        data: Request data dictionary to modify in-place
+    """
+    if data.get("threshold") is None:
+        data["threshold"] = get_preference("preferences.default_threshold", 0.8)
+    if data.get("type_aware") is None:
+        data["type_aware"] = get_preference("preferences.type_aware_matching", True)
+    if data.get("auto_detect_join_keys") is None:
+        data["auto_detect_join_keys"] = get_preference("preferences.auto_detect_join_keys", True)
+    if data.get("instance_based") is None:
+        data["instance_based"] = get_preference("preferences.instance_based_matching", False)
+    if data.get("instance_sample_size") is None:
+        data["instance_sample_size"] = get_preference("preferences.default_sample_size", 1000)
 
 
 class QueryRequest(BaseModel):
@@ -107,15 +127,23 @@ class MatchRequest(BaseModel):
     target_catalog: str = Field(..., description="Target catalog name")
     target_schema: str = Field(..., description="Target schema name")
     target_table: str = Field(..., description="Target table name")
-    threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
-    type_aware: bool = Field(True, description="Enable type-aware matching")
-    auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
-    instance_based: bool = Field(
-        False, description="Enable instance-based matching (analyzes data content)"
+    threshold: float | None = Field(None, ge=0.0, le=1.0, description="Confidence threshold")
+    type_aware: bool | None = Field(None, description="Enable type-aware matching")
+    auto_detect_join_keys: bool | None = Field(None, description="Automatically detect join keys")
+    instance_based: bool | None = Field(
+        None, description="Enable instance-based matching (analyzes data content)"
     )
-    instance_sample_size: int = Field(
-        1000, ge=100, le=10000, description="Sample size for instance-based matching"
+    instance_sample_size: int | None = Field(
+        None, ge=100, le=10000, description="Sample size for instance-based matching"
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def apply_settings_defaults(cls, data: Any) -> Any:
+        """Apply user settings as defaults for unspecified fields."""
+        if isinstance(data, dict):
+            _apply_matching_settings_defaults(data)
+        return data
 
 
 class MatchResponse(BaseModel):
@@ -140,15 +168,23 @@ class BatchMatchRequest(BaseModel):
         ...,
         description="List of target table definitions: [{'catalog': '...', 'schema': '...', 'table': '...'}]",
     )
-    threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
-    type_aware: bool = Field(True, description="Enable type-aware matching")
-    auto_detect_join_keys: bool = Field(True, description="Automatically detect join keys")
-    instance_based: bool = Field(
-        False, description="Enable instance-based matching (analyzes data content)"
+    threshold: float | None = Field(None, ge=0.0, le=1.0, description="Confidence threshold")
+    type_aware: bool | None = Field(None, description="Enable type-aware matching")
+    auto_detect_join_keys: bool | None = Field(None, description="Automatically detect join keys")
+    instance_based: bool | None = Field(
+        None, description="Enable instance-based matching (analyzes data content)"
     )
-    instance_sample_size: int = Field(
-        1000, ge=100, le=10000, description="Sample size for instance-based matching"
+    instance_sample_size: int | None = Field(
+        None, ge=100, le=10000, description="Sample size for instance-based matching"
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def apply_settings_defaults(cls, data: Any) -> Any:
+        """Apply user settings as defaults for unspecified fields."""
+        if isinstance(data, dict):
+            _apply_matching_settings_defaults(data)
+        return data
 
 
 class BatchMatchResponse(BaseModel):

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { DataSourceSelector } from '@/components/data-source-selector'
 import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
 import { useMatchSchemas, useClearMatchCache } from '@/api/matching'
 import type { MatchResponse, ColumnMatch } from '@/types/matching'
 import { useTableInfo } from '@/api/discovery'
@@ -26,9 +27,13 @@ import type { AxiosError } from 'axios'
 import { createFusionView } from '@/api/fusion'
 import type { CreateViewRequest } from '@/types/fusion'
 import type { ApiError } from '@/types/api'
+import { useSettings } from '@/hooks/use-settings'
 
 export function SchemaMatching() {
   const navigate = useNavigate()
+
+  // Load user settings
+  const { data: userSettings } = useSettings()
 
   // Source table state
   const [sourceCatalog, setSourceCatalog] = useState('')
@@ -40,12 +45,33 @@ export function SchemaMatching() {
   const [targetSchema, setTargetSchema] = useState('')
   const [targetTable, setTargetTable] = useState('')
 
-  // Matching options
-  const [threshold, setThreshold] = useState(0.8)
-  const [typeAware, setTypeAware] = useState(true)
-  const [autoDetectJoinKeys, setAutoDetectJoinKeys] = useState(true)
-  const [instanceBased, setInstanceBased] = useState(false)
-  const [instanceSampleSize, setInstanceSampleSize] = useState(1000)
+  // Matching options - use settings defaults
+  const [threshold, setThreshold] = useState(
+    userSettings?.preferences?.default_threshold ?? 0.8
+  )
+  const [typeAware, setTypeAware] = useState(
+    userSettings?.preferences?.type_aware_matching ?? true
+  )
+  const [autoDetectJoinKeys, setAutoDetectJoinKeys] = useState(
+    userSettings?.preferences?.auto_detect_join_keys ?? true
+  )
+  const [instanceBased, setInstanceBased] = useState(
+    userSettings?.preferences?.instance_based_matching ?? false
+  )
+  const [instanceSampleSize, setInstanceSampleSize] = useState(
+    userSettings?.preferences?.default_sample_size ?? 1000
+  )
+
+  // Update defaults when settings change
+  useEffect(() => {
+    if (userSettings?.preferences) {
+      setThreshold(userSettings.preferences.default_threshold)
+      setTypeAware(userSettings.preferences.type_aware_matching)
+      setAutoDetectJoinKeys(userSettings.preferences.auto_detect_join_keys)
+      setInstanceBased(userSettings.preferences.instance_based_matching)
+      setInstanceSampleSize(userSettings.preferences.default_sample_size)
+    }
+  }, [userSettings])
 
   // Results state
   const [matchResult, setMatchResult] = useState<MatchResponse | null>(null)
@@ -257,14 +283,13 @@ export function SchemaMatching() {
                 <label className="block text-sm font-medium mb-2">
                   Confidence Threshold: {(threshold * 100).toFixed(0)}%
                 </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
+                <Slider
                   value={threshold}
-                  onChange={(e) => setThreshold(Number.parseFloat(e.target.value))}
-                  className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                  onChange={setThreshold}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  className="w-full"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground mt-1">
                   <span>0%</span>
@@ -312,14 +337,13 @@ export function SchemaMatching() {
                   <label className="block text-sm font-medium mb-2">
                     Sample Size: {instanceSampleSize}
                   </label>
-                  <input
-                    type="range"
-                    min="100"
-                    max="10000"
-                    step="100"
+                  <Slider
                     value={instanceSampleSize}
-                    onChange={(e) => setInstanceSampleSize(Number.parseInt(e.target.value, 10))}
-                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                    onChange={setInstanceSampleSize}
+                    min={100}
+                    max={10000}
+                    step={100}
+                    className="w-full"
                   />
                 </div>
               )}
