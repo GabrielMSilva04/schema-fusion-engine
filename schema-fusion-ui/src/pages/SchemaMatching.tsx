@@ -285,7 +285,7 @@ export function SchemaMatching() {
                 </label>
                 <Slider
                   value={[threshold]}
-                  onValueChange={(values) => setThreshold(values[0])}
+                  onValueChange={(values: number[]) => setThreshold(values[0])}
                   min={0}
                   max={1}
                   step={0.05}
@@ -339,7 +339,7 @@ export function SchemaMatching() {
                   </label>
                   <Slider
                     value={[instanceSampleSize]}
-                    onValueChange={(values) => setInstanceSampleSize(values[0])}
+                    onValueChange={(values: number[]) => setInstanceSampleSize(values[0])}
                     min={100}
                     max={10000}
                     step={100}
