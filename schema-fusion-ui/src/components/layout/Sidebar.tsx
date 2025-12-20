@@ -39,6 +39,10 @@ export function Sidebar() {
   const { theme, setTheme } = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(false)
 
+  // Sidebar widths
+  const expandedWidth = 'w-[220px]'
+  const collapsedWidth = 'w-14'
+
   const cycleTheme = () => {
     if (theme === 'light') {
       setTheme('dark')
@@ -65,14 +69,14 @@ export function Sidebar() {
     <div
       className={`
         flex h-full flex-col border-r bg-card transition-all duration-300
-        ${isCollapsed ? 'w-16' : 'w-64'}
+        ${isCollapsed ? collapsedWidth : expandedWidth}
       `}
     >
       {/* Header with Logo */}
-      <div className="flex h-16 items-center justify-center border-b px-4">
+      <div className="flex h-16 items-center border-b px-3">
         {/* Logo */}
-        <div className="flex items-center gap-3 min-w-0">
-          <img src="/logo.png" alt="SchemaFusion" className="h-8 w-8 flex-shrink-0" />
+        <div className="flex items-center gap-2 min-w-0">
+          <img src="/logo.png" alt="SchemaFusion" className="h-7 w-7 flex-shrink-0" />
           {!isCollapsed && (
             <div className="min-w-0">
               <h1 className="text-sm font-bold truncate">SchemaFusion</h1>
