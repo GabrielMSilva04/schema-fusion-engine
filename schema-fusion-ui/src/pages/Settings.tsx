@@ -143,8 +143,8 @@ function PreferencesTab({
   settings,
   onChange,
 }: {
-  settings: SettingsType
-  onChange: (category: keyof SettingsType, key: string, value: unknown) => void
+  readonly settings: SettingsType
+  readonly onChange: (category: keyof SettingsType, key: string, value: unknown) => void
 }) {
   return (
     <div className="space-y-6">
@@ -232,8 +232,8 @@ function SystemTab({
   settings,
   onChange,
 }: {
-  settings: SettingsType
-  onChange: (category: keyof SettingsType, key: string, value: unknown) => void
+  readonly settings: SettingsType
+  readonly onChange: (category: keyof SettingsType, key: string, value: unknown) => void
 }) {
   return (
     <div className="space-y-6">
@@ -305,7 +305,7 @@ function ConnectorsTab() {
       >
         <div className="text-muted-foreground">
           <p>Connector management is available on the Connectors page.</p>
-          <Button variant="outline" className="mt-4" onClick={() => (window.location.href = '/connectors')}>
+          <Button variant="outline" className="mt-4" onClick={() => (globalThis.location.href = '/connectors')}>
             <Database className="w-4 h-4 mr-2" />
             Go to Connectors
           </Button>
@@ -350,15 +350,27 @@ function AboutTab() {
 
       <SettingSection title="Resources" description="Documentation and support">
         <div className="space-y-2">
-          <a href="#" className="block text-purple-400 hover:text-purple-300 transition-colors">
+          <button
+            type="button"
+            className="block text-purple-400 hover:text-purple-300 transition-colors text-left"
+            onClick={() => alert('Documentation coming soon')}
+          >
             📚 Documentation
-          </a>
-          <a href="#" className="block text-purple-400 hover:text-purple-300 transition-colors">
+          </button>
+          <button
+            type="button"
+            className="block text-purple-400 hover:text-purple-300 transition-colors text-left"
+            onClick={() => alert('Issue reporting coming soon')}
+          >
             🐛 Report an Issue
-          </a>
-          <a href="#" className="block text-purple-400 hover:text-purple-300 transition-colors">
+          </button>
+          <button
+            type="button"
+            className="block text-purple-400 hover:text-purple-300 transition-colors text-left"
+            onClick={() => alert('Feature requests coming soon')}
+          >
             💡 Request a Feature
-          </a>
+          </button>
         </div>
       </SettingSection>
     </div>
@@ -371,9 +383,9 @@ function SettingSection({
   description,
   children,
 }: {
-  title: string
-  description: string
-  children: React.ReactNode
+  readonly title: string
+  readonly description: string
+  readonly children: React.ReactNode
 }) {
   return (
     <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6 space-y-6">
@@ -391,9 +403,9 @@ function SettingItem({
   description,
   children,
 }: {
-  label: string
-  description: string
-  children: React.ReactNode
+  readonly label: string
+  readonly description: string
+  readonly children: React.ReactNode
 }) {
   return (
     <div className="flex items-center justify-between py-3 border-b border-gray-800 last:border-0">
@@ -406,7 +418,7 @@ function SettingItem({
   )
 }
 
-function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+function ToggleSwitch({ checked, onChange }: { readonly checked: boolean; readonly onChange: (checked: boolean) => void }) {
   return (
     <button
       onClick={() => onChange(!checked)}
@@ -426,9 +438,9 @@ function InfoCard({
   value,
   valueColor = 'text-foreground',
 }: {
-  label: string
-  value: string
-  valueColor?: string
+  readonly label: string
+  readonly value: string
+  readonly valueColor?: string
 }) {
   return (
     <div className="bg-gray-800/50 rounded-lg p-4">
