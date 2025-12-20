@@ -17,6 +17,9 @@ from sqlalchemy.orm import relationship, sessionmaker
 
 Base = declarative_base()
 
+# Constants
+DEFAULT_DB_FILENAME = "schema_fusion.db"
+
 
 class GlobalEntity(Base):  # type: ignore[misc, valid-type]
     """
@@ -158,7 +161,7 @@ class StarSchema(Base):  # type: ignore[misc, valid-type]
 
 
 # Database setup
-def get_engine(db_path: str = "schema_fusion.db") -> Any:
+def get_engine(db_path: str = DEFAULT_DB_FILENAME) -> Any:
     """
     Create SQLAlchemy engine for SQLite database.
 
@@ -171,7 +174,7 @@ def get_engine(db_path: str = "schema_fusion.db") -> Any:
     return create_engine(f"sqlite:///{db_path}", echo=False)
 
 
-def get_session(db_path: str = "schema_fusion.db") -> Any:
+def get_session(db_path: str = DEFAULT_DB_FILENAME) -> Any:
     """
     Create SQLAlchemy session.
 
@@ -186,7 +189,7 @@ def get_session(db_path: str = "schema_fusion.db") -> Any:
     return session_factory()
 
 
-def init_db(db_path: str = "schema_fusion.db") -> None:
+def init_db(db_path: str = DEFAULT_DB_FILENAME) -> None:
     """
     Initialize the database by creating all tables.
 
