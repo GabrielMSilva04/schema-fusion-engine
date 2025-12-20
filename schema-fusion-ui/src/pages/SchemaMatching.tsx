@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Loader2,
   AlertCircle,
@@ -27,6 +28,8 @@ import type { CreateViewRequest } from '@/types/fusion'
 import type { ApiError } from '@/types/api'
 
 export function SchemaMatching() {
+  const navigate = useNavigate()
+
   // Source table state
   const [sourceCatalog, setSourceCatalog] = useState('')
   const [sourceSchema, setSourceSchema] = useState('')
@@ -387,6 +390,22 @@ export function SchemaMatching() {
                       <span className="text-muted-foreground">Threshold: </span>
                       <span className="font-semibold">{(matchResult.threshold * 100).toFixed(0)}%</span>
                     </div>
+                    <Button
+                      onClick={() => {
+                        navigate('/fusion', {
+                          state: {
+                            sourceTable: `${sourceCatalog}.${sourceSchema}.${sourceTable}`,
+                            targetTable: `${targetCatalog}.${targetSchema}.${targetTable}`,
+                            joinKeys: matchResult.detected_join_keys,
+                            columnMatches: matchResult.matches,
+                          },
+                        })
+                      }}
+                      className="gap-2"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Create Fusion View
+                    </Button>
                   </div>
                 </div>
 
@@ -417,8 +436,8 @@ export function SchemaMatching() {
                         key={index}
                         onClick={() => setSelectedMatch(match)}
                         className={`w-full p-4 rounded-lg border transition-all text-left ${selectedMatch === match
-                            ? 'border-purple-500 bg-purple-500/20'
-                            : getConfidenceBg(match.confidence)
+                          ? 'border-purple-500 bg-purple-500/20'
+                          : getConfidenceBg(match.confidence)
                           }`}
                       >
                         <div className="flex items-center justify-between">
@@ -507,10 +526,10 @@ export function SchemaMatching() {
                     <div className="w-full bg-gray-700 rounded-full h-2">
                       <div
                         className={`h-2 rounded-full ${selectedMatch.confidence >= 0.9
-                            ? 'bg-emerald-500'
-                            : selectedMatch.confidence >= 0.7
-                              ? 'bg-yellow-500'
-                              : 'bg-orange-500'
+                          ? 'bg-emerald-500'
+                          : selectedMatch.confidence >= 0.7
+                            ? 'bg-yellow-500'
+                            : 'bg-orange-500'
                           }`}
                         style={{ width: `${selectedMatch.confidence * 100}%` }}
                       />
