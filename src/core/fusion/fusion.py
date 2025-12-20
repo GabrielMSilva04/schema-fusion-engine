@@ -291,6 +291,66 @@ def _quote_join_key(col: str, alias: str) -> str:
     return f'{alias}."{col}"'
 
 
+def _should_cast_join_keys(
+    source_a: dict[str, str],
+    source_b: dict[str, str],
+    join_key_a: str,
+    join_key_b: str,
+) -> tuple[bool, str, str]:
+    """
+    Determine if join keys need type casting.
+
+    Returns:
+        Tuple of (should_cast, type_a, type_b)
+    """
+    try:
+        # Fetch column types from both tables
+        type_map_a = get_column_type_map(
+            source_a["catalog"],
+            source_a["schema"],
+            source_a["table"],
+        )
+        type_map_b = get_column_type_map(
+            source_b["catalog"],
+            source_b["schema"],
+            source_b["table"],
+        )
+
+        type_a = type_map_a.get(join_key_a, "")
+        type_b = type_map_b.get(join_key_b, "")
+
+        # If we have both types and they differ, casting is needed
+        if type_a and type_b:
+            # Normalize types for comparison (remove precision/scale)
+            normalized_type_a = normalize_trino_type(type_a)
+            normalized_type_b = normalize_trino_type(type_b)
+
+            if normalized_type_a != normalized_type_b:
+                logger.info(
+                    f"Type mismatch detected for join keys: {join_key_a} ({type_a}) vs {join_key_b} ({type_b}). "
+                    "Casting both to VARCHAR for compatibility."
+                )
+                return True, type_a, type_b
+
+        # Check for MongoDB _id (fallback)
+        is_mongo_id_join = (source_b.get("catalog") == "mongo" and join_key_b == "_id") or (
+            source_a.get("catalog") == "mongo" and join_key_a == "_id"
+        )
+        if is_mongo_id_join:
+            logger.info("MongoDB _id detected in join. Casting both keys to VARCHAR.")
+            return True, type_a, type_b
+
+        return False, type_a, type_b
+
+    except Exception as exc:
+        logger.warning(f"Failed to fetch column types for join condition: {exc}")
+        # Fallback: check for MongoDB _id
+        is_mongo_id_join = (source_b.get("catalog") == "mongo" and join_key_b == "_id") or (
+            source_a.get("catalog") == "mongo" and join_key_a == "_id"
+        )
+        return is_mongo_id_join, "", ""
+
+
 def _build_join_condition(
     source_a: dict[str, str],
     source_b: dict[str, str],
@@ -306,53 +366,12 @@ def _build_join_condition(
     join_key_a_expr = _quote_join_key(join_key_a, "p")
     join_key_b_expr = _quote_join_key(join_key_b, "m")
 
-    # Fetch column types from both tables
-    try:
-        type_map_a = get_column_type_map(
-            source_a["catalog"],
-            source_a["schema"],
-            source_a["table"],
-        )
-        type_map_b = get_column_type_map(
-            source_b["catalog"],
-            source_b["schema"],
-            source_b["table"],
-        )
+    # Check if type casting is needed
+    should_cast, type_a, type_b = _should_cast_join_keys(source_a, source_b, join_key_a, join_key_b)
 
-        type_a = type_map_a.get(join_key_a)
-        type_b = type_map_b.get(join_key_b)
-
-        # If we have both types and they differ, cast to VARCHAR for compatibility
-        if type_a and type_b:
-            # Normalize types for comparison (remove precision/scale)
-            normalized_type_a = normalize_trino_type(type_a)
-            normalized_type_b = normalize_trino_type(type_b)
-
-            if normalized_type_a != normalized_type_b:
-                logger.info(
-                    f"Type mismatch detected for join keys: {join_key_a} ({type_a}) vs {join_key_b} ({type_b}). "
-                    f"Casting both to VARCHAR for compatibility."
-                )
-                join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
-                join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
-        else:
-            # If types unavailable, check for MongoDB _id (fallback to old logic)
-            is_mongo_id_join = (source_b.get("catalog") == "mongo" and join_key_b == "_id") or (
-                source_a.get("catalog") == "mongo" and join_key_a == "_id"
-            )
-            if is_mongo_id_join:
-                logger.info("MongoDB _id detected in join. Casting both keys to VARCHAR.")
-                join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
-                join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
-    except Exception as exc:
-        # If type fetching fails, fall back to MongoDB _id check
-        logger.warning(f"Failed to fetch column types for join condition: {exc}")
-        is_mongo_id_join = (source_b.get("catalog") == "mongo" and join_key_b == "_id") or (
-            source_a.get("catalog") == "mongo" and join_key_a == "_id"
-        )
-        if is_mongo_id_join:
-            join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
-            join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
+    if should_cast:
+        join_key_a_expr = f"CAST({join_key_a_expr} AS VARCHAR)"
+        join_key_b_expr = f"CAST({join_key_b_expr} AS VARCHAR)"
 
     return f"{join_key_a_expr} = {join_key_b_expr}"
 

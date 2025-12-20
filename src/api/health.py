@@ -1,7 +1,7 @@
 """Health check and version endpoints."""
 
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter
 
@@ -26,7 +26,7 @@ async def health_check():
         "status": "healthy",
         "version": VERSION,
         "uptime_seconds": int(uptime),
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }
 
 
