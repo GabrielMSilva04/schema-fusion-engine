@@ -981,7 +981,7 @@ export function StarSchema() {
               </div>
               <div className="mt-4 space-y-4">
                 {builderState.measures.map((measure, index) => (
-                  <div key={`measure-${index}`} className="rounded-md border bg-background/60 p-4">
+                  <div key={measure.name || `new-measure-${index}`} className="rounded-md border bg-background/60 p-4">
                     <div className="grid gap-4 md:grid-cols-4">
                       <div>
                         <label className="text-xs font-semibold uppercase text-muted-foreground">
