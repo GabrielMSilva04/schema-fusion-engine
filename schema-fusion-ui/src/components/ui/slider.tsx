@@ -1,13 +1,13 @@
 import { type ChangeEvent } from 'react'
 
 interface SliderProps {
-  min: number
-  max: number
-  step: number
-  value: number
-  onChange: (value: number) => void
-  disabled?: boolean
-  className?: string
+  readonly min: number
+  readonly max: number
+  readonly step: number
+  readonly value: number
+  readonly onChange: (value: number) => void
+  readonly disabled?: boolean
+  readonly className?: string
 }
 
 export function Slider({ min, max, step, value, onChange, disabled = false, className = '' }: SliderProps) {

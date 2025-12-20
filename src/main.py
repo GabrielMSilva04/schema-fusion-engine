@@ -82,6 +82,8 @@ def create_app() -> FastAPI:
         title="SchemaFusion Headless API",
         version="0.16.0",
         description="Middleware layer for EasyBDI 2.0-style data virtualization and federation.",
+        openapi_version="3.1.0",
+        root_path="/api",  # Tell FastAPI it's behind a proxy that strips /api prefix
         lifespan=lifespan,
     )
 
