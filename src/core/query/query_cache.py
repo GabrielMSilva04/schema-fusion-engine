@@ -199,6 +199,12 @@ def create_cache_backend() -> CacheBackend | None:
     if not settings.query_cache_enabled:
         return None
 
+    # Check user settings for cache TTL
+    from src.core.settings.settings_manager import get_preference
+
+    user_cache_ttl = get_preference("system.cache_ttl", None)
+    effective_ttl = user_cache_ttl if user_cache_ttl is not None else settings.query_cache_ttl
+
     backend = settings.query_cache_backend.lower()
 
     if backend == "redis":
@@ -210,7 +216,7 @@ def create_cache_backend() -> CacheBackend | None:
                 port=settings.redis_port,
                 db=settings.redis_db,
                 password=settings.redis_password if settings.redis_password else None,
-                ttl=settings.query_cache_ttl,
+                ttl=effective_ttl,
             )
         except ImportError:
             logger.warning(
@@ -218,18 +224,18 @@ def create_cache_backend() -> CacheBackend | None:
             )
             return QueryCache(
                 max_size=settings.query_cache_max_size,
-                ttl=settings.query_cache_ttl,
+                ttl=effective_ttl,
             )
     elif backend == "memory":
         return QueryCache(
             max_size=settings.query_cache_max_size,
-            ttl=settings.query_cache_ttl,
+            ttl=effective_ttl,
         )
     else:
         logger.warning(f"Unknown cache backend '{backend}'. Falling back to memory cache.")
         return QueryCache(
             max_size=settings.query_cache_max_size,
-            ttl=settings.query_cache_ttl,
+            ttl=effective_ttl,
         )
 
 

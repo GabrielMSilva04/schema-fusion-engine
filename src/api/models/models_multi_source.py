@@ -2,7 +2,9 @@
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from src.core.settings.settings_manager import get_preference
 
 
 class MultiSourceViewRequest(BaseModel):
@@ -70,12 +72,27 @@ class MultiSourceMatchRequest(BaseModel):
         min_length=2,
         description="List of source table definitions",
     )
-    threshold: float = Field(0.8, ge=0.0, le=1.0, description="Confidence threshold")
-    type_aware: bool = Field(True, description="Enable type-aware matching")
-    auto_detect_join_keys: bool = Field(
-        True,
+    threshold: float | None = Field(None, ge=0.0, le=1.0, description="Confidence threshold")
+    type_aware: bool | None = Field(None, description="Enable type-aware matching")
+    auto_detect_join_keys: bool | None = Field(
+        None,
         description="Automatically detect join keys across sources",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def apply_settings_defaults(cls, data: Any) -> Any:
+        """Apply user settings as defaults for unspecified fields."""
+        if isinstance(data, dict):
+            if data.get("threshold") is None:
+                data["threshold"] = get_preference("preferences.default_threshold", 0.8)
+            if data.get("type_aware") is None:
+                data["type_aware"] = get_preference("preferences.type_aware_matching", True)
+            if data.get("auto_detect_join_keys") is None:
+                data["auto_detect_join_keys"] = get_preference(
+                    "preferences.auto_detect_join_keys", True
+                )
+        return data
 
 
 class MultiSourceMatchResponse(BaseModel):

@@ -577,7 +577,13 @@ def match_tables_with_cache(
     Returns:
         Dictionary with match results
     """
-    if use_cache:
+    # Check user settings for cache_enabled
+    from src.core.settings.settings_manager import get_preference
+
+    cache_enabled = get_preference("system.cache_enabled", True)
+    effective_use_cache = use_cache and cache_enabled
+
+    if effective_use_cache:
         cache_key = generate_cache_key(
             catalog_a,
             schema_a,
@@ -613,8 +619,8 @@ def match_tables_with_cache(
         instance_sample_size,
     )
 
-    # Cache result
-    if use_cache:
+    # Cache result if enabled
+    if effective_use_cache:
         cache_key = generate_cache_key(
             catalog_a,
             schema_a,

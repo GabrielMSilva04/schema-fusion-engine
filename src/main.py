@@ -6,8 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import cache, discovery, fusion, health, matching, query, star_schema, system
-from src.core.infrastructure.config import settings
+from src.api import cache, discovery, fusion, health, matching, query, settings, star_schema, system
+from src.core.infrastructure.config import settings as config
 from src.core.middleware.middleware import RequestIDMiddleware
 from src.core.middleware.rate_limit import RateLimitMiddleware
 from src.core.middleware.request_limit import RequestSizeLimitMiddleware
@@ -86,10 +86,10 @@ def create_app() -> FastAPI:
     )
 
     # Add CORS middleware (if enabled) - should be first
-    if settings.cors_enabled:
+    if config.cors_enabled:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.cors_origins,
+            allow_origins=config.cors_origins,
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
@@ -98,17 +98,17 @@ def create_app() -> FastAPI:
     # Add request size limiting middleware
     app.add_middleware(
         RequestSizeLimitMiddleware,
-        max_size_mb=settings.max_request_size_mb,
+        max_size_mb=config.max_request_size_mb,
     )
 
     # Add middleware for request ID tracking
     app.add_middleware(RequestIDMiddleware)
 
     # Add rate limiting middleware
-    if settings.rate_limit_enabled:
+    if config.rate_limit_enabled:
         app.add_middleware(
             RateLimitMiddleware,
-            requests_per_minute=settings.rate_limit_per_minute,
+            requests_per_minute=config.rate_limit_per_minute,
         )
 
     # Add Prometheus metrics
@@ -133,6 +133,7 @@ def create_app() -> FastAPI:
     app.include_router(query.router)
     app.include_router(cache.router)
     app.include_router(star_schema.router)  # Star schema endpoints
+    app.include_router(settings.router)  # Settings endpoints
 
     # Events router (recent activity for dashboard)
     try:
@@ -153,7 +154,7 @@ def create_app() -> FastAPI:
         logger.warning(f"Connector management API not available: {exc}")
 
     # Register Cube.js router if enabled
-    if settings.cubejs_enabled:
+    if config.cubejs_enabled:
         try:
             from src.api import cubejs
 
