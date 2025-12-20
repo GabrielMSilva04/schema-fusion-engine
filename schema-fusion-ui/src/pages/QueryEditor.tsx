@@ -77,7 +77,7 @@ const safeParseHistory = (): QueryHistoryEntry[] => {
     return []
   }
   try {
-    const stored = window.localStorage.getItem(HISTORY_STORAGE_KEY)
+    const stored = globalThis.localStorage?.getItem(HISTORY_STORAGE_KEY)
     return stored ? (JSON.parse(stored) as QueryHistoryEntry[]) : []
   } catch {
     return []
@@ -89,7 +89,7 @@ const persistHistory = (entries: QueryHistoryEntry[]) => {
     return
   }
   try {
-    window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(entries))
+    globalThis.localStorage?.setItem(HISTORY_STORAGE_KEY, JSON.stringify(entries))
   } catch {
     /* no-op */
   }
