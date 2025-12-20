@@ -498,7 +498,7 @@ export function QueryEditor() {
                   SQL Query
                 </label>
                 <span className="text-xs text-muted-foreground">
-                  SELECT statements only
+                  SELECT, SHOW, DESCRIBE, EXPLAIN
                 </span>
               </div>
               <div className="rounded-lg border bg-background focus-within:ring-2 focus-within:ring-primary">
@@ -589,9 +589,8 @@ export function QueryEditor() {
                       <li key={option} className="border-b border-border/60 last:border-0">
                         <button
                           type="button"
-                          className={`flex w-full items-center justify-between px-3 py-1.5 text-left ${
-                            schema === option ? 'bg-primary/10 text-primary' : ''
-                          }`}
+                          className={`flex w-full items-center justify-between px-3 py-1.5 text-left ${schema === option ? 'bg-primary/10 text-primary' : ''
+                            }`}
                           onClick={() => setSchema(option)}
                         >
                           {option}

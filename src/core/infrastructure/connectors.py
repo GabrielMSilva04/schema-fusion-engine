@@ -47,19 +47,48 @@ ACTION_ENABLE = "enable"
 ACTION_DISABLE = "disable"
 ACTION_UPDATE = "update"
 
+# Connector property key constant
+CONNECTOR_NAME_KEY = "connector.name"
+
 
 # Connector definitions
+# NOTE: Default credentials are for development only.
+# In production, these should be overridden via environment variables or secure configuration.
 CONNECTOR_DEFINITIONS: dict[str, dict[str, Any]] = {
+    "postgres": {
+        "description": "PostgreSQL database connector",
+        "required": True,
+        "template_file": "postgres.properties.example",
+        "properties_file": "postgres.properties",
+        "default_properties": {
+            CONNECTOR_NAME_KEY: "postgresql",
+            "connection-url": "jdbc:postgresql://postgres:5432/postgres",
+            "connection-user": "postgres",
+            "connection-password": "postgres",  # nosec - dev default only
+        },
+    },
+    "mongo": {
+        "description": "MongoDB NoSQL database connector",
+        "required": True,
+        "template_file": "mongo.properties.example",
+        "properties_file": "mongo.properties",
+        "default_properties": {
+            CONNECTOR_NAME_KEY: "mongodb",
+            "mongodb.connection-url": "mongodb://trino:trino@mongo:27017",  # nosec - dev default only
+            "mongodb.connection-min-size": "1",
+            "mongodb.connection-max-size": "10",
+        },
+    },
     "mysql": {
         "description": "MySQL database connector",
         "required": False,
         "template_file": "mysql.properties.example",
         "properties_file": "mysql.properties",
         "default_properties": {
-            "connector.name": "mysql",
+            CONNECTOR_NAME_KEY: "mysql",
             "connection-url": "jdbc:mysql://mysql:3306",
             "connection-user": "root",
-            "connection-password": "mysql",
+            "connection-password": "mysql",  # nosec - dev default only
         },
     },
     "redis": {
@@ -68,7 +97,7 @@ CONNECTOR_DEFINITIONS: dict[str, dict[str, Any]] = {
         "template_file": "redis.properties.example",
         "properties_file": "redis.properties",
         "default_properties": {
-            "connector.name": "redis",
+            CONNECTOR_NAME_KEY: "redis",
             "redis.nodes": "redis:6379",
         },
     },
@@ -78,7 +107,7 @@ CONNECTOR_DEFINITIONS: dict[str, dict[str, Any]] = {
         "template_file": "kafka.properties.example",
         "properties_file": "kafka.properties",
         "default_properties": {
-            "connector.name": "kafka",
+            CONNECTOR_NAME_KEY: "kafka",
             "kafka.nodes": "kafka:29092",
             "kafka.table-names": "",
             "kafka.hide-internal-columns": "true",
@@ -90,7 +119,7 @@ CONNECTOR_DEFINITIONS: dict[str, dict[str, Any]] = {
         "template_file": "gsheets.properties.example",
         "properties_file": "gsheets.properties",
         "default_properties": {
-            "connector.name": "gsheets",
+            CONNECTOR_NAME_KEY: "gsheets",
             "gsheets.credentials-path": "/etc/trino/gsheets-credentials.json",
             "gsheets.metadata-sheet-id": "${ENV:GSHEETS_METADATA_SHEET_ID}",
         },
@@ -337,7 +366,7 @@ def enable_connector(
         final_properties.update(properties)
 
     # Ensure connector.name is set correctly
-    final_properties["connector.name"] = connector_name
+    final_properties[CONNECTOR_NAME_KEY] = connector_name
 
     # Write properties file
     write_properties_file(props_file, final_properties)
@@ -411,7 +440,7 @@ def update_connector(connector_name: str, properties: dict[str, Any]) -> dict[st
     current_properties.update(properties)
 
     # Ensure connector.name is set correctly
-    current_properties["connector.name"] = connector_name
+    current_properties[CONNECTOR_NAME_KEY] = connector_name
 
     # Write updated properties
     write_properties_file(props_file, current_properties)

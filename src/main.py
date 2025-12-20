@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import cache, discovery, fusion, matching, query, star_schema, system
+from src.api import cache, discovery, fusion, health, matching, query, star_schema, system
 from src.core.infrastructure.config import settings
 from src.core.middleware.middleware import RequestIDMiddleware
 from src.core.middleware.rate_limit import RateLimitMiddleware
@@ -125,6 +125,7 @@ def create_app() -> FastAPI:
         pass
 
     # Register routers
+    app.include_router(health.router)
     app.include_router(system.router)
     app.include_router(discovery.router)
     app.include_router(matching.router)

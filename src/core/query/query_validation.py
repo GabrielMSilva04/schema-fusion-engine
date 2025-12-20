@@ -230,7 +230,9 @@ def validate_query(
 
     # Whitelist validation
     if require_select:
-        is_valid, error_msg = validate_query_whitelist(sql, allowed_operations=["SELECT"])
+        is_valid, error_msg = validate_query_whitelist(
+            sql, allowed_operations=["SELECT", "SHOW", "DESCRIBE", "EXPLAIN"]
+        )
         if not is_valid:
             return False, error_msg
 
