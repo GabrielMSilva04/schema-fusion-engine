@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
-from src.core.settings.settings_manager import get_preference
+from src.api.models.models import _apply_matching_settings_defaults
 
 
 class MultiSourceViewRequest(BaseModel):
@@ -84,14 +84,7 @@ class MultiSourceMatchRequest(BaseModel):
     def apply_settings_defaults(cls, data: Any) -> Any:
         """Apply user settings as defaults for unspecified fields."""
         if isinstance(data, dict):
-            if data.get("threshold") is None:
-                data["threshold"] = get_preference("preferences.default_threshold", 0.8)
-            if data.get("type_aware") is None:
-                data["type_aware"] = get_preference("preferences.type_aware_matching", True)
-            if data.get("auto_detect_join_keys") is None:
-                data["auto_detect_join_keys"] = get_preference(
-                    "preferences.auto_detect_join_keys", True
-                )
+            _apply_matching_settings_defaults(data)
         return data
 
 

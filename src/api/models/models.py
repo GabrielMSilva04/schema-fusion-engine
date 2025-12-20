@@ -7,6 +7,24 @@ from pydantic import BaseModel, Field, model_validator
 from src.core.settings.settings_manager import get_preference
 
 
+def _apply_matching_settings_defaults(data: dict[str, Any]) -> None:
+    """Apply user settings as defaults for matching request fields.
+
+    Args:
+        data: Request data dictionary to modify in-place
+    """
+    if data.get("threshold") is None:
+        data["threshold"] = get_preference("preferences.default_threshold", 0.8)
+    if data.get("type_aware") is None:
+        data["type_aware"] = get_preference("preferences.type_aware_matching", True)
+    if data.get("auto_detect_join_keys") is None:
+        data["auto_detect_join_keys"] = get_preference("preferences.auto_detect_join_keys", True)
+    if data.get("instance_based") is None:
+        data["instance_based"] = get_preference("preferences.instance_based_matching", False)
+    if data.get("instance_sample_size") is None:
+        data["instance_sample_size"] = get_preference("preferences.default_sample_size", 1000)
+
+
 class QueryRequest(BaseModel):
     """
     Request model for SQL query execution.
@@ -124,22 +142,7 @@ class MatchRequest(BaseModel):
     def apply_settings_defaults(cls, data: Any) -> Any:
         """Apply user settings as defaults for unspecified fields."""
         if isinstance(data, dict):
-            if data.get("threshold") is None:
-                data["threshold"] = get_preference("preferences.default_threshold", 0.8)
-            if data.get("type_aware") is None:
-                data["type_aware"] = get_preference("preferences.type_aware_matching", True)
-            if data.get("auto_detect_join_keys") is None:
-                data["auto_detect_join_keys"] = get_preference(
-                    "preferences.auto_detect_join_keys", True
-                )
-            if data.get("instance_based") is None:
-                data["instance_based"] = get_preference(
-                    "preferences.instance_based_matching", False
-                )
-            if data.get("instance_sample_size") is None:
-                data["instance_sample_size"] = get_preference(
-                    "preferences.default_sample_size", 1000
-                )
+            _apply_matching_settings_defaults(data)
         return data
 
 
@@ -180,22 +183,7 @@ class BatchMatchRequest(BaseModel):
     def apply_settings_defaults(cls, data: Any) -> Any:
         """Apply user settings as defaults for unspecified fields."""
         if isinstance(data, dict):
-            if data.get("threshold") is None:
-                data["threshold"] = get_preference("preferences.default_threshold", 0.8)
-            if data.get("type_aware") is None:
-                data["type_aware"] = get_preference("preferences.type_aware_matching", True)
-            if data.get("auto_detect_join_keys") is None:
-                data["auto_detect_join_keys"] = get_preference(
-                    "preferences.auto_detect_join_keys", True
-                )
-            if data.get("instance_based") is None:
-                data["instance_based"] = get_preference(
-                    "preferences.instance_based_matching", False
-                )
-            if data.get("instance_sample_size") is None:
-                data["instance_sample_size"] = get_preference(
-                    "preferences.default_sample_size", 1000
-                )
+            _apply_matching_settings_defaults(data)
         return data
 
 
