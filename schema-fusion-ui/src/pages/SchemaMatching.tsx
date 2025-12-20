@@ -283,14 +283,13 @@ export function SchemaMatching() {
                 <label className="block text-sm font-medium mb-2">
                   Confidence Threshold: {(threshold * 100).toFixed(0)}%
                 </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={threshold}
-                  onChange={(e) => setThreshold(Number.parseFloat(e.target.value))}
-                  className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                <Slider
+                  value={[threshold]}
+                  onValueChange={(values) => setThreshold(values[0])}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  className="w-full"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground mt-1">
                   <span>0%</span>
@@ -338,14 +337,13 @@ export function SchemaMatching() {
                   <label className="block text-sm font-medium mb-2">
                     Sample Size: {instanceSampleSize}
                   </label>
-                  <input
-                    type="range"
-                    min="100"
-                    max="10000"
-                    step="100"
-                    value={instanceSampleSize}
-                    onChange={(e) => setInstanceSampleSize(Number.parseInt(e.target.value, 10))}
-                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500"
+                  <Slider
+                    value={[instanceSampleSize]}
+                    onValueChange={(values) => setInstanceSampleSize(values[0])}
+                    min={100}
+                    max={10000}
+                    step={100}
+                    className="w-full"
                   />
                 </div>
               )}
