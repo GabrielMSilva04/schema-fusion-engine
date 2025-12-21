@@ -271,6 +271,31 @@ def generate_multi_source_join_sql(
     return sql.strip()
 
 
+def _infer_common_type_from_mappings(
+    mappings: list[dict[str, Any]],
+    type_maps: dict[str, dict[str, str]],
+) -> str:
+    """Infer common type from other source mappings.
+
+    Args:
+        mappings: List of column mappings
+        type_maps: Type maps for all sources
+
+    Returns:
+        Common type string
+    """
+    from src.utils.type_converters import TYPE_COERCION_MAP, normalize_trino_type
+
+    for other_mapping in mappings:
+        other_source = other_mapping.get("source")
+        other_col = other_mapping.get("column")
+        if other_source and other_col and other_source in type_maps:
+            other_type = type_maps[other_source].get(other_col, "VARCHAR")
+            normalized = normalize_trino_type(other_type)
+            return TYPE_COERCION_MAP.get(normalized, "VARCHAR")
+    return "VARCHAR"
+
+
 def _build_union_column_expr(
     source: dict[str, str],
     alias: str,
@@ -318,16 +343,7 @@ def _build_union_column_expr(
             return f"CAST(NULL AS VARCHAR) AS {global_name}"
     else:
         # Column not in this source - infer type from other sources
-        common_type = "VARCHAR"
-        for other_mapping in mappings:
-            other_source = other_mapping.get("source")
-            other_col = other_mapping.get("column")
-            if other_source and other_col and other_source in type_maps:
-                other_type = type_maps[other_source].get(other_col, "VARCHAR")
-                normalized = normalize_trino_type(other_type)
-                common_type = TYPE_COERCION_MAP.get(normalized, "VARCHAR")
-                break
-
+        common_type = _infer_common_type_from_mappings(mappings, type_maps)
         return f"CAST(NULL AS {common_type}) AS {global_name}"
 
 

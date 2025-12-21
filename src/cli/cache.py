@@ -46,7 +46,7 @@ def register_cache_commands(app: typer.Typer) -> None:
         """Get detailed statistics about the query cache."""
         try:
             if not query_cache:
-                console.print("[yellow]Cache is not enabled[/yellow]\n")
+                console.print(WARNING_CACHE_NOT_ENABLED)
                 sys.exit(0)
 
             console.print("\n[bold blue]Cache Statistics[/bold blue]\n")
@@ -84,7 +84,7 @@ def register_cache_commands(app: typer.Typer) -> None:
         """Invalidate cache entries by pattern."""
         try:
             if not query_cache:
-                console.print("[yellow]Cache is not enabled[/yellow]\n")
+                console.print(WARNING_CACHE_NOT_ENABLED)
                 sys.exit(0)
 
             if not catalog and not schema:
