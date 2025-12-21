@@ -12,7 +12,10 @@ from src.core.query.query_cache import query_cache
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/fusion", tags=["fusion"])
+router = APIRouter(prefix="/cache", tags=["cache"])
+
+# Error messages
+ERROR_CACHE_NOT_ENABLED = "Cache is not enabled"
 
 
 @router.delete(
@@ -38,7 +41,7 @@ router = APIRouter(prefix="/fusion", tags=["fusion"])
                 "application/json": {
                     "example": {
                         "status": "error",
-                        "message": "Cache is not enabled",
+                        "message": ERROR_CACHE_NOT_ENABLED,
                     }
                 }
             },
@@ -65,7 +68,7 @@ async def clear_cache(
     if not query_cache:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"status": "error", "message": "Cache is not enabled"},
+            detail={"status": "error", "message": ERROR_CACHE_NOT_ENABLED},
         )
 
     try:
@@ -143,7 +146,7 @@ async def clear_cache(
                 "application/json": {
                     "example": {
                         "status": "error",
-                        "message": "Cache is not enabled",
+                        "message": ERROR_CACHE_NOT_ENABLED,
                     }
                 }
             },
@@ -172,7 +175,7 @@ async def get_cache_stats(
     if not query_cache:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"status": "error", "message": "Cache is not enabled"},
+            detail={"status": "error", "message": ERROR_CACHE_NOT_ENABLED},
         )
 
     try:
@@ -254,7 +257,7 @@ async def invalidate_cache_pattern(
     if not query_cache:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"status": "error", "message": "Cache is not enabled"},
+            detail={"status": "error", "message": ERROR_CACHE_NOT_ENABLED},
         )
 
     if not catalog and not schema:

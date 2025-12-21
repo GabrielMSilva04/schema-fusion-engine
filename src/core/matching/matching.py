@@ -218,6 +218,116 @@ def flatten_column_names(columns: list[str]) -> dict[str, str]:
     return flattened
 
 
+def _get_instance_matches(
+    instance_based: bool,
+    catalog_a: str | None,
+    schema_a: str | None,
+    table_a: str | None,
+    source_a_cols: list[str],
+    catalog_b: str | None,
+    schema_b: str | None,
+    table_b: str | None,
+    source_b_cols: list[str],
+    threshold: float,
+    instance_sample_size: int,
+) -> dict[tuple[str, str], float]:
+    """Get instance-based matches if enabled."""
+    instance_matches: dict[tuple[str, str], float] = {}
+    if not (
+        instance_based and catalog_a and schema_a and table_a and catalog_b and schema_b and table_b
+    ):
+        return instance_matches
+
+    try:
+        from src.core.matching.instance_matching import find_instance_matches
+
+        instance_results = find_instance_matches(
+            catalog_a,
+            schema_a,
+            table_a,
+            source_a_cols,
+            catalog_b,
+            schema_b,
+            table_b,
+            source_b_cols,
+            threshold=max(0.3, threshold - 0.2),
+            sample_size=instance_sample_size,
+        )
+        for match in instance_results:
+            instance_matches[(match["source_col"], match["target_col"])] = match["confidence"]
+    except Exception as exc:
+        logger.warning(f"Instance-based matching failed, falling back to schema-based: {exc}")
+
+    return instance_matches
+
+
+def _calculate_schema_score(
+    name_score: float,
+    type_aware: bool,
+    type_map_a: dict[str, str] | None,
+    type_map_b: dict[str, str] | None,
+    type_a: str,
+    type_b: str,
+) -> float:
+    """Calculate schema-based matching score with optional type awareness."""
+    if not (type_aware and type_map_a and type_map_b and type_a and type_b):
+        return name_score
+
+    if are_types_compatible(type_a, type_b):
+        # Boost score for compatible types
+        return min(1.0, name_score + 0.1)
+    else:
+        # Penalize incompatible types
+        return max(0.0, name_score - 0.2)
+
+
+def _calculate_combined_score(
+    schema_score: float,
+    instance_based: bool,
+    col_a: str,
+    col_b: str,
+    instance_matches: dict[tuple[str, str], float],
+) -> float:
+    """Calculate combined score from schema and instance matching."""
+    if instance_based and (col_a, col_b) in instance_matches:
+        instance_score = instance_matches[(col_a, col_b)]
+        # Weighted combination: 60% schema, 40% instance
+        return 0.6 * schema_score + 0.4 * instance_score
+    return schema_score
+
+
+def _create_match_result(
+    col_a: str,
+    best_match: str,
+    best_score: float,
+    best_name_score: float,
+    instance_based: bool,
+    instance_matches: dict[tuple[str, str], float],
+    type_aware: bool,
+    type_map_a: dict[str, str] | None,
+    type_map_b: dict[str, str] | None,
+    type_a: str,
+    best_type_b: str,
+) -> dict[str, Any]:
+    """Create a match result dictionary."""
+    match_type = (
+        "combined" if instance_based and (col_a, best_match) in instance_matches else "schema"
+    )
+
+    type_match = None
+    if type_aware and type_map_a and type_map_b and type_a and best_type_b:
+        type_match = are_types_compatible(type_a, best_type_b)
+
+    return {
+        "source_col": col_a,
+        "target_col": best_match,
+        "confidence": round(best_score, 3),
+        "match_type": match_type,
+        "type_match": type_match,
+        "similarity_score": round(best_name_score, 3),
+    }
+
+
 def find_matches(
     source_a_cols: list[str],
     source_b_cols: list[str],

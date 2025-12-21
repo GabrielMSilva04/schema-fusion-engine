@@ -73,7 +73,7 @@ type QueryHistoryEntry = {
 }
 
 const safeParseHistory = (): QueryHistoryEntry[] => {
-  if (typeof window === 'undefined') {
+  if (globalThis.window === undefined) {
     return []
   }
   try {
@@ -85,7 +85,7 @@ const safeParseHistory = (): QueryHistoryEntry[] => {
 }
 
 const persistHistory = (entries: QueryHistoryEntry[]) => {
-  if (typeof window === 'undefined') {
+  if (globalThis.window === undefined) {
     return
   }
   try {

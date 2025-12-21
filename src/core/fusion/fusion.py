@@ -41,6 +41,108 @@ def get_column_type_map(
         return {}
 
 
+def _quote_column_identifier(col: str, alias: str) -> str:
+    """Quote column identifier, handling nested fields."""
+    if "." in col and not col.startswith('"'):
+        # Nested field like profile.fullName - quote each level
+        parts = col.split(".")
+        quoted_parts = [f'"{part}"' for part in parts]
+        return f"{alias}.{'.'.join(quoted_parts)}"
+    return f'{alias}."{col}"'
+
+
+def _build_join_select_parts(
+    mappings: list[dict[str, Any]],
+) -> list[str]:
+    """Build SELECT parts for JOIN (vertical partitioning)."""
+    select_parts = []
+    for mapping in mappings:
+        global_name = mapping.get("global")
+        source_a_col = mapping.get("source_a")
+        source_b_col = mapping.get("source_b")
+
+        if source_a_col and source_b_col:
+            col_a = _quote_column_identifier(source_a_col, "p")
+            col_b = _quote_column_identifier(source_b_col, "m")
+            select_parts.append(f'COALESCE({col_a}, {col_b}) AS "{global_name}"')
+        elif source_a_col:
+            col_a = _quote_column_identifier(source_a_col, "p")
+            select_parts.append(f'{col_a} AS "{global_name}"')
+        elif source_b_col:
+            col_b = _quote_column_identifier(source_b_col, "m")
+            select_parts.append(f'{col_b} AS "{global_name}"')
+
+    return select_parts
+
+
+def _build_union_column_expr(
+    source_col: str | None,
+    type_map: dict[str, str],
+    enable_type_coercion: bool,
+    alias: str,
+) -> tuple[str | None, str]:
+    """Build column expression for UNION ALL with type coercion."""
+    if not source_col:
+        return None, "VARCHAR"
+
+    common_type = "VARCHAR"
+    if enable_type_coercion and source_col in type_map:
+        type_str = type_map[source_col]
+        common_type = TYPE_COERCION_MAP.get(normalize_trino_type(type_str), "VARCHAR")
+        return f"CAST({alias}.{source_col} AS {common_type})", common_type
+    else:
+        return f"{alias}.{source_col}", common_type
+
+
+def _build_union_select_parts(
+    mappings: list[dict[str, Any]],
+    type_map_a: dict[str, str],
+    type_map_b: dict[str, str],
+    enable_type_coercion: bool,
+) -> tuple[list[str], list[str]]:
+    """Build SELECT parts for UNION ALL (horizontal partitioning)."""
+    select_parts_a = []
+    select_parts_b = []
+
+    for mapping in mappings:
+        global_name = mapping.get("global")
+        source_a_col = mapping.get("source_a")
+        source_b_col = mapping.get("source_b")
+
+        col_a_expr = None
+        col_b_expr = None
+
+        if source_a_col and source_b_col:
+            # Column exists in both sources
+            if enable_type_coercion and source_a_col in type_map_a and source_b_col in type_map_b:
+                type_a = type_map_a[source_a_col]
+                type_b = type_map_b[source_b_col]
+                common_type = get_common_type(type_a, type_b, TYPE_COERCION_MAP)
+                col_a_expr = f"CAST(a.{source_a_col} AS {common_type})"
+                col_b_expr = f"CAST(b.{source_b_col} AS {common_type})"
+            else:
+                col_a_expr = f"a.{source_a_col}"
+                col_b_expr = f"b.{source_b_col}"
+        elif source_a_col:
+            # Column only in source_a
+            col_a_expr, common_type = _build_union_column_expr(
+                source_a_col, type_map_a, enable_type_coercion, "a"
+            )
+            col_b_expr = f"CAST(NULL AS {common_type})"
+        elif source_b_col:
+            # Column only in source_b
+            col_b_expr, common_type = _build_union_column_expr(
+                source_b_col, type_map_b, enable_type_coercion, "b"
+            )
+            col_a_expr = f"CAST(NULL AS {common_type})"
+
+        if col_a_expr and col_b_expr:
+            select_parts_a.append(f"{col_a_expr} AS {global_name}")
+            select_parts_b.append(f"{col_b_expr} AS {global_name}")
+
+    return select_parts_a, select_parts_b
+
+
 def generate_view_sql(
     view_name: str,
     mappings: list[dict[str, Any]],
@@ -84,103 +186,18 @@ def generate_view_sql(
             source_b["table"],
         )
 
-    # Build SELECT clause with column aliases
-    select_parts_a: list[str] = []
-    select_parts_b: list[str] = []
-
-    for mapping in mappings:
-        global_name = mapping.get("global")
-        source_a_col = mapping.get("source_a")
-        source_b_col = mapping.get("source_b")
-
-        if join_condition:
-            # Vertical partitioning (JOIN)
-            # Prefer source_a, fallback to source_b with COALESCE
-            # Handle nested MongoDB fields (e.g., profile.fullName)
-            def quote_column(col: str, alias: str) -> str:
-                """Quote column identifier, handling nested fields."""
-                if "." in col and not col.startswith('"'):
-                    # Nested field like profile.fullName - quote each level
-                    parts = col.split(".")
-                    quoted_parts = [f'"{part}"' for part in parts]
-                    return f"{alias}.{'.'.join(quoted_parts)}"
-                return f'{alias}."{col}"'
-
-            if source_a_col and source_b_col:
-                col_a = quote_column(source_a_col, "p")
-                col_b = quote_column(source_b_col, "m")
-                select_parts_a.append(
-                    f'COALESCE({col_a}, {col_b}) AS "{global_name}"',
-                )
-            elif source_a_col:
-                col_a = quote_column(source_a_col, "p")
-                select_parts_a.append(f'{col_a} AS "{global_name}"')
-            elif source_b_col:
-                col_b = quote_column(source_b_col, "m")
-                select_parts_a.append(f'{col_b} AS "{global_name}"')
-        else:
-            # Horizontal partitioning (UNION ALL)
-            # Handle type coercion and missing columns
-            # Both sides must have the same columns in the same order
-            col_a_expr = None
-            col_b_expr = None
-            common_type = "VARCHAR"  # Default type
-
-            # Determine expressions for both sides
-            if source_a_col and source_b_col:
-                # Column exists in both sources
-                if (
-                    enable_type_coercion
-                    and source_a_col in type_map_a
-                    and source_b_col in type_map_b
-                ):
-                    type_a = type_map_a[source_a_col]
-                    type_b = type_map_b[source_b_col]
-                    common_type = get_common_type(type_a, type_b, TYPE_COERCION_MAP)
-                    col_a_expr = f"CAST(a.{source_a_col} AS {common_type})"
-                    col_b_expr = f"CAST(b.{source_b_col} AS {common_type})"
-                else:
-                    # No type coercion or types not available
-                    col_a_expr = f"a.{source_a_col}"
-                    col_b_expr = f"b.{source_b_col}"
-            elif source_a_col:
-                # Column only in source_a
-                if enable_type_coercion and source_a_col in type_map_a:
-                    type_a = type_map_a[source_a_col]
-                    common_type = TYPE_COERCION_MAP.get(
-                        normalize_trino_type(type_a),
-                        "VARCHAR",
-                    )
-                    col_a_expr = f"CAST(a.{source_a_col} AS {common_type})"
-                else:
-                    col_a_expr = f"a.{source_a_col}"
-                    common_type = "VARCHAR"
-                col_b_expr = f"CAST(NULL AS {common_type})"
-            elif source_b_col:
-                # Column only in source_b
-                if enable_type_coercion and source_b_col in type_map_b:
-                    type_b = type_map_b[source_b_col]
-                    common_type = TYPE_COERCION_MAP.get(
-                        normalize_trino_type(type_b),
-                        "VARCHAR",
-                    )
-                    col_b_expr = f"CAST(b.{source_b_col} AS {common_type})"
-                else:
-                    col_b_expr = f"b.{source_b_col}"
-                    common_type = "VARCHAR"
-                col_a_expr = f"CAST(NULL AS {common_type})"
-
-            # Build expressions for both sides of UNION ALL (always add both)
-            if col_a_expr and col_b_expr:
-                select_parts_a.append(f"{col_a_expr} AS {global_name}")
-                select_parts_b.append(f"{col_b_expr} AS {global_name}")
-
+    # Build SELECT clause based on join type
     if join_condition:
-        select_clause = ",\n        ".join(select_parts_a)
+        # Vertical partitioning (JOIN)
+        select_parts_a = _build_join_select_parts(mappings)
+        select_parts_b: list[str] = []
     else:
-        # For UNION ALL, both sides should have the same columns in the same order
-        # They are built together in the loop above, so they should match
-        select_clause = ",\n        ".join(select_parts_a)
+        # Horizontal partitioning (UNION ALL)
+        select_parts_a, select_parts_b = _build_union_select_parts(
+            mappings, type_map_a, type_map_b, enable_type_coercion
+        )
+
+    select_clause = ",\n        ".join(select_parts_a)
 
     # Build FROM clause
     source_a_ref = f"{source_a['catalog']}.{source_a['schema']}.{source_a['table']}"

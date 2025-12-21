@@ -11,6 +11,9 @@ from src.core.query.query_cache import query_cache
 
 console = Console()
 
+# Warning messages
+WARNING_CACHE_NOT_ENABLED = "[yellow]Cache is not enabled[/yellow]\n"
+
 
 def register_cache_commands(app: typer.Typer) -> None:
     """Register cache management commands with the CLI app."""
@@ -20,7 +23,7 @@ def register_cache_commands(app: typer.Typer) -> None:
         """Clear all cached query results."""
         try:
             if not query_cache:
-                console.print("[yellow]Cache is not enabled[/yellow]\n")
+                console.print(WARNING_CACHE_NOT_ENABLED)
                 sys.exit(0)
 
             console.print("\n[bold blue]Clearing query cache...[/bold blue]\n")
@@ -43,7 +46,7 @@ def register_cache_commands(app: typer.Typer) -> None:
         """Get detailed statistics about the query cache."""
         try:
             if not query_cache:
-                console.print("[yellow]Cache is not enabled[/yellow]\n")
+                console.print(WARNING_CACHE_NOT_ENABLED)
                 sys.exit(0)
 
             console.print("\n[bold blue]Cache Statistics[/bold blue]\n")
@@ -81,7 +84,7 @@ def register_cache_commands(app: typer.Typer) -> None:
         """Invalidate cache entries by pattern."""
         try:
             if not query_cache:
-                console.print("[yellow]Cache is not enabled[/yellow]\n")
+                console.print(WARNING_CACHE_NOT_ENABLED)
                 sys.exit(0)
 
             if not catalog and not schema:

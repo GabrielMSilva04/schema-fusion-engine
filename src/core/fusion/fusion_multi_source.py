@@ -12,10 +12,6 @@ from src.core.fusion.fusion import (
     get_column_type_map,
 )
 from src.core.infrastructure.config import settings
-from src.utils.type_converters import (
-    TYPE_COERCION_MAP,
-    normalize_trino_type,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +146,63 @@ def generate_multi_source_fusion(
         }
 
 
+def _build_join_cast_expr(source: dict[str, str], alias: str, column: str) -> str:
+    """Build join expression with MongoDB ObjectId casting if needed.
+
+    Args:
+        source: Source definition with catalog info
+        alias: Source alias
+        column: Column name
+
+    Returns:
+        Expression string with CAST if needed
+    """
+    expr = f"{alias}.{column}"
+    if source.get("catalog") == "mongo" and column == "_id":
+        return f"CAST({expr} AS VARCHAR)"
+    return expr
+
+
+def _build_multi_source_join_conditions(
+    sources: list[dict[str, str]],
+    join_key_map: dict[str, str],
+) -> list[str]:
+    """Build JOIN conditions for multi-source fusion.
+
+    Args:
+        sources: List of source definitions
+        join_key_map: Map of source alias to join key column
+
+    Returns:
+        List of JOIN condition strings
+    """
+    join_conditions = []
+    first_source = sources[0]
+    first_alias = first_source["alias"]
+    first_join_key = join_key_map.get(first_alias)
+
+    for source in sources[1:]:
+        alias = source["alias"]
+        join_key = join_key_map.get(alias)
+
+        if not join_key:
+            raise ValueError(f"Join key not found for source: {alias}")
+
+        # Build expressions with MongoDB casting
+        first_expr = _build_join_cast_expr(first_source, first_alias, first_join_key)
+        join_expr = _build_join_cast_expr(source, alias, join_key)
+
+        # Ensure both sides have same type
+        if "CAST" in first_expr and "CAST" not in join_expr:
+            join_expr = f"CAST({alias}.{join_key} AS VARCHAR)"
+        elif "CAST" in join_expr and "CAST" not in first_expr:
+            first_expr = f"CAST({first_alias}.{first_join_key} AS VARCHAR)"
+
+        join_conditions.append(f"{first_expr} = {join_expr}")
+
+    return join_conditions
+
+
 def generate_multi_source_join_sql(
     view_name: str,
     sources: list[dict[str, str]],
@@ -177,36 +230,8 @@ def generate_multi_source_join_sql(
         ref = f"{source['catalog']}.{source['schema']}.{source['table']}"
         source_refs.append(f"{ref} {alias}")
 
-    # Build JOIN conditions
-    # Join all sources to the first source using the join keys
-    join_conditions = []
-    first_source = sources[0]
-    first_alias = first_source["alias"]
-    first_join_key = join_key_map.get(first_alias)
-
-    for i, source in enumerate(sources[1:], start=1):
-        alias = source["alias"]
-        join_key = join_key_map.get(alias)
-
-        if not join_key:
-            raise ValueError(f"Join key not found for source: {alias}")
-
-        # Handle MongoDB ObjectId casting
-        first_expr = f"{first_alias}.{first_join_key}"
-        join_expr = f"{alias}.{join_key}"
-
-        if first_source.get("catalog") == "mongo" and first_join_key == "_id":
-            first_expr = f"CAST({first_expr} AS VARCHAR)"
-        if source.get("catalog") == "mongo" and join_key == "_id":
-            join_expr = f"CAST({join_expr} AS VARCHAR)"
-
-        # If one side is cast, cast the other for compatibility
-        if "CAST" in first_expr and "CAST" not in join_expr:
-            join_expr = f"CAST({join_expr} AS VARCHAR)"
-        elif "CAST" in join_expr and "CAST" not in first_expr:
-            first_expr = f"CAST({first_expr} AS VARCHAR)"
-
-        join_conditions.append(f"{first_expr} = {join_expr}")
+    # Build JOIN conditions using helper
+    join_conditions = _build_multi_source_join_conditions(sources, join_key_map)
 
     # Build SELECT clause from matches
     select_parts = []
@@ -244,6 +269,82 @@ def generate_multi_source_join_sql(
     """
 
     return sql.strip()
+
+
+def _infer_common_type_from_mappings(
+    mappings: list[dict[str, Any]],
+    type_maps: dict[str, dict[str, str]],
+) -> str:
+    """Infer common type from other source mappings.
+
+    Args:
+        mappings: List of column mappings
+        type_maps: Type maps for all sources
+
+    Returns:
+        Common type string
+    """
+    from src.utils.type_converters import TYPE_COERCION_MAP, normalize_trino_type
+
+    for other_mapping in mappings:
+        other_source = other_mapping.get("source")
+        other_col = other_mapping.get("column")
+        if other_source and other_col and other_source in type_maps:
+            other_type = type_maps[other_source].get(other_col, "VARCHAR")
+            normalized = normalize_trino_type(other_type)
+            return TYPE_COERCION_MAP.get(normalized, "VARCHAR")
+    return "VARCHAR"
+
+
+def _build_union_column_expr(
+    source: dict[str, str],
+    alias: str,
+    match: dict[str, Any],
+    type_maps: dict[str, dict[str, str]],
+    enable_type_coercion: bool,
+) -> str:
+    """Build column expression for a source in UNION ALL.
+
+    Args:
+        source: Source definition
+        alias: Source alias
+        match: Column match definition
+        type_maps: Type maps for all sources
+        enable_type_coercion: Whether to enable type coercion
+
+    Returns:
+        Column expression string
+    """
+    from src.utils.type_converters import TYPE_COERCION_MAP, normalize_trino_type
+
+    global_name = match.get("global")
+    mappings = match.get("mappings", [])
+
+    # Find column for this source
+    source_mapping = next(
+        (m for m in mappings if m.get("source") == alias),
+        None,
+    )
+
+    if source_mapping:
+        column = source_mapping.get("column")
+        if column:
+            # Get type for this column
+            col_type = type_maps.get(alias, {}).get(column, "VARCHAR")
+            normalized_type = normalize_trino_type(col_type)
+            common_type = TYPE_COERCION_MAP.get(normalized_type, "VARCHAR")
+
+            if enable_type_coercion and normalized_type != common_type:
+                return f"CAST({alias}.{column} AS {common_type}) AS {global_name}"
+            else:
+                return f"{alias}.{column} AS {global_name}"
+        else:
+            # Column mapping exists but no column name
+            return f"CAST(NULL AS VARCHAR) AS {global_name}"
+    else:
+        # Column not in this source - infer type from other sources
+        common_type = _infer_common_type_from_mappings(mappings, type_maps)
+        return f"CAST(NULL AS {common_type}) AS {global_name}"
 
 
 def generate_multi_source_union_sql(
@@ -284,46 +385,11 @@ def generate_multi_source_union_sql(
         select_parts = []
 
         for match in matches:
-            global_name = match.get("global")
-            mappings = match.get("mappings", [])
-
-            # Find column for this source
-            source_mapping = next(
-                (m for m in mappings if m.get("source") == alias),
-                None,
+            # Build column expression using helper
+            col_expr = _build_union_column_expr(
+                source, alias, match, type_maps, enable_type_coercion
             )
-
-            if source_mapping:
-                column = source_mapping.get("column")
-                if column:
-                    # Get type for this column
-                    col_type = type_maps.get(alias, {}).get(column, "VARCHAR")
-                    normalized_type = normalize_trino_type(col_type)
-                    common_type = TYPE_COERCION_MAP.get(normalized_type, "VARCHAR")
-
-                    if enable_type_coercion and normalized_type != common_type:
-                        select_parts.append(
-                            f"CAST({alias}.{column} AS {common_type}) AS {global_name}",
-                        )
-                    else:
-                        select_parts.append(f"{alias}.{column} AS {global_name}")
-                else:
-                    # Column mapping exists but no column name
-                    select_parts.append(f"CAST(NULL AS VARCHAR) AS {global_name}")
-            else:
-                # Column not in this source - use NULL with appropriate type
-                # Try to infer type from other sources
-                common_type = "VARCHAR"
-                for other_mapping in mappings:
-                    other_source = other_mapping.get("source")
-                    other_col = other_mapping.get("column")
-                    if other_source and other_col and other_source in type_maps:
-                        other_type = type_maps[other_source].get(other_col, "VARCHAR")
-                        normalized = normalize_trino_type(other_type)
-                        common_type = TYPE_COERCION_MAP.get(normalized, "VARCHAR")
-                        break
-
-                select_parts.append(f"CAST(NULL AS {common_type}) AS {global_name}")
+            select_parts.append(col_expr)
 
         select_clauses.append(f"SELECT {', '.join(select_parts)}")
 
@@ -352,22 +418,12 @@ def generate_multi_source_union_sql(
     return sql.strip()
 
 
-def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, str]:
-    """
-    Validate multi-source definitions.
-
-    Args:
-        sources: List of source definitions
+def _validate_source_fields(sources: list[dict[str, str]]) -> tuple[bool, str]:
+    """Validate that all sources have required fields with non-empty values.
 
     Returns:
         Tuple of (is_valid, error_message)
     """
-    if len(sources) < 2:
-        return False, "At least 2 sources required for fusion"
-    if len(sources) > 10:  # Configurable limit
-        return False, "Maximum 10 sources supported"
-
-    # Validate required fields
     required_fields = {"catalog", "schema", "table", "alias"}
     for i, source in enumerate(sources):
         missing = required_fields - set(source.keys())
@@ -379,11 +435,47 @@ def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, 
             if not source.get(field):
                 return False, f"Source {i + 1} has empty {field}"
 
-    # Check for duplicate aliases
+    return True, ""
+
+
+def _check_duplicate_aliases(sources: list[dict[str, str]]) -> tuple[bool, str]:
+    """Check for duplicate aliases in source definitions.
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
     aliases = [s["alias"] for s in sources]
     if len(aliases) != len(set(aliases)):
         duplicates = [a for a in aliases if aliases.count(a) > 1]
         return False, f"Duplicate aliases found: {', '.join(set(duplicates))}"
+    return True, ""
+
+
+def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, str]:
+    """
+        Validate multi-source definitions.
+
+        Args:
+    ```
+            sources: List of source definitions
+
+        Returns:
+            Tuple of (is_valid, error_message)
+    """
+    if len(sources) < 2:
+        return False, "At least 2 sources required for fusion"
+    if len(sources) > 10:  # Configurable limit
+        return False, "Maximum 10 sources supported"
+
+    # Validate required fields using helper
+    is_valid, error_msg = _validate_source_fields(sources)
+    if not is_valid:
+        return False, error_msg
+
+    # Check for duplicate aliases using helper
+    is_valid, error_msg = _check_duplicate_aliases(sources)
+    if not is_valid:
+        return False, error_msg
 
     # Validate tables exist in Trino (optional - can be slow)
     # We'll skip this for now and let Trino handle errors during view creation
