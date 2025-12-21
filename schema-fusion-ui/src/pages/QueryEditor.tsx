@@ -700,7 +700,7 @@ export function QueryEditor() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => handleHistoryLoad(entry)}
+                        onClick={() => handleHistoryRun(entry)}
                       >
                         Load
                       </Button>
