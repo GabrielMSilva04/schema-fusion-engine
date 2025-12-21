@@ -11,6 +11,9 @@ from src.core.query.query_cache import query_cache
 
 console = Console()
 
+# Warning messages
+WARNING_CACHE_NOT_ENABLED = "[yellow]Cache is not enabled[/yellow]\n"
+
 
 def register_cache_commands(app: typer.Typer) -> None:
     """Register cache management commands with the CLI app."""

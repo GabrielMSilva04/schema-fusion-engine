@@ -20,6 +20,10 @@ from src.core.matching.matching import match_tables
 
 console = Console()
 
+# Help text constants
+HELP_CATALOG_NAME = "Catalog name"
+HELP_SCHEMA_NAME = "Schema name"
+
 
 def register_fusion_commands(app: typer.Typer) -> None:
     """Register fusion view commands with the CLI app."""
@@ -123,8 +127,8 @@ def register_fusion_commands(app: typer.Typer) -> None:
 
     @app.command("list")
     def list_views_cmd(
-        catalog: str = typer.Option(None, "--catalog", "-c", help="Catalog name"),
-        schema: str = typer.Option(None, "--schema", "-s", help="Schema name"),
+        catalog: str = typer.Option(None, "--catalog", "-c", help=HELP_CATALOG_NAME),
+        schema: str = typer.Option(None, "--schema", "-s", help=HELP_SCHEMA_NAME),
     ) -> None:
         """List all fusion views."""
         try:
@@ -158,8 +162,8 @@ def register_fusion_commands(app: typer.Typer) -> None:
     @app.command("show")
     def show_view_cmd(
         view_name: str = typer.Argument(..., help="View name"),
-        catalog: str = typer.Option(None, "--catalog", "-c", help="Catalog name"),
-        schema: str = typer.Option(None, "--schema", "-s", help="Schema name"),
+        catalog: str = typer.Option(None, "--catalog", "-c", help=HELP_CATALOG_NAME),
+        schema: str = typer.Option(None, "--schema", "-s", help=HELP_SCHEMA_NAME),
     ) -> None:
         """Show details of a fusion view (from persistence if available)."""
         try:
@@ -184,8 +188,8 @@ def register_fusion_commands(app: typer.Typer) -> None:
     @app.command("delete")
     def delete_view_cmd(
         view_name: str = typer.Argument(..., help="View name to delete"),
-        catalog: str = typer.Option(None, "--catalog", "-c", help="Catalog name"),
-        schema: str = typer.Option(None, "--schema", "-s", help="Schema name"),
+        catalog: str = typer.Option(None, "--catalog", "-c", help=HELP_CATALOG_NAME),
+        schema: str = typer.Option(None, "--schema", "-s", help=HELP_SCHEMA_NAME),
         drop_view: bool = typer.Option(True, "--drop-view/--no-drop-view", help="Drop Trino view"),
     ) -> None:
         """Delete a fusion view."""

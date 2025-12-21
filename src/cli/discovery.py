@@ -16,6 +16,12 @@ from src.core.discovery.discovery import (
 
 console = Console()
 
+# Style constants
+HEADER_STYLE = "bold magenta"
+
+# Help text constants
+HELP_CATALOG_NAME = "Catalog name"
+
 
 def register_discovery_commands(app: typer.Typer) -> None:
     """Register discovery commands with the CLI app."""
@@ -32,7 +38,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
                 console.print("[yellow]No catalogs found[/yellow]\n")
                 sys.exit(0)
 
-            table = Table(show_header=True, header_style="bold magenta")
+            table = Table(show_header=True, header_style=HEADER_STYLE)
             table.add_column("Catalog", style="cyan", no_wrap=True)
 
             for catalog in catalogs:
@@ -46,7 +52,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
 
     @app.command("schemas")
     def list_schemas_cmd(
-        catalog: str = typer.Argument(..., help="Catalog name"),
+        catalog: str = typer.Argument(..., help=HELP_CATALOG_NAME),
     ) -> None:
         """List all schemas for a specific catalog."""
         try:
@@ -58,7 +64,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
                 console.print(f"[yellow]No schemas found in catalog '{catalog}'[/yellow]\n")
                 sys.exit(0)
 
-            table = Table(show_header=True, header_style="bold magenta")
+            table = Table(show_header=True, header_style=HEADER_STYLE)
             table.add_column("Schema", style="cyan", no_wrap=True)
 
             for schema in schemas:
@@ -72,7 +78,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
 
     @app.command("tables")
     def list_tables_cmd(
-        catalog: str = typer.Argument(..., help="Catalog name"),
+        catalog: str = typer.Argument(..., help=HELP_CATALOG_NAME),
         schema: str = typer.Argument(..., help="Schema name"),
         output: str = typer.Option(None, "--output", "-o", help="Output file path (JSON format)"),
     ) -> None:
@@ -101,7 +107,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
                 console.print(f"[green]✓ Results saved to:[/green] {output}\n")
             else:
                 # Display as table
-                table = Table(show_header=True, header_style="bold magenta")
+                table = Table(show_header=True, header_style=HEADER_STYLE)
                 table.add_column("Table Name", style="cyan", no_wrap=True)
 
                 # Tables can be strings or dicts
@@ -120,7 +126,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
 
     @app.command("table")
     def get_table_info_cmd(
-        catalog: str = typer.Argument(..., help="Catalog name"),
+        catalog: str = typer.Argument(..., help=HELP_CATALOG_NAME),
         schema: str = typer.Argument(..., help="Schema name"),
         table: str = typer.Argument(..., help="Table name"),
         output: str = typer.Option(None, "--output", "-o", help="Output file path (JSON format)"),
@@ -148,7 +154,7 @@ def register_discovery_commands(app: typer.Typer) -> None:
                 if columns:
                     console.print(f"[bold]Columns ({len(columns)}):[/bold]\n")
 
-                    col_table = Table(show_header=True, header_style="bold magenta")
+                    col_table = Table(show_header=True, header_style=HEADER_STYLE)
                     col_table.add_column("Name", style="cyan", no_wrap=True)
                     col_table.add_column("Type", style="green", no_wrap=True)
                     col_table.add_column("Comment", style="white")

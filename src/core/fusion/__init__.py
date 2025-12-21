@@ -27,7 +27,6 @@ __all__ = [
     "generate_view_sql",
     "get_column_type_map",
     "update_fusion_view",
-    "validate_sql",
     # Multi-source fusion
     "generate_multi_source_fusion",
     "generate_multi_source_join_sql",
