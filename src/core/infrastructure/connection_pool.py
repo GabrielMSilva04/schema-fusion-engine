@@ -76,6 +76,61 @@ class TrinoConnectionPool:
         )
         return PooledConnection(conn=conn, catalog=catalog, schema=schema)
 
+    def _find_matching_connection(
+        self, catalog: str | None, schema: str | None
+    ) -> PooledConnection | None:
+        """Find a connection with matching catalog/schema from the pool."""
+        if not self._pool:
+            return None
+
+        temp: deque[PooledConnection] = deque()
+        pooled: PooledConnection | None = None
+
+        while self._pool:
+            candidate = self._pool.popleft()
+            if candidate.catalog == catalog and candidate.schema == schema:
+                pooled = candidate
+                break
+            temp.append(candidate)
+
+        # Return unused connections to the pool preserving original FIFO order
+        if temp:
+            self._pool.extendleft(reversed(temp))
+
+        return pooled
+
+    def _is_connection_healthy(self, pooled: PooledConnection) -> bool:
+        """Check if a connection is still healthy."""
+        try:
+            pooled.conn.cursor()
+            return True
+        except Exception:
+            logger.debug("Connection health check failed")
+            return False
+
+    def _return_to_pool(
+        self, pooled: PooledConnection, catalog: str | None, schema: str | None
+    ) -> None:
+        """Return a connection to the pool if it's still valid."""
+        if not self._is_connection_healthy(pooled):
+            logger.debug("Connection is dead, not returning to pool")
+            try:
+                pooled.conn.close()
+            except Exception:
+                pass
+            return
+
+        with self._lock:
+            if len(self._pool) < self.pool_size:
+                # Reuse the existing pooled wrapper to avoid extra allocations,
+                # updating its catalog/schema context to reflect this usage.
+                pooled.catalog = catalog
+                pooled.schema = schema
+                self._pool.append(pooled)
+            else:
+                # Pool is full, close connection
+                pooled.conn.close()
+
     @contextmanager
     def get_connection(
         self,
@@ -92,29 +147,14 @@ class TrinoConnectionPool:
         Yields:
             Trino connection
         """
-        pooled: PooledConnection | None = None
-
         # Try to find a connection with matching catalog/schema
         with self._lock:
-            if self._pool:
-                temp: deque[PooledConnection] = deque()
-                while self._pool:
-                    candidate = self._pool.popleft()
-                    if candidate.catalog == catalog and candidate.schema == schema:
-                        pooled = candidate
-                        break
-                    temp.append(candidate)
-                # Return unused connections to the pool preserving original FIFO order
-                if temp:
-                    self._pool.extendleft(reversed(temp))
+            pooled = self._find_matching_connection(catalog, schema)
 
-                # Health check the selected connection
-                if pooled is not None:
-                    try:
-                        pooled.conn.cursor()
-                    except Exception:
-                        logger.debug("Connection from pool is dead, creating new one")
-                        pooled = None
+            # Health check the selected connection
+            if pooled is not None and not self._is_connection_healthy(pooled):
+                logger.debug("Connection from pool is dead, creating new one")
+                pooled = None
 
         # Create new connection if no suitable pooled connection
         if pooled is None:
@@ -128,25 +168,7 @@ class TrinoConnectionPool:
             yield pooled.conn
         finally:
             # Return connection to pool if it's still valid
-            try:
-                pooled.conn.cursor()  # Health check
-                with self._lock:
-                    if len(self._pool) < self.pool_size:
-                        # Reuse the existing pooled wrapper to avoid extra allocations,
-                        # updating its catalog/schema context to reflect this usage.
-                        pooled.catalog = catalog
-                        pooled.schema = schema
-                        self._pool.append(pooled)
-                    else:
-                        # Pool is full, close connection
-                        pooled.conn.close()
-            except Exception:
-                # Connection is dead, don't return to pool
-                logger.debug("Connection is dead, not returning to pool")
-                try:
-                    pooled.conn.close()
-                except Exception:
-                    pass
+            self._return_to_pool(pooled, catalog, schema)
 
     def close_all(self) -> None:
         """Close all connections in the pool."""
