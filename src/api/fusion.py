@@ -365,8 +365,7 @@ async def create_multi_source_fusion_view(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=(
-                f"Failed to create multi-source fusion view "
-                f"'{request.view_name}': {error_message}"
+                f"Failed to create multi-source fusion view '{request.view_name}': {error_message}"
             ),
         ) from exc
 
@@ -577,11 +576,15 @@ async def list_views(
         }
     except Exception as exc:
         error_message = str(exc)
-        logger.error(f"Failed to list views from {catalog}.{schema}: {exc}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Failed to list views from {catalog}.{schema}: {error_message}",
-        ) from exc
+        logger.warning(f"Failed to list views from {catalog}.{schema}: {exc}")
+        # Return empty list instead of 404 - catalog might not exist yet
+        return {
+            "catalog": catalog,
+            "schema": schema,
+            "views": [],
+            "count": 0,
+            "error": error_message,
+        }
 
 
 @router.delete("/views/{view_name}")

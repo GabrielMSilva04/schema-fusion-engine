@@ -19,7 +19,7 @@ ERROR_CACHE_NOT_ENABLED = "Cache is not enabled"
 
 
 @router.delete(
-    "/cache",
+    "/",
     summary="Clear query cache",
     description="Clear all cached query results. Useful for cache invalidation after data updates.",
     responses={
@@ -113,7 +113,7 @@ async def clear_cache(
 
 
 @router.get(
-    "/cache/stats",
+    "/stats",
     summary="Get cache statistics",
     description=(
         "Get detailed statistics about the query cache including "
@@ -203,7 +203,7 @@ async def get_cache_stats(
 
 
 @router.delete(
-    "/cache/invalidate",
+    "/invalidate",
     summary="Invalidate cache by pattern",
     description="Invalidate cached queries matching a pattern (catalog, schema, or query pattern).",
     responses={
