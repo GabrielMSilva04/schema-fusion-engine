@@ -16,6 +16,9 @@ from src.core.infrastructure.connectors import (
 
 console = Console()
 
+# Constants
+RESTART_WARNING = "[yellow]⚠️  Trino needs to be restarted for changes to take effect[/yellow]"
+
 
 def register_connector_commands(app: typer.Typer) -> None:
     """Register connector management commands with the CLI app."""
@@ -95,9 +98,7 @@ def register_connector_commands(app: typer.Typer) -> None:
 
             console.print(f"[green]✓ {result['message']}[/green]")
             if result["restart_required"]:
-                console.print(
-                    "[yellow]⚠ Trino needs to be restarted for changes to take effect[/yellow]"
-                )
+                console.print(RESTART_WARNING)
         except ValueError as exc:
             console.print(f"[red]Error:[/red] {exc}")
             raise typer.Exit(1)
@@ -115,9 +116,7 @@ def register_connector_commands(app: typer.Typer) -> None:
 
             console.print(f"[green]✓ {result['message']}[/green]")
             if result["restart_required"]:
-                console.print(
-                    "[yellow]⚠ Trino needs to be restarted for changes to take effect[/yellow]"
-                )
+                console.print(RESTART_WARNING)
         except ValueError as exc:
             console.print(f"[red]Error:[/red] {exc}")
             raise typer.Exit(1)
@@ -144,9 +143,7 @@ def register_connector_commands(app: typer.Typer) -> None:
 
             console.print(f"[green]✓ {result['message']}[/green]")
             if result["restart_required"]:
-                console.print(
-                    "[yellow]⚠ Trino needs to be restarted for changes to take effect[/yellow]"
-                )
+                console.print(RESTART_WARNING)
         except ValueError as exc:
             console.print(f"[red]Error:[/red] {exc}")
             raise typer.Exit(1)
