@@ -12,6 +12,7 @@ import {
   RefreshCcw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useTheme } from '@/components/theme-provider'
 import { useCatalogs, useExecuteQuery, useSchemasList, useTablesList } from '@/api/queries'
 import type { ApiError, QueryRequest, QueryResponse } from '@/types/api'
 
@@ -76,7 +77,7 @@ const safeParseHistory = (): QueryHistoryEntry[] => {
     return []
   }
   try {
-    const stored = window.localStorage.getItem(HISTORY_STORAGE_KEY)
+    const stored = globalThis.localStorage?.getItem(HISTORY_STORAGE_KEY)
     return stored ? (JSON.parse(stored) as QueryHistoryEntry[]) : []
   } catch {
     return []
@@ -88,7 +89,7 @@ const persistHistory = (entries: QueryHistoryEntry[]) => {
     return
   }
   try {
-    window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(entries))
+    globalThis.localStorage?.setItem(HISTORY_STORAGE_KEY, JSON.stringify(entries))
   } catch {
     /* no-op */
   }
@@ -125,6 +126,7 @@ type QueryOverrides = {
 }
 
 export function QueryEditor() {
+  const { theme } = useTheme()
   const [query, setQuery] = useState(DEFAULT_QUERY)
   const [catalog, setCatalog] = useState('')
   const [schema, setSchema] = useState('')
@@ -273,7 +275,7 @@ export function QueryEditor() {
 
   const handleHistoryRun = (entry: QueryHistoryEntry) => {
     handleHistoryLoad(entry)
-    void runQuery({
+    runQuery({
       query: entry.query,
       catalog: entry.catalog ?? undefined,
       schema: entry.schema ?? undefined,
@@ -301,7 +303,7 @@ export function QueryEditor() {
     link.download = `schema-fusion-query-${new Date().toISOString()}.csv`
     document.body.appendChild(link)
     link.click()
-    document.body.removeChild(link)
+    link.remove()
     URL.revokeObjectURL(url)
   }
 
@@ -506,7 +508,7 @@ export function QueryEditor() {
                   id="query-editor"
                   value={query}
                   height="16rem"
-                  theme="dark"
+                  theme={theme === 'light' ? 'light' : 'dark'}
                   basicSetup={{
                     lineNumbers: true,
                     highlightActiveLine: true,

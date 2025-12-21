@@ -24,10 +24,6 @@ DEFAULT_SETTINGS = {
         "cache_enabled": True,
         "cache_ttl": 3600,
     },
-    "ui": {
-        "theme": "dark",
-        "compact_mode": False,
-    },
 }
 
 

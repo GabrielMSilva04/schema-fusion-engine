@@ -516,7 +516,7 @@ export function StarSchema() {
               {listLoading &&
                 Array.from({ length: 3 }).map((_, index) => (
                   <div
-                    key={`star-schema-skeleton-${index}`}
+                    key={`skeleton-${index}`}
                     className="rounded-lg border bg-muted/40 p-4"
                   >
                     <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
@@ -534,19 +534,12 @@ export function StarSchema() {
                 starSchemas?.map((schema) => {
                   const isActive = schema.name === selectedSchema
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={schema.name}
-                      role="button"
-                      tabIndex={0}
                       onClick={() => setSelectedSchema(schema.name)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          setSelectedSchema(schema.name)
-                        }
-                      }}
                       className={cn(
-                        'rounded-lg border bg-background/40 p-4 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                        'w-full rounded-lg border bg-background/40 p-4 text-left transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                         isActive && 'border-primary shadow-lg',
                       )}
                     >
@@ -579,7 +572,7 @@ export function StarSchema() {
                           </Button>
                         </div>
                       </div>
-                    </div>
+                    </button>
                   )
                 })}
             </div>
@@ -787,6 +780,7 @@ export function StarSchema() {
                                 className="h-4 w-4 rounded border-muted"
                                 checked={selectedDimensions.includes(attribute.name)}
                                 onChange={() => toggleDimensionAttribute(attribute.name)}
+                                aria-label={`Select ${attribute.name} from ${dimension.name}`}
                               />
                               <div>
                                 <p className="font-medium">{attribute.name}</p>
@@ -987,7 +981,7 @@ export function StarSchema() {
               </div>
               <div className="mt-4 space-y-4">
                 {builderState.measures.map((measure, index) => (
-                  <div key={`measure-${index}`} className="rounded-md border bg-background/60 p-4">
+                  <div key={measure.name || `new-measure-${index}`} className="rounded-md border bg-background/60 p-4">
                     <div className="grid gap-4 md:grid-cols-4">
                       <div>
                         <label className="text-xs font-semibold uppercase text-muted-foreground">

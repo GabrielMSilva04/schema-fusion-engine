@@ -18,7 +18,7 @@ class TestFindMatches:
         matches = find_matches(source_cols, target_cols, threshold=0.8)
 
         assert len(matches) == 3
-        assert all(m["confidence"] == 1.0 for m in matches)
+        assert all(m["confidence"] == pytest.approx(1.0) for m in matches)
         assert matches[0]["source_col"] == "id"
         assert matches[0]["target_col"] == "id"
 
@@ -49,7 +49,7 @@ class TestFindMatches:
         matches = find_matches(source_cols, target_cols, threshold=0.8)
 
         assert len(matches) == 2
-        assert all(m["confidence"] == 1.0 for m in matches)
+        assert all(m["confidence"] == pytest.approx(1.0) for m in matches)
 
     def test_one_to_one_matching(self):
         """Test that each source column matches to at most one target column."""

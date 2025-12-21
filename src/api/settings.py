@@ -41,19 +41,11 @@ class SystemSettings(BaseModel):
     cache_ttl: int = Field(default=3600, ge=60, le=86400, description="Cache TTL in seconds")
 
 
-class UISettings(BaseModel):
-    """UI preference settings."""
-
-    theme: str = Field(default="dark", pattern="^(light|dark|auto)$", description="UI theme")
-    compact_mode: bool = Field(default=False, description="Enable compact UI mode")
-
-
 class Settings(BaseModel):
     """Complete settings model."""
 
     preferences: UserPreferences = Field(default_factory=UserPreferences)
     system: SystemSettings = Field(default_factory=SystemSettings)
-    ui: UISettings = Field(default_factory=UISettings)
 
 
 @router.get("")

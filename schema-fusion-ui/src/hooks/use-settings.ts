@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { settingsApi } from '@/api/settings'
-import type { Settings } from '@/types/settings'
 
 export function useSettings() {
   return useQuery({

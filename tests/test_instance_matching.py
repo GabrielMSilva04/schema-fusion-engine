@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from src.core.matching.instance_matching import (
     calculate_distribution_similarity,
     calculate_instance_similarity,
@@ -27,15 +29,15 @@ class TestInstanceMatching:
 
     def test_calculate_value_overlap_empty(self):
         """Test value overlap with empty lists."""
-        assert calculate_value_overlap([], []) == 0.0
-        assert calculate_value_overlap(["a"], []) == 0.0
-        assert calculate_value_overlap([], ["b"]) == 0.0
+        assert calculate_value_overlap([], []) == pytest.approx(0.0)
+        assert calculate_value_overlap(["a"], []) == pytest.approx(0.0)
+        assert calculate_value_overlap([], ["b"]) == pytest.approx(0.0)
 
     def test_calculate_value_overlap_identical(self):
         """Test value overlap with identical sets."""
         values = ["apple", "banana", "cherry"]
         overlap = calculate_value_overlap(values, values)
-        assert overlap == 1.0
+        assert overlap == pytest.approx(1.0)
 
     def test_calculate_distribution_similarity(self):
         """Test distribution similarity calculation."""
@@ -68,13 +70,13 @@ class TestInstanceMatching:
         values_b = ["cherry", "date"]
 
         similarity = calculate_value_range_similarity(values_a, values_b)
-        assert similarity == 0.0
+        assert similarity == pytest.approx(0.0)
 
     def test_calculate_value_range_similarity_identical(self):
         """Test range similarity with identical ranges."""
         values = [1.0, 2.0, 3.0]
         similarity = calculate_value_range_similarity(values, values)
-        assert similarity == 1.0
+        assert similarity == pytest.approx(1.0)
 
     @patch("src.core.matching.instance_matching.trino_client")
     def test_sample_column_values(self, mock_trino_client):
@@ -182,4 +184,4 @@ class TestInstanceMatching:
             "col_b",
         )
 
-        assert similarity == 0.0
+        assert similarity == pytest.approx(0.0)

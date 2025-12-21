@@ -270,27 +270,6 @@ function SystemTab({
           </div>
         </SettingItem>
       </SettingSection>
-
-      <SettingSection title="UI Preferences" description="Customize the user interface">
-        <SettingItem label="Theme" description="Choose your preferred color scheme">
-          <select
-            value={settings.ui.theme}
-            onChange={(e) => onChange('ui', 'theme', e.target.value)}
-            className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="auto">Auto</option>
-          </select>
-        </SettingItem>
-
-        <SettingItem label="Compact Mode" description="Use a more condensed layout">
-          <ToggleSwitch
-            checked={settings.ui.compact_mode}
-            onChange={(checked) => onChange('ui', 'compact_mode', checked)}
-          />
-        </SettingItem>
-      </SettingSection>
     </div>
   )
 }
@@ -388,7 +367,7 @@ function SettingSection({
   readonly children: React.ReactNode
 }) {
   return (
-    <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6 space-y-6">
+    <div className="bg-card border border-border rounded-lg p-6 space-y-6">
       <div>
         <h3 className="text-lg font-semibold">{title}</h3>
         <p className="text-sm text-muted-foreground mt-1">{description}</p>
@@ -422,7 +401,7 @@ function ToggleSwitch({ checked, onChange }: { readonly checked: boolean; readon
   return (
     <button
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${checked ? 'bg-purple-600' : 'bg-gray-700'
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-muted'}
         }`}
     >
       <span
@@ -443,7 +422,7 @@ function InfoCard({
   readonly valueColor?: string
 }) {
   return (
-    <div className="bg-gray-800/50 rounded-lg p-4">
+    <div className="bg-muted rounded-lg p-4">
       <div className="text-xs text-muted-foreground mb-1">{label}</div>
       <div className={`text-lg font-semibold ${valueColor}`}>{value}</div>
     </div>
