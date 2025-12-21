@@ -139,6 +139,31 @@ def validate_query_whitelist(
     return False, f"Query must start with one of: {', '.join(allowed_operations)}"
 
 
+def _check_complexity_limit(
+    metric_name: str,
+    actual_value: int,
+    max_value: int | None,
+    unit: str,
+) -> tuple[bool, str]:
+    """Check if a complexity metric exceeds its limit.
+
+    Args:
+        metric_name: Name of the metric being checked
+        actual_value: Actual value from the query
+        max_value: Maximum allowed value (None = no limit)
+        unit: Unit description for error message
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if max_value is not None and actual_value > max_value:
+        return (
+            False,
+            f"Query exceeds maximum {metric_name} ({max_value}): {actual_value} {unit} found",
+        )
+    return True, ""
+
+
 def validate_query_complexity(
     sql: str,
     max_joins: int | None = None,
@@ -163,35 +188,20 @@ def validate_query_complexity(
     """
     complexity = analyze_query_complexity(sql)
 
-    # Check JOIN limit
-    if max_joins is not None and complexity["join_count"] > max_joins:
-        return (
-            False,
-            f"Query exceeds maximum JOIN count ({max_joins}): {complexity['join_count']} JOINs found",
-        )
+    # Check all complexity limits using helper
+    checks = [
+        ("JOIN count", complexity["join_count"], max_joins, "JOINs"),
+        ("subquery count", complexity["subquery_count"], max_subqueries, "subqueries"),
+        ("UNION count", complexity["union_count"], max_unions, "UNIONs"),
+        ("table count", complexity["table_count"], max_tables, "tables"),
+    ]
 
-    # Check subquery limit
-    if max_subqueries is not None and complexity["subquery_count"] > max_subqueries:
-        return (
-            False,
-            f"Query exceeds maximum subquery count ({max_subqueries}): {complexity['subquery_count']} subqueries found",
-        )
+    for metric_name, actual, max_val, unit in checks:
+        is_valid, error_msg = _check_complexity_limit(metric_name, actual, max_val, unit)
+        if not is_valid:
+            return False, error_msg
 
-    # Check UNION limit
-    if max_unions is not None and complexity["union_count"] > max_unions:
-        return (
-            False,
-            f"Query exceeds maximum UNION count ({max_unions}): {complexity['union_count']} UNIONs found",
-        )
-
-    # Check table limit
-    if max_tables is not None and complexity["table_count"] > max_tables:
-        return (
-            False,
-            f"Query exceeds maximum table count ({max_tables}): {complexity['table_count']} tables found",
-        )
-
-    # Check query length limit
+    # Check query length limit (different format)
     if max_query_length is not None and complexity["query_length"] > max_query_length:
         return (
             False,
