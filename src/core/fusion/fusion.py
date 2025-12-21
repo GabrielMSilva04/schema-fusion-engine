@@ -111,7 +111,6 @@ def _build_union_select_parts(
 
         col_a_expr = None
         col_b_expr = None
-        common_type = "VARCHAR"
 
         if source_a_col and source_b_col:
             # Column exists in both sources

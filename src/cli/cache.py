@@ -23,7 +23,7 @@ def register_cache_commands(app: typer.Typer) -> None:
         """Clear all cached query results."""
         try:
             if not query_cache:
-                console.print("[yellow]Cache is not enabled[/yellow]\n")
+                console.print(WARNING_CACHE_NOT_ENABLED)
                 sys.exit(0)
 
             console.print("\n[bold blue]Clearing query cache...[/bold blue]\n")
