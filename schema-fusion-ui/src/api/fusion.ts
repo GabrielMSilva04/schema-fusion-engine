@@ -83,41 +83,9 @@ export async function deleteView(viewName: string): Promise<ViewResponse> {
  * List all global schemas (persisted fusion views)
  */
 export async function listGlobalSchemas(): Promise<FusionViewListResponse> {
-  const response = await apiClient.get<{ views: Array<{ name: string }> }>('/fusion/views', {
-    params: { catalog: 'memory', schema: 'default' },
-  })
-
-  // Fetch view SQL for each view
-  const viewsWithSQL = await Promise.all(
-    (response.data.views || []).map(async (v) => {
-      let viewSQL = ''
-      try {
-        const sqlResponse = await apiClient.post('/fusion/query', {
-          query: `SHOW CREATE VIEW memory.default.${v.name}`,
-        })
-        if (sqlResponse.data.rows && sqlResponse.data.rows[0]) {
-          viewSQL = sqlResponse.data.rows[0][0]
-        }
-      } catch (error) {
-        console.warn(`Failed to fetch SQL for view ${v.name}:`, error)
-      }
-
-      return {
-        view_name: v.name,
-        view_catalog: 'memory',
-        view_schema: 'default',
-        description: `Demo fusion view: ${v.name}`,
-        fusion_type: 'union',
-        source_count: 2,
-        sources: [],
-        view_sql: viewSQL,
-        enable_type_coercion: false,
-        created_at: new Date().toISOString(),
-      }
-    })
-  )
-
-  return { views: viewsWithSQL, total: viewsWithSQL.length }
+  // Call the global-schemas endpoint which returns full metadata
+  const response = await apiClient.get<FusionViewListResponse>('/fusion/global-schemas')
+  return response.data
 }
 
 /**
