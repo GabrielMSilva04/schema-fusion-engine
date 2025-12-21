@@ -77,7 +77,6 @@ def _build_join_select_parts(
 
 def _build_union_column_expr(
     source_col: str | None,
-    other_col: str | None,
     type_map: dict[str, str],
     enable_type_coercion: bool,
     alias: str,
@@ -128,13 +127,13 @@ def _build_union_select_parts(
         elif source_a_col:
             # Column only in source_a
             col_a_expr, common_type = _build_union_column_expr(
-                source_a_col, source_b_col, type_map_a, enable_type_coercion, "a"
+                source_a_col, type_map_a, enable_type_coercion, "a"
             )
             col_b_expr = f"CAST(NULL AS {common_type})"
         elif source_b_col:
             # Column only in source_b
             col_b_expr, common_type = _build_union_column_expr(
-                source_b_col, source_a_col, type_map_b, enable_type_coercion, "b"
+                source_b_col, type_map_b, enable_type_coercion, "b"
             )
             col_a_expr = f"CAST(NULL AS {common_type})"
 

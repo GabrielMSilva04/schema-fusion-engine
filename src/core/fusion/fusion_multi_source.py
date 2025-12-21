@@ -12,10 +12,6 @@ from src.core.fusion.fusion import (
     get_column_type_map,
 )
 from src.core.infrastructure.config import settings
-from src.utils.type_converters import (
-    TYPE_COERCION_MAP,
-    normalize_trino_type,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -275,6 +271,66 @@ def generate_multi_source_join_sql(
     return sql.strip()
 
 
+def _build_union_column_expr(
+    source: dict[str, str],
+    alias: str,
+    match: dict[str, Any],
+    type_maps: dict[str, dict[str, str]],
+    enable_type_coercion: bool,
+) -> str:
+    """Build column expression for a source in UNION ALL.
+
+    Args:
+        source: Source definition
+        alias: Source alias
+        match: Column match definition
+        type_maps: Type maps for all sources
+        enable_type_coercion: Whether to enable type coercion
+
+    Returns:
+        Column expression string
+    """
+    from src.utils.type_converters import TYPE_COERCION_MAP, normalize_trino_type
+
+    global_name = match.get("global")
+    mappings = match.get("mappings", [])
+
+    # Find column for this source
+    source_mapping = next(
+        (m for m in mappings if m.get("source") == alias),
+        None,
+    )
+
+    if source_mapping:
+        column = source_mapping.get("column")
+        if column:
+            # Get type for this column
+            col_type = type_maps.get(alias, {}).get(column, "VARCHAR")
+            normalized_type = normalize_trino_type(col_type)
+            common_type = TYPE_COERCION_MAP.get(normalized_type, "VARCHAR")
+
+            if enable_type_coercion and normalized_type != common_type:
+                return f"CAST({alias}.{column} AS {common_type}) AS {global_name}"
+            else:
+                return f"{alias}.{column} AS {global_name}"
+        else:
+            # Column mapping exists but no column name
+            return f"CAST(NULL AS VARCHAR) AS {global_name}"
+    else:
+        # Column not in this source - infer type from other sources
+        common_type = "VARCHAR"
+        for other_mapping in mappings:
+            other_source = other_mapping.get("source")
+            other_col = other_mapping.get("column")
+            if other_source and other_col and other_source in type_maps:
+                other_type = type_maps[other_source].get(other_col, "VARCHAR")
+                normalized = normalize_trino_type(other_type)
+                common_type = TYPE_COERCION_MAP.get(normalized, "VARCHAR")
+                break
+
+        return f"CAST(NULL AS {common_type}) AS {global_name}"
+
+
 def generate_multi_source_union_sql(
     view_name: str,
     sources: list[dict[str, str]],
@@ -313,46 +369,11 @@ def generate_multi_source_union_sql(
         select_parts = []
 
         for match in matches:
-            global_name = match.get("global")
-            mappings = match.get("mappings", [])
-
-            # Find column for this source
-            source_mapping = next(
-                (m for m in mappings if m.get("source") == alias),
-                None,
+            # Build column expression using helper
+            col_expr = _build_union_column_expr(
+                source, alias, match, type_maps, enable_type_coercion
             )
-
-            if source_mapping:
-                column = source_mapping.get("column")
-                if column:
-                    # Get type for this column
-                    col_type = type_maps.get(alias, {}).get(column, "VARCHAR")
-                    normalized_type = normalize_trino_type(col_type)
-                    common_type = TYPE_COERCION_MAP.get(normalized_type, "VARCHAR")
-
-                    if enable_type_coercion and normalized_type != common_type:
-                        select_parts.append(
-                            f"CAST({alias}.{column} AS {common_type}) AS {global_name}",
-                        )
-                    else:
-                        select_parts.append(f"{alias}.{column} AS {global_name}")
-                else:
-                    # Column mapping exists but no column name
-                    select_parts.append(f"CAST(NULL AS VARCHAR) AS {global_name}")
-            else:
-                # Column not in this source - use NULL with appropriate type
-                # Try to infer type from other sources
-                common_type = "VARCHAR"
-                for other_mapping in mappings:
-                    other_source = other_mapping.get("source")
-                    other_col = other_mapping.get("column")
-                    if other_source and other_col and other_source in type_maps:
-                        other_type = type_maps[other_source].get(other_col, "VARCHAR")
-                        normalized = normalize_trino_type(other_type)
-                        common_type = TYPE_COERCION_MAP.get(normalized, "VARCHAR")
-                        break
-
-                select_parts.append(f"CAST(NULL AS {common_type}) AS {global_name}")
+            select_parts.append(col_expr)
 
         select_clauses.append(f"SELECT {', '.join(select_parts)}")
 
