@@ -267,7 +267,9 @@ export function useFusionViews() {
   return useQuery<FusionView[]>({
     queryKey: ['fusion-views'],
     queryFn: async () => {
-      const response = await apiClient.get<FusionViewsResponse>('/fusion/views')
+      const response = await apiClient.get<FusionViewsResponse>('/fusion/views', {
+        params: { catalog: 'memory', schema: 'default' },
+      })
       return response.data.views || []
     },
   })
