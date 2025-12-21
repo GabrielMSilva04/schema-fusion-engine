@@ -17,6 +17,9 @@ from src.exceptions.fusion import StarSchemaError
 
 logger = logging.getLogger(__name__)
 
+# Constants
+COLUMN_SEPARATOR = ",\n        "
+
 
 def _validate_view_exists(view_name: str) -> tuple[bool, str]:
     """
@@ -80,7 +83,7 @@ def _create_dimension_view(
         source_col = attr["source_column"]
         select_columns.append(f"{source_col} AS {attr_name}")
 
-    select_clause = ",\n        ".join(select_columns)
+    select_clause = COLUMN_SEPARATOR.join(select_columns)
 
     # Parse source view (could be catalog.schema.view or just view)
     source_parts = source_view.split(".")
@@ -146,7 +149,7 @@ def _create_fact_view(
     for dim_key in dimension_keys:
         select_columns.append(f"f.{dim_key} AS {dim_key}")
 
-    select_clause = ",\n        ".join(select_columns)
+    select_clause = COLUMN_SEPARATOR.join(select_columns)
 
     # Build JOINs to dimension views
     joins = []
@@ -419,7 +422,7 @@ def generate_star_schema_query(
             select_parts.append(f"f.{dim_attr} AS {dim_attr}")
             group_by_parts.append(f"f.{dim_attr}")
 
-    select_clause = ",\n        ".join(select_parts)
+    select_clause = COLUMN_SEPARATOR.join(select_parts)
 
     # Build JOINs to dimension views
     joins = []

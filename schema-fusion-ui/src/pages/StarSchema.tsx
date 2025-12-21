@@ -984,10 +984,11 @@ export function StarSchema() {
                   <div key={measure.name || `new-measure-${index}`} className="rounded-md border bg-background/60 p-4">
                     <div className="grid gap-4 md:grid-cols-4">
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground">
+                        <label htmlFor={`measure-name-${index}`} className="text-xs font-semibold uppercase text-muted-foreground">
                           Name
                         </label>
                         <input
+                          id={`measure-name-${index}`}
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                           value={measure.name}
                           onChange={(event) => updateMeasure(index, 'name', event.target.value)}
@@ -995,10 +996,11 @@ export function StarSchema() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground">
+                        <label htmlFor={`measure-source-column-${index}`} className="text-xs font-semibold uppercase text-muted-foreground">
                           Source column
                         </label>
                         <input
+                          id={`measure-source-column-${index}`}
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                           value={measure.source_column}
                           onChange={(event) =>
@@ -1026,10 +1028,11 @@ export function StarSchema() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground">
+                        <label htmlFor={`measure-description-${index}`} className="text-xs font-semibold uppercase text-muted-foreground">
                           Description
                         </label>
                         <input
+                          id={`measure-description-${index}`}
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                           value={measure.description ?? ''}
                           onChange={(event) =>
@@ -1067,10 +1070,11 @@ export function StarSchema() {
                   <div key={`dimension-${dimensionIndex}`} className="space-y-4 rounded-md border bg-background/60 p-4">
                     <div className="grid gap-4 md:grid-cols-3">
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground">
+                        <label htmlFor={`dimension-name-${dimensionIndex}`} className="text-xs font-semibold uppercase text-muted-foreground">
                           Name
                         </label>
                         <input
+                          id={`dimension-name-${dimensionIndex}`}
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                           value={dimension.name}
                           onChange={(event) =>
@@ -1080,10 +1084,11 @@ export function StarSchema() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground">
+                        <label htmlFor={`dimension-source-view-${dimensionIndex}`} className="text-xs font-semibold uppercase text-muted-foreground">
                           Source view
                         </label>
                         <input
+                          id={`dimension-source-view-${dimensionIndex}`}
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                           value={dimension.source_view}
                           onChange={(event) =>
@@ -1093,10 +1098,11 @@ export function StarSchema() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground">
+                        <label htmlFor={`dimension-key-column-${dimensionIndex}`} className="text-xs font-semibold uppercase text-muted-foreground">
                           Key column
                         </label>
                         <input
+                          id={`dimension-key-column-${dimensionIndex}`}
                           className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                           value={dimension.key_column}
                           onChange={(event) =>
@@ -1107,10 +1113,11 @@ export function StarSchema() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold uppercase text-muted-foreground">
+                      <label htmlFor={`dimension-description-${dimensionIndex}`} className="text-xs font-semibold uppercase text-muted-foreground">
                         Description
                       </label>
                       <input
+                        id={`dimension-description-${dimensionIndex}`}
                         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         value={dimension.description ?? ''}
                         onChange={(event) =>

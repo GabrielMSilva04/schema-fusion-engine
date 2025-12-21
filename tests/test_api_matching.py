@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -49,7 +50,7 @@ class TestMatchingEndpoint:
         data = response.json()
         assert data["match_count"] == 2
         assert len(data["matches"]) == 2
-        assert data["threshold"] == 0.8
+        assert data["threshold"] == pytest.approx(0.8)
         mock_match.assert_called_once()
 
     @patch("src.api.matching.match_tables_with_cache")
