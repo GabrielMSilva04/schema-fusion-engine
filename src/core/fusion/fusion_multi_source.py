@@ -352,22 +352,12 @@ def generate_multi_source_union_sql(
     return sql.strip()
 
 
-def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, str]:
-    """
-    Validate multi-source definitions.
-
-    Args:
-        sources: List of source definitions
+def _validate_source_fields(sources: list[dict[str, str]]) -> tuple[bool, str]:
+    """Validate that all sources have required fields with non-empty values.
 
     Returns:
         Tuple of (is_valid, error_message)
     """
-    if len(sources) < 2:
-        return False, "At least 2 sources required for fusion"
-    if len(sources) > 10:  # Configurable limit
-        return False, "Maximum 10 sources supported"
-
-    # Validate required fields
     required_fields = {"catalog", "schema", "table", "alias"}
     for i, source in enumerate(sources):
         missing = required_fields - set(source.keys())
@@ -379,11 +369,47 @@ def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, 
             if not source.get(field):
                 return False, f"Source {i + 1} has empty {field}"
 
-    # Check for duplicate aliases
+    return True, ""
+
+
+def _check_duplicate_aliases(sources: list[dict[str, str]]) -> tuple[bool, str]:
+    """Check for duplicate aliases in source definitions.
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
     aliases = [s["alias"] for s in sources]
     if len(aliases) != len(set(aliases)):
         duplicates = [a for a in aliases if aliases.count(a) > 1]
         return False, f"Duplicate aliases found: {', '.join(set(duplicates))}"
+    return True, ""
+
+
+def validate_multi_source_sources(sources: list[dict[str, str]]) -> tuple[bool, str]:
+    """
+        Validate multi-source definitions.
+
+        Args:
+    ```
+            sources: List of source definitions
+
+        Returns:
+            Tuple of (is_valid, error_message)
+    """
+    if len(sources) < 2:
+        return False, "At least 2 sources required for fusion"
+    if len(sources) > 10:  # Configurable limit
+        return False, "Maximum 10 sources supported"
+
+    # Validate required fields using helper
+    is_valid, error_msg = _validate_source_fields(sources)
+    if not is_valid:
+        return False, error_msg
+
+    # Check for duplicate aliases using helper
+    is_valid, error_msg = _check_duplicate_aliases(sources)
+    if not is_valid:
+        return False, error_msg
 
     # Validate tables exist in Trino (optional - can be slow)
     # We'll skip this for now and let Trino handle errors during view creation
