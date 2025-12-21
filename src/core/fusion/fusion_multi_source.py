@@ -150,6 +150,63 @@ def generate_multi_source_fusion(
         }
 
 
+def _build_join_cast_expr(source: dict[str, str], alias: str, column: str) -> str:
+    """Build join expression with MongoDB ObjectId casting if needed.
+
+    Args:
+        source: Source definition with catalog info
+        alias: Source alias
+        column: Column name
+
+    Returns:
+        Expression string with CAST if needed
+    """
+    expr = f"{alias}.{column}"
+    if source.get("catalog") == "mongo" and column == "_id":
+        return f"CAST({expr} AS VARCHAR)"
+    return expr
+
+
+def _build_multi_source_join_conditions(
+    sources: list[dict[str, str]],
+    join_key_map: dict[str, str],
+) -> list[str]:
+    """Build JOIN conditions for multi-source fusion.
+
+    Args:
+        sources: List of source definitions
+        join_key_map: Map of source alias to join key column
+
+    Returns:
+        List of JOIN condition strings
+    """
+    join_conditions = []
+    first_source = sources[0]
+    first_alias = first_source["alias"]
+    first_join_key = join_key_map.get(first_alias)
+
+    for source in sources[1:]:
+        alias = source["alias"]
+        join_key = join_key_map.get(alias)
+
+        if not join_key:
+            raise ValueError(f"Join key not found for source: {alias}")
+
+        # Build expressions with MongoDB casting
+        first_expr = _build_join_cast_expr(first_source, first_alias, first_join_key)
+        join_expr = _build_join_cast_expr(source, alias, join_key)
+
+        # Ensure both sides have same type
+        if "CAST" in first_expr and "CAST" not in join_expr:
+            join_expr = f"CAST({alias}.{join_key} AS VARCHAR)"
+        elif "CAST" in join_expr and "CAST" not in first_expr:
+            first_expr = f"CAST({first_alias}.{first_join_key} AS VARCHAR)"
+
+        join_conditions.append(f"{first_expr} = {join_expr}")
+
+    return join_conditions
+
+
 def generate_multi_source_join_sql(
     view_name: str,
     sources: list[dict[str, str]],
@@ -177,36 +234,8 @@ def generate_multi_source_join_sql(
         ref = f"{source['catalog']}.{source['schema']}.{source['table']}"
         source_refs.append(f"{ref} {alias}")
 
-    # Build JOIN conditions
-    # Join all sources to the first source using the join keys
-    join_conditions = []
-    first_source = sources[0]
-    first_alias = first_source["alias"]
-    first_join_key = join_key_map.get(first_alias)
-
-    for i, source in enumerate(sources[1:], start=1):
-        alias = source["alias"]
-        join_key = join_key_map.get(alias)
-
-        if not join_key:
-            raise ValueError(f"Join key not found for source: {alias}")
-
-        # Handle MongoDB ObjectId casting
-        first_expr = f"{first_alias}.{first_join_key}"
-        join_expr = f"{alias}.{join_key}"
-
-        if first_source.get("catalog") == "mongo" and first_join_key == "_id":
-            first_expr = f"CAST({first_expr} AS VARCHAR)"
-        if source.get("catalog") == "mongo" and join_key == "_id":
-            join_expr = f"CAST({join_expr} AS VARCHAR)"
-
-        # If one side is cast, cast the other for compatibility
-        if "CAST" in first_expr and "CAST" not in join_expr:
-            join_expr = f"CAST({join_expr} AS VARCHAR)"
-        elif "CAST" in join_expr and "CAST" not in first_expr:
-            first_expr = f"CAST({first_expr} AS VARCHAR)"
-
-        join_conditions.append(f"{first_expr} = {join_expr}")
+    # Build JOIN conditions using helper
+    join_conditions = _build_multi_source_join_conditions(sources, join_key_map)
 
     # Build SELECT clause from matches
     select_parts = []
