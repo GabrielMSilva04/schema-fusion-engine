@@ -12,6 +12,37 @@ from src.core.matching.matching import batch_match_tables, clear_match_cache, ma
 console = Console()
 
 
+def _display_match_results(result: dict, output: str | None = None) -> None:
+    """Display match results in a table format and optionally save to file.
+
+    Args:
+        result: Match result dictionary
+        output: Optional output file path
+    """
+    table = Table(show_header=True, header_style="bold magenta")
+    table.add_column("Source Column", style="cyan")
+    table.add_column("Target Column", style="green")
+    table.add_column("Confidence", justify="right", style="yellow")
+
+    for match in result["matches"]:
+        table.add_row(
+            match["source_col"],
+            match["target_col"],
+            f"{match['confidence']:.3f}",
+        )
+
+    console.print(table)
+    console.print(
+        f"\n[bold green]✓ Found {result['match_count']} matches[/bold green] "
+        f"(threshold: {result['threshold']})\n",
+    )
+
+    if output:
+        with open(output, "w") as f:
+            json.dump(result["matches"], f, indent=2)
+        console.print(f"[bold green]✓ Matches saved to:[/bold green] {output}\n")
+
+
 def register_matching_commands(app: typer.Typer) -> None:
     """Register schema matching commands with the CLI app."""
 
@@ -54,30 +85,7 @@ def register_matching_commands(app: typer.Typer) -> None:
                 threshold=threshold,
             )
 
-            # Display results
-            table = Table(show_header=True, header_style="bold magenta")
-            table.add_column("Source Column", style="cyan")
-            table.add_column("Target Column", style="green")
-            table.add_column("Confidence", justify="right", style="yellow")
-
-            for match in result["matches"]:
-                table.add_row(
-                    match["source_col"],
-                    match["target_col"],
-                    f"{match['confidence']:.3f}",
-                )
-
-            console.print(table)
-            console.print(
-                f"\n[bold green]✓ Found {result['match_count']} matches[/bold green] "
-                f"(threshold: {result['threshold']})\n",
-            )
-
-            # Save to file if output path provided
-            if output:
-                with open(output, "w") as f:
-                    json.dump(result["matches"], f, indent=2)
-                console.print(f"[bold green]✓ Matches saved to:[/bold green] {output}\n")
+            _display_match_results(result, output)
         except Exception as exc:
             console.print(f"\n[bold red]✗ Error:[/bold red] {exc}\n")
             raise typer.Exit(1)
