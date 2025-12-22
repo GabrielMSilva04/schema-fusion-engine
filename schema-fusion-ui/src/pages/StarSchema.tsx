@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   CalendarClock,
@@ -67,37 +67,22 @@ const formatTimestamp = (value?: string | null) => {
 }
 
 const createDefaultBuilderState = (): StarSchemaBuilderState => ({
-  name: 'sales_star_schema',
-  description: 'Sales analytics model',
-  factName: 'sales_facts',
-  factSource: 'global_sales_fusion',
-  factDescription: 'Transactional sales-level facts',
-  factGrain: 'One row per sales order',
-  dimensionKeys: 'customer_id,product_id',
+  name: '',
+  description: '',
+  factName: '',
+  factSource: '',
+  factDescription: '',
+  factGrain: '',
+  dimensionKeys: '',
   measures: [
     {
-      name: 'total_sales',
-      source_column: 'amount',
+      name: '',
+      source_column: '',
       aggregation: 'SUM',
-      description: 'Total revenue',
+      description: '',
     },
   ],
-  dimensions: [
-    {
-      name: 'customer_dim',
-      source_view: 'global_customers_fusion',
-      key_column: 'customer_id',
-      description: 'Customer reference data',
-      attributes: [
-        {
-          name: 'customer_name',
-          source_column: 'customer_name',
-          data_type: 'VARCHAR',
-          description: 'Full name',
-        },
-      ],
-    },
-  ],
+  dimensions: [],
 })
 
 const getErrorMessage = (err: unknown) => {
@@ -114,6 +99,7 @@ export function StarSchema() {
   const { data: starSchemas, isLoading: listLoading, error: listError } = useStarSchemas()
   const [selectedSchema, setSelectedSchema] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
+  const builderRef = useRef<HTMLDivElement>(null)
   const [builderState, setBuilderState] = useState<StarSchemaBuilderState>(() =>
     createDefaultBuilderState(),
   )
@@ -176,6 +162,13 @@ export function StarSchema() {
     setFilterKey('')
     setFilterValue('')
   }, [schemaDetail?.name])
+
+  // Auto-scroll to builder when it opens
+  useEffect(() => {
+    if (showBuilder && builderRef.current) {
+      builderRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [showBuilder])
 
   const updateBuilderField = (field: keyof StarSchemaBuilderState, value: string) => {
     setBuilderState((prev) => ({ ...prev, [field]: value }))
@@ -862,7 +855,7 @@ export function StarSchema() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-card p-6">
+      <div ref={builderRef} className="rounded-lg border bg-card p-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-semibold">Star schema builder</h2>
@@ -1140,6 +1133,12 @@ export function StarSchema() {
                         </Button>
                       </div>
                       <div className="mt-3 space-y-3">
+                        <div className="grid gap-3 md:grid-cols-4 text-xs font-semibold uppercase text-muted-foreground px-1">
+                          <div>Name</div>
+                          <div>Source Column</div>
+                          <div>Data Type</div>
+                          <div>Description</div>
+                        </div>
                         {dimension.attributes.map((attribute, attributeIndex) => (
                           <div
                             key={`dimension-${dimensionIndex}-attribute-${attributeIndex}`}
