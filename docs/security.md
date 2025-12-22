@@ -90,6 +90,26 @@ async def verify_token(token: str = Depends(oauth2_scheme)):
 - **Staging**: Recommended
 - **Production**: **Required**
 
+## Docker Socket Security
+
+### ⚠️ Security Warning
+
+Mounting the Docker socket (`/var/run/docker.sock`) into containers is **not recommended** for production environments due to significant security risks:
+
+1. **Root-level access**: Access to the Docker socket grants root-equivalent privileges on the host
+2. **Container escape**: A compromised container could control all other containers and the host system
+3. **CIS Docker Benchmark**: Explicitly advises against this practice
+
+### Current Implementation
+
+The SchemaFusion API currently mounts the Docker socket to enable programmatic Trino restarts. This is a **convenience feature** for development and should be **disabled in production**.
+
+### Safer Alternatives
+
+*   **Manual Restart (Recommended for Production)**: Remove the Docker socket mount and restart Trino manually (`docker compose restart trino`).
+*   **External Management Service**: Create a separate, isolated service for container management.
+*   **Orchestration Tools**: Use Kubernetes, Docker Swarm, or Nomad to manage container lifecycle.
+
 ## Network Security
 
 ### Recommendations

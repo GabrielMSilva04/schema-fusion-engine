@@ -4,7 +4,7 @@
 
 Cube.js is **OPTIONAL** and integrated with SchemaFusion Engine to provide OLAP (Online Analytical Processing) capabilities on top of fusion views.
 
-> **Note**: For most UI features, you'll use the direct SQL query endpoint (`/fusion/query`) instead. Cube.js is only needed for advanced analytics dashboards. See [Cube.js vs Direct Queries](./cubejs-vs-direct-queries.md) for guidance.
+> **Note**: For most UI features, you'll use the direct SQL query endpoint (`/fusion/query`) instead. Cube.js is only needed for advanced analytics dashboards.
 
 Cube.js enables:
 
