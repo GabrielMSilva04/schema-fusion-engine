@@ -11,6 +11,7 @@ import {
   Database,
   Code2,
   X,
+  Layers,
 } from 'lucide-react'
 import { listGlobalSchemas, deleteGlobalSchema } from '@/api/fusion'
 import type { FusionView, FusionViewListResponse } from '@/types/fusion'
@@ -57,6 +58,11 @@ export function FusionViews() {
   const handleQueryInEditor = (view: FusionView) => {
     // Navigate to Query Editor with pre-populated query
     navigate(`/query?table=${view.view_name}&catalog=${view.view_catalog}&schema=${view.view_schema}`)
+  }
+
+  const handleCreateStarSchema = (view: FusionView) => {
+    // Navigate to Star Schemas page with pre-selected view
+    navigate(`/star-schema?sourceView=${view.view_catalog}.${view.view_schema}.${view.view_name}`)
   }
 
   return (
@@ -194,13 +200,22 @@ export function FusionViews() {
               <div>
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-semibold">View Details</h2>
-                  <button
-                    onClick={() => handleQueryInEditor(selectedView)}
-                    className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-                  >
-                    <Code2 className="h-4 w-4" />
-                    Query in Editor
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleQueryInEditor(selectedView)}
+                      className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                    >
+                      <Code2 className="h-4 w-4" />
+                      Query in Editor
+                    </button>
+                    <button
+                      onClick={() => handleCreateStarSchema(selectedView)}
+                      className="flex items-center gap-2 rounded-md border border-primary bg-transparent px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+                    >
+                      <Layers className="h-4 w-4" />
+                      Create Star Schema
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-4">

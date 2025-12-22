@@ -1,5 +1,8 @@
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useTableInfo } from '@/api/discovery'
+import type { Column } from '@/types/discovery'
 import {
   AlertCircle,
   CalendarClock,
@@ -108,6 +111,49 @@ export function StarSchema() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [selectedMeasures, setSelectedMeasures] = useState<string[]>([])
   const [selectedDimensions, setSelectedDimensions] = useState<string[]>([])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [availableColumns, setAvailableColumns] = useState<Column[]>([])
+
+  // Handle URL parameters for deep linking from Fusion Views
+  useEffect(() => {
+    const sourceView = searchParams.get('sourceView')
+    if (sourceView) {
+      // Auto-open the builder
+      setShowBuilder(true)
+      // Pre-select the source view in the builder state
+      setBuilderState(prev => ({
+        ...prev,
+        factSource: sourceView
+      }))
+      // Clear the URL parameter after applying
+      setSearchParams({})
+    }
+  }, [searchParams, setSearchParams])
+
+  // Parse factSource to extract catalog, schema, table
+  const parsedFactSource = useMemo(() => {
+    const parts = builderState.factSource.split('.')
+    if (parts.length === 3) {
+      return { catalog: parts[0], schema: parts[1], table: parts[2] }
+    }
+    return null
+  }, [builderState.factSource])
+
+  // Fetch table columns when factSource changes
+  const { data: tableInfo } = useTableInfo(
+    parsedFactSource?.catalog || '',
+    parsedFactSource?.schema || '',
+    parsedFactSource?.table || ''
+  )
+
+  // Update available columns when table info is fetched
+  useEffect(() => {
+    if (tableInfo?.columns) {
+      setAvailableColumns(tableInfo.columns)
+    } else {
+      setAvailableColumns([])
+    }
+  }, [tableInfo])
   const [queryLimit, setQueryLimit] = useState('100')
   const [filterKey, setFilterKey] = useState('')
   const [filterValue, setFilterValue] = useState('')
@@ -972,6 +1018,42 @@ export function StarSchema() {
                   <Plus className="h-4 w-4" /> Add measure
                 </Button>
               </div>
+
+              {/* Available Columns Section */}
+              {availableColumns.length > 0 && (
+                <div className="mt-4 rounded-md border border-primary/20 bg-primary/5 p-3">
+                  <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                    Available Columns (click to add as measure)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {availableColumns.map((column) => (
+                      <button
+                        key={column.name}
+                        type="button"
+                        onClick={() => {
+                          // Add a new measure with this column
+                          const newMeasure = {
+                            name: `${column.name}_total`,
+                            source_column: column.name,
+                            aggregation: column.type.toLowerCase().includes('int') || column.type.toLowerCase().includes('decimal') || column.type.toLowerCase().includes('numeric') ? 'SUM' : 'COUNT',
+                            description: `${column.type.toLowerCase().includes('int') || column.type.toLowerCase().includes('decimal') || column.type.toLowerCase().includes('numeric') ? 'Sum' : 'Count'} of ${column.name}`
+                          }
+                          setBuilderState(prev => ({
+                            ...prev,
+                            measures: [...prev.measures, newMeasure]
+                          }))
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:border-primary transition-colors"
+                        title={`${column.name} (${column.type})`}
+                      >
+                        <Database className="h-3 w-3" />
+                        {column.name}
+                        <span className="text-muted-foreground">({column.type})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="mt-4 space-y-4">
                 {builderState.measures.map((measure, index) => (
                   <div key={measure.name || `new-measure-${index}`} className="rounded-md border bg-background/60 p-4">
@@ -1058,6 +1140,69 @@ export function StarSchema() {
                   <Plus className="h-4 w-4" /> Add dimension
                 </Button>
               </div>
+
+              {/* Available Columns Section for Dimensions */}
+              {availableColumns.length > 0 && (
+                <div className="mt-4 rounded-md border border-primary/20 bg-primary/5 p-3">
+                  <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                    Available Columns (click to add as dimension attribute)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {availableColumns.map((column) => (
+                      <button
+                        key={column.name}
+                        type="button"
+                        onClick={() => {
+                          // Check if we have any dimensions, if not create one first
+                          if (builderState.dimensions.length === 0) {
+                            // Create a new dimension with this column as an attribute
+                            const newDimension = {
+                              name: `${column.name}_dim`,
+                              source_view: builderState.factSource,
+                              key_column: column.name,
+                              description: `Dimension for ${column.name}`,
+                              attributes: [
+                                {
+                                  name: column.name,
+                                  source_column: column.name,
+                                  data_type: column.type,
+                                  description: `${column.name} attribute`
+                                }
+                              ]
+                            }
+                            setBuilderState(prev => ({
+                              ...prev,
+                              dimensions: [newDimension]
+                            }))
+                          } else {
+                            // Add attribute to the first dimension
+                            setBuilderState(prev => ({
+                              ...prev,
+                              dimensions: prev.dimensions.map((dim, idx) =>
+                                idx === 0 ? {
+                                  ...dim,
+                                  attributes: [...dim.attributes, {
+                                    name: column.name,
+                                    source_column: column.name,
+                                    data_type: column.type,
+                                    description: `${column.name} attribute`
+                                  }]
+                                } : dim
+                              )
+                            }))
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:border-primary transition-colors"
+                        title={`${column.name} (${column.type})`}
+                      >
+                        <Database className="h-3 w-3" />
+                        {column.name}
+                        <span className="text-muted-foreground">({column.type})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="mt-4 space-y-4">
                 {builderState.dimensions.map((dimension, dimensionIndex) => (
                   <div key={`dimension-${dimensionIndex}`} className="space-y-4 rounded-md border bg-background/60 p-4">
