@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useTableInfo } from '@/api/discovery'
 import type { Column } from '@/types/discovery'
 import {
@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Copy,
   Database,
+  FileCode,
   Layers,
   Loader2,
   Plus,
@@ -140,6 +141,7 @@ const generateStarSchemaDiagram = (schema: any): string => {
 }
 
 export function StarSchema() {
+  const navigate = useNavigate()
   const { data: starSchemas, isLoading: listLoading, error: listError } = useStarSchemas()
   const [selectedSchema, setSelectedSchema] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
@@ -888,6 +890,20 @@ export function StarSchema() {
                       )}
                       Generate SQL
                     </Button>
+                    {generatedSql && (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        onClick={() => {
+                          navigate(`/query?query=${encodeURIComponent(generatedSql)}`)
+                        }}
+                        className="gap-2"
+                      >
+                        <FileCode className="h-4 w-4" />
+                        Query in Editor
+                      </Button>
+                    )}
                   </div>
 
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
