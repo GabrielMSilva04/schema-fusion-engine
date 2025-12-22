@@ -154,6 +154,19 @@ export function StarSchema() {
       setAvailableColumns([])
     }
   }, [tableInfo])
+
+  // Auto-fill fact table name from source view
+  useEffect(() => {
+    if (builderState.factSource && !builderState.factName) {
+      const parts = builderState.factSource.split('.')
+      const tableName = parts[parts.length - 1] // Get last part (table name)
+      const suggestedName = `${tableName}_facts`
+      setBuilderState(prev => ({
+        ...prev,
+        factName: suggestedName
+      }))
+    }
+  }, [builderState.factSource, builderState.factName])
   const [queryLimit, setQueryLimit] = useState('100')
   const [filterKey, setFilterKey] = useState('')
   const [filterValue, setFilterValue] = useState('')
@@ -947,13 +960,14 @@ export function StarSchema() {
               <div>
                 <label className="text-sm font-medium text-foreground" htmlFor="fact-name">
                   Fact table name
+                  <span className="ml-2 text-xs text-muted-foreground">(auto-filled from source)</span>
                 </label>
                 <input
                   id="fact-name"
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={builderState.factName}
                   onChange={(event) => updateBuilderField('factName', event.target.value)}
-                  placeholder="sales_facts"
+                  placeholder="e.g., customer_facts"
                 />
               </div>
               <div>
@@ -974,13 +988,14 @@ export function StarSchema() {
               <div>
                 <label className="text-sm font-medium text-foreground" htmlFor="fact-grain">
                   Grain
+                  <span className="ml-2 text-xs text-muted-foreground">(auto-filled from dimension keys)</span>
                 </label>
                 <input
                   id="fact-grain"
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={builderState.factGrain}
                   onChange={(event) => updateBuilderField('factGrain', event.target.value)}
-                  placeholder="One row per sales order"
+                  placeholder="e.g., One row per customer"
                 />
               </div>
               <div>
@@ -992,6 +1007,15 @@ export function StarSchema() {
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={builderState.dimensionKeys}
                   onChange={(event) => updateBuilderField('dimensionKeys', event.target.value)}
+                  onBlur={() => {
+                    // Auto-fill grain when user finishes typing
+                    if (builderState.dimensionKeys && !builderState.factGrain) {
+                      const firstKey = builderState.dimensionKeys.split(',')[0].trim()
+                      if (firstKey) {
+                        updateBuilderField('factGrain', `One row per ${firstKey}`)
+                      }
+                    }
+                  }}
                   placeholder="customer_id,product_id"
                 />
               </div>
@@ -1031,17 +1055,30 @@ export function StarSchema() {
                         key={column.name}
                         type="button"
                         onClick={() => {
-                          // Add a new measure with this column
+                          // Create new measure with this column
                           const newMeasure = {
                             name: `${column.name}_total`,
                             source_column: column.name,
                             aggregation: column.type.toLowerCase().includes('int') || column.type.toLowerCase().includes('decimal') || column.type.toLowerCase().includes('numeric') ? 'SUM' : 'COUNT',
                             description: `${column.type.toLowerCase().includes('int') || column.type.toLowerCase().includes('decimal') || column.type.toLowerCase().includes('numeric') ? 'Sum' : 'Count'} of ${column.name}`
                           }
-                          setBuilderState(prev => ({
-                            ...prev,
-                            measures: [...prev.measures, newMeasure]
-                          }))
+
+                          setBuilderState(prev => {
+                            // Check if there's an empty measure (all fields empty)
+                            const emptyMeasureIndex = prev.measures.findIndex(m =>
+                              !m.name && !m.source_column && !m.description
+                            )
+
+                            if (emptyMeasureIndex !== -1) {
+                              // Replace the empty measure
+                              const updatedMeasures = [...prev.measures]
+                              updatedMeasures[emptyMeasureIndex] = newMeasure
+                              return { ...prev, measures: updatedMeasures }
+                            } else {
+                              // Add new measure
+                              return { ...prev, measures: [...prev.measures, newMeasure] }
+                            }
+                          })
                         }}
                         className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:border-primary transition-colors"
                         title={`${column.name} (${column.type})`}
