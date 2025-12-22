@@ -261,29 +261,6 @@ async def stats() -> dict[str, Any]:
     return stats_data
 
 
-@router.post(
-    "/trino/restart",
-    summary="Restart Trino service",
-    description="Restart the Trino container to reload connector configurations. "
-    "This is required after enabling/disabling connectors.",
-    responses={
-        200: {
-            "description": "Trino restart initiated",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "status": "success",
-                        "message": "Trino restart initiated",
-                        "trino_status": "restarting",
-                    }
-                }
-            },
-        },
-        500: {
-            "description": "Failed to restart Trino",
-        },
-    },
-)
 def _create_process_result(process: Any, stdout: bytes | None, stderr: bytes | None) -> Any:
     """Create a result object from subprocess output."""
     return type(
@@ -345,6 +322,29 @@ async def _restart_with_docker_restart(docker_cmd: str) -> tuple[int, str, str]:
     return result.returncode, result.stdout, result.stderr
 
 
+@router.post(
+    "/trino/restart",
+    summary="Restart Trino service",
+    description="Restart the Trino container to reload connector configurations. "
+    "This is required after enabling/disabling connectors.",
+    responses={
+        200: {
+            "description": "Trino restart initiated",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "success",
+                        "message": "Trino restart initiated",
+                        "trino_status": "restarting",
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Failed to restart Trino",
+        },
+    },
+)
 async def restart_trino() -> dict[str, Any]:
     """
     Restart Trino container to reload connector configurations.

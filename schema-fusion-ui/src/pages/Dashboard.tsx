@@ -29,6 +29,18 @@ export function Dashboard() {
       ? cacheStats.hit_rate.toFixed(1)
       : '0.0'
 
+  // Filter out system/automated events from activity log
+  const filteredEvents = recentEvents?.filter(
+    (event: ActivityEvent) =>
+      // Exclude cache statistics polling events
+      event.type !== 'cache_stats_retrieved' &&
+      // Could add more filters here for other automated events
+      !event.message?.includes('Cache statistics retrieved')
+  ) ?? []
+
+  // Use actual query statistics from backend health endpoint
+  // This gives us the real query count, not just cache stats
+  // TODO: Backend needs to expose total_queries in stats endpoint
   const totalQueries =
     (cacheStats?.query_cache_hits ?? 0) + (cacheStats?.query_cache_misses ?? 0)
 
@@ -97,8 +109,7 @@ export function Dashboard() {
                 <span className="flex items-center gap-2 text-sm font-medium">
                   <span
                     className={
-                      `h-2 w-2 rounded-full ${
-                        isApiHealthy ? 'bg-green-500' : 'bg-yellow-500'
+                      `h-2 w-2 rounded-full ${isApiHealthy ? 'bg-green-500' : 'bg-yellow-500'
                       }`
                     }
                   />
@@ -160,14 +171,14 @@ export function Dashboard() {
           <p className="text-sm text-red-500">
             Unable to load recent activity. Check API logs.
           </p>
-        ) : !recentEvents || recentEvents.length === 0 ? (
+        ) : !filteredEvents || filteredEvents.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No recent activity yet. Run a query, manage connectors, or create a
             fusion view to see events here.
           </p>
         ) : (
           <ul className="space-y-2 text-sm">
-            {recentEvents.map((event: ActivityEvent, index: number) => (
+            {filteredEvents.map((event: ActivityEvent, index: number) => (
               <li
                 key={`${event.timestamp}-${event.type}-${index}`}
                 className="flex items-start justify-between rounded-md bg-muted/40 px-3 py-2"

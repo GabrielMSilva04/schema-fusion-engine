@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Plus,
@@ -10,6 +11,7 @@ import {
   Database,
   Code2,
   X,
+  Layers,
 } from 'lucide-react'
 import { listGlobalSchemas, deleteGlobalSchema } from '@/api/fusion'
 import type { FusionView, FusionViewListResponse } from '@/types/fusion'
@@ -20,6 +22,7 @@ export function FusionViews() {
   const [selectedView, setSelectedView] = useState<FusionView | null>(null)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
 
   // Fetch fusion views
   const {
@@ -50,6 +53,16 @@ export function FusionViews() {
     if (confirm(`Are you sure you want to delete the view "${viewName}"?`)) {
       await deleteMutation.mutateAsync(viewName)
     }
+  }
+
+  const handleQueryInEditor = (view: FusionView) => {
+    // Navigate to Query Editor with pre-populated query
+    navigate(`/query?table=${view.view_name}&catalog=${view.view_catalog}&schema=${view.view_schema}`)
+  }
+
+  const handleCreateStarSchema = (view: FusionView) => {
+    // Navigate to Star Schemas page with pre-selected view
+    navigate(`/star-schema?sourceView=${view.view_catalog}.${view.view_schema}.${view.view_name}`)
   }
 
   return (
@@ -185,7 +198,25 @@ export function FusionViews() {
           {selectedView ? (
             <div className="space-y-6">
               <div>
-                <h2 className="mb-4 text-lg font-semibold">View Details</h2>
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-lg font-semibold">View Details</h2>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleQueryInEditor(selectedView)}
+                      className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                    >
+                      <Code2 className="h-4 w-4" />
+                      Query in Editor
+                    </button>
+                    <button
+                      onClick={() => handleCreateStarSchema(selectedView)}
+                      className="flex items-center gap-2 rounded-md border border-primary bg-transparent px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+                    >
+                      <Layers className="h-4 w-4" />
+                      Create Star Schema
+                    </button>
+                  </div>
+                </div>
 
                 <div className="space-y-4">
                   {/* Basic Info */}
@@ -270,10 +301,9 @@ export function FusionViews() {
         </div>
       </div>
 
-      {/* Create View Dialog */}
       {isCreateDialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="relative w-full max-w-4xl rounded-lg border border-white/10 bg-zinc-900 p-6 shadow-2xl">
+          <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg border border-white/10 bg-zinc-900 p-6 shadow-2xl">
             <button
               onClick={() => setIsCreateDialogOpen(false)}
               className="absolute right-4 top-4 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"

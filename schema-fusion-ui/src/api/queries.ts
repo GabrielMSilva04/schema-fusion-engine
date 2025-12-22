@@ -218,7 +218,7 @@ export function useRestartTrino() {
 export function useTestConnector() {
   const queryClient = useQueryClient()
   return useMutation<
-    { success: boolean; message: string; error?: string; connector: string; [key: string]: any },
+    { success: boolean; message: string; error?: string; connector: string;[key: string]: any },
     AxiosError<ApiError>,
     string
   >({
@@ -243,7 +243,7 @@ export function useTestConnector() {
  */
 export function useTestService() {
   return useMutation<
-    { success: boolean; message: string; error?: string; connector: string; [key: string]: any },
+    { success: boolean; message: string; error?: string; connector: string;[key: string]: any },
     AxiosError<ApiError>,
     { connectorName: string; properties: Record<string, string> }
   >({
@@ -267,8 +267,10 @@ export function useFusionViews() {
   return useQuery<FusionView[]>({
     queryKey: ['fusion-views'],
     queryFn: async () => {
-      const response = await apiClient.get<FusionViewsResponse>('/fusion/views')
-      return response.data.views
+      const response = await apiClient.get<FusionViewsResponse>('/fusion/views', {
+        params: { catalog: 'memory', schema: 'default' },
+      })
+      return response.data.views || []
     },
   })
 }
@@ -341,7 +343,7 @@ export function useCacheStats() {
   return useQuery<CacheStatsResponse>({
     queryKey: ['cache-stats'],
     queryFn: async () => {
-      const response = await apiClient.get('/fusion/cache/stats')
+      const response = await apiClient.get('/cache/stats')
       const raw = response.data as any
       const hits = Number(raw?.hits ?? 0)
       const misses = Number(raw?.misses ?? 0)

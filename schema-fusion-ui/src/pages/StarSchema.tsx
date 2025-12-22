@@ -1,11 +1,15 @@
 import type { FormEvent } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useTableInfo } from '@/api/discovery'
+import type { Column } from '@/types/discovery'
 import {
   AlertCircle,
   CalendarClock,
   ChevronUp,
   Copy,
   Database,
+  FileCode,
   Layers,
   Loader2,
   Plus,
@@ -67,37 +71,22 @@ const formatTimestamp = (value?: string | null) => {
 }
 
 const createDefaultBuilderState = (): StarSchemaBuilderState => ({
-  name: 'sales_star_schema',
-  description: 'Sales analytics model',
-  factName: 'sales_facts',
-  factSource: 'global_sales_fusion',
-  factDescription: 'Transactional sales-level facts',
-  factGrain: 'One row per sales order',
-  dimensionKeys: 'customer_id,product_id',
+  name: '',
+  description: '',
+  factName: '',
+  factSource: '',
+  factDescription: '',
+  factGrain: '',
+  dimensionKeys: '',
   measures: [
     {
-      name: 'total_sales',
-      source_column: 'amount',
+      name: '',
+      source_column: '',
       aggregation: 'SUM',
-      description: 'Total revenue',
+      description: '',
     },
   ],
-  dimensions: [
-    {
-      name: 'customer_dim',
-      source_view: 'global_customers_fusion',
-      key_column: 'customer_id',
-      description: 'Customer reference data',
-      attributes: [
-        {
-          name: 'customer_name',
-          source_column: 'customer_name',
-          data_type: 'VARCHAR',
-          description: 'Full name',
-        },
-      ],
-    },
-  ],
+  dimensions: [],
 })
 
 const getErrorMessage = (err: unknown) => {
@@ -110,10 +99,53 @@ const getErrorMessage = (err: unknown) => {
   return 'Unexpected error'
 }
 
+// Generate Mermaid diagram for star schema visualization
+const generateStarSchemaDiagram = (schema: any): string => {
+  const factTable = schema.fact_table
+  const dimensions = schema.dimensions || []
+
+  let diagram = 'graph TD\n'
+
+  // Fact table (center)
+  const factId = 'FACT'
+  diagram += `  ${factId}["${factTable.name}\n(Fact Table)"]:::factStyle\n`
+
+  // Add measures to fact table
+  factTable.measures.forEach((measure: any, idx: number) => {
+    const measureId = `M${idx}`
+    diagram += `  ${measureId}["${measure.name}\n${measure.aggregation}"]:::measureStyle\n`
+    diagram += `  ${factId} --> ${measureId}\n`
+  })
+
+  // Add dimensions
+  dimensions.forEach((dimension: any, idx: number) => {
+    const dimId = `DIM${idx}`
+    diagram += `  ${dimId}["${dimension.name}\n(Dimension)"]:::dimStyle\n`
+    diagram += `  ${factId} -.->|${dimension.key_column}| ${dimId}\n`
+
+    // Add attributes to dimension
+    dimension.attributes.forEach((attr: any, attrIdx: number) => {
+      const attrId = `D${idx}A${attrIdx}`
+      diagram += `  ${attrId}["${attr.name}\n(${attr.data_type})"]:::attrStyle\n`
+      diagram += `  ${dimId} --> ${attrId}\n`
+    })
+  })
+
+  // Add styling
+  diagram += '\n  classDef factStyle fill:#3b82f6,stroke:#1e40af,stroke-width:3px,color:#fff\n'
+  diagram += '  classDef dimStyle fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff\n'
+  diagram += '  classDef measureStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff\n'
+  diagram += '  classDef attrStyle fill:#64748b,stroke:#475569,stroke-width:1px,color:#fff\n'
+
+  return diagram
+}
+
 export function StarSchema() {
+  const navigate = useNavigate()
   const { data: starSchemas, isLoading: listLoading, error: listError } = useStarSchemas()
   const [selectedSchema, setSelectedSchema] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
+  const builderRef = useRef<HTMLDivElement>(null)
   const [builderState, setBuilderState] = useState<StarSchemaBuilderState>(() =>
     createDefaultBuilderState(),
   )
@@ -122,6 +154,62 @@ export function StarSchema() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [selectedMeasures, setSelectedMeasures] = useState<string[]>([])
   const [selectedDimensions, setSelectedDimensions] = useState<string[]>([])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [availableColumns, setAvailableColumns] = useState<Column[]>([])
+
+  // Handle URL parameters for deep linking from Fusion Views
+  useEffect(() => {
+    const sourceView = searchParams.get('sourceView')
+    if (sourceView) {
+      // Auto-open the builder
+      setShowBuilder(true)
+      // Pre-select the source view in the builder state
+      setBuilderState(prev => ({
+        ...prev,
+        factSource: sourceView
+      }))
+      // Clear the URL parameter after applying
+      setSearchParams({})
+    }
+  }, [searchParams, setSearchParams])
+
+  // Parse factSource to extract catalog, schema, table
+  const parsedFactSource = useMemo(() => {
+    const parts = builderState.factSource.split('.')
+    if (parts.length === 3) {
+      return { catalog: parts[0], schema: parts[1], table: parts[2] }
+    }
+    return null
+  }, [builderState.factSource])
+
+  // Fetch table columns when factSource changes
+  const { data: tableInfo } = useTableInfo(
+    parsedFactSource?.catalog || '',
+    parsedFactSource?.schema || '',
+    parsedFactSource?.table || ''
+  )
+
+  // Update available columns when table info is fetched
+  useEffect(() => {
+    if (tableInfo?.columns) {
+      setAvailableColumns(tableInfo.columns)
+    } else {
+      setAvailableColumns([])
+    }
+  }, [tableInfo])
+
+  // Auto-fill fact table name from source view
+  useEffect(() => {
+    if (builderState.factSource && !builderState.factName) {
+      const parts = builderState.factSource.split('.')
+      const tableName = parts[parts.length - 1] // Get last part (table name)
+      const suggestedName = `${tableName}_facts`
+      setBuilderState(prev => ({
+        ...prev,
+        factName: suggestedName
+      }))
+    }
+  }, [builderState.factSource, builderState.factName])
   const [queryLimit, setQueryLimit] = useState('100')
   const [filterKey, setFilterKey] = useState('')
   const [filterValue, setFilterValue] = useState('')
@@ -176,6 +264,51 @@ export function StarSchema() {
     setFilterKey('')
     setFilterValue('')
   }, [schemaDetail?.name])
+
+  // Initialize Mermaid for diagram rendering
+  useEffect(() => {
+    if (schemaDetail && typeof window !== 'undefined') {
+      // Load Mermaid library if not already loaded
+      if (!(window as any).mermaid) {
+        const script = document.createElement('script')
+        script.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js'
+        script.async = true
+        script.onload = () => {
+          (window as any).mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+              darkMode: true,
+              background: '#0a0a0a',
+              primaryColor: '#3b82f6',
+              primaryTextColor: '#fff',
+              primaryBorderColor: '#1e40af',
+              lineColor: '#64748b',
+              secondaryColor: '#8b5cf6',
+              tertiaryColor: '#10b981'
+            }
+          })
+          // Render diagrams
+          setTimeout(() => {
+            (window as any).mermaid.contentLoaded()
+          }, 100)
+        }
+        document.head.appendChild(script)
+      } else {
+        // Mermaid already loaded, just render
+        setTimeout(() => {
+          (window as any).mermaid.contentLoaded()
+        }, 100)
+      }
+    }
+  }, [schemaDetail])
+
+  // Auto-scroll to builder when it opens
+  useEffect(() => {
+    if (showBuilder && builderRef.current) {
+      builderRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [showBuilder])
 
   const updateBuilderField = (field: keyof StarSchemaBuilderState, value: string) => {
     setBuilderState((prev) => ({ ...prev, [field]: value }))
@@ -617,6 +750,22 @@ export function StarSchema() {
                     </div>
                   </div>
 
+                  {/* Star Schema Diagram */}
+                  <div className="mt-6 rounded-lg border bg-background/40 p-6">
+                    <div className="mb-4 flex items-center gap-2">
+                      <Layers className="h-5 w-5 text-primary" />
+                      <h3 className="text-lg font-semibold">Schema Visualization</h3>
+                    </div>
+                    <div className="rounded-md border border-border bg-background p-4">
+                      <pre className="mermaid text-sm">
+                        {generateStarSchemaDiagram(schemaDetail)}
+                      </pre>
+                    </div>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Fact Table (blue) • Dimensions (purple) • Measures (green) • Attributes (gray)
+                    </p>
+                  </div>
+
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <div className="rounded-lg border bg-background/40 p-4">
                       <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
@@ -741,6 +890,20 @@ export function StarSchema() {
                       )}
                       Generate SQL
                     </Button>
+                    {generatedSql && (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        onClick={() => {
+                          navigate(`/query?query=${encodeURIComponent(generatedSql)}`)
+                        }}
+                        className="gap-2"
+                      >
+                        <FileCode className="h-4 w-4" />
+                        Query in Editor
+                      </Button>
+                    )}
                   </div>
 
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -862,7 +1025,7 @@ export function StarSchema() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-card p-6">
+      <div ref={builderRef} className="rounded-lg border bg-card p-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-semibold">Star schema builder</h2>
@@ -908,13 +1071,14 @@ export function StarSchema() {
               <div>
                 <label className="text-sm font-medium text-foreground" htmlFor="fact-name">
                   Fact table name
+                  <span className="ml-2 text-xs text-muted-foreground">(auto-filled from source)</span>
                 </label>
                 <input
                   id="fact-name"
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={builderState.factName}
                   onChange={(event) => updateBuilderField('factName', event.target.value)}
-                  placeholder="sales_facts"
+                  placeholder="e.g., customer_facts"
                 />
               </div>
               <div>
@@ -935,13 +1099,14 @@ export function StarSchema() {
               <div>
                 <label className="text-sm font-medium text-foreground" htmlFor="fact-grain">
                   Grain
+                  <span className="ml-2 text-xs text-muted-foreground">(auto-filled from dimension keys)</span>
                 </label>
                 <input
                   id="fact-grain"
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={builderState.factGrain}
                   onChange={(event) => updateBuilderField('factGrain', event.target.value)}
-                  placeholder="One row per sales order"
+                  placeholder="e.g., One row per customer"
                 />
               </div>
               <div>
@@ -953,6 +1118,15 @@ export function StarSchema() {
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={builderState.dimensionKeys}
                   onChange={(event) => updateBuilderField('dimensionKeys', event.target.value)}
+                  onBlur={() => {
+                    // Auto-fill grain when user finishes typing
+                    if (builderState.dimensionKeys && !builderState.factGrain) {
+                      const firstKey = builderState.dimensionKeys.split(',')[0].trim()
+                      if (firstKey) {
+                        updateBuilderField('factGrain', `One row per ${firstKey}`)
+                      }
+                    }
+                  }}
                   placeholder="customer_id,product_id"
                 />
               </div>
@@ -979,6 +1153,55 @@ export function StarSchema() {
                   <Plus className="h-4 w-4" /> Add measure
                 </Button>
               </div>
+
+              {/* Available Columns Section */}
+              {availableColumns.length > 0 && (
+                <div className="mt-4 rounded-md border border-primary/20 bg-primary/5 p-3">
+                  <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                    Available Columns (click to add as measure)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {availableColumns.map((column) => (
+                      <button
+                        key={column.name}
+                        type="button"
+                        onClick={() => {
+                          // Create new measure with this column
+                          const newMeasure = {
+                            name: `${column.name}_total`,
+                            source_column: column.name,
+                            aggregation: column.type.toLowerCase().includes('int') || column.type.toLowerCase().includes('decimal') || column.type.toLowerCase().includes('numeric') ? 'SUM' : 'COUNT',
+                            description: `${column.type.toLowerCase().includes('int') || column.type.toLowerCase().includes('decimal') || column.type.toLowerCase().includes('numeric') ? 'Sum' : 'Count'} of ${column.name}`
+                          }
+
+                          setBuilderState(prev => {
+                            // Check if there's an empty measure (all fields empty)
+                            const emptyMeasureIndex = prev.measures.findIndex(m =>
+                              !m.name && !m.source_column && !m.description
+                            )
+
+                            if (emptyMeasureIndex !== -1) {
+                              // Replace the empty measure
+                              const updatedMeasures = [...prev.measures]
+                              updatedMeasures[emptyMeasureIndex] = newMeasure
+                              return { ...prev, measures: updatedMeasures }
+                            } else {
+                              // Add new measure
+                              return { ...prev, measures: [...prev.measures, newMeasure] }
+                            }
+                          })
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:border-primary transition-colors"
+                        title={`${column.name} (${column.type})`}
+                      >
+                        <Database className="h-3 w-3" />
+                        {column.name}
+                        <span className="text-muted-foreground">({column.type})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="mt-4 space-y-4">
                 {builderState.measures.map((measure, index) => (
                   <div key={measure.name || `new-measure-${index}`} className="rounded-md border bg-background/60 p-4">
@@ -1065,6 +1288,69 @@ export function StarSchema() {
                   <Plus className="h-4 w-4" /> Add dimension
                 </Button>
               </div>
+
+              {/* Available Columns Section for Dimensions */}
+              {availableColumns.length > 0 && (
+                <div className="mt-4 rounded-md border border-primary/20 bg-primary/5 p-3">
+                  <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                    Available Columns (click to add as dimension attribute)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {availableColumns.map((column) => (
+                      <button
+                        key={column.name}
+                        type="button"
+                        onClick={() => {
+                          // Check if we have any dimensions, if not create one first
+                          if (builderState.dimensions.length === 0) {
+                            // Create a new dimension with this column as an attribute
+                            const newDimension = {
+                              name: `${column.name}_dim`,
+                              source_view: builderState.factSource,
+                              key_column: column.name,
+                              description: `Dimension for ${column.name}`,
+                              attributes: [
+                                {
+                                  name: column.name,
+                                  source_column: column.name,
+                                  data_type: column.type,
+                                  description: `${column.name} attribute`
+                                }
+                              ]
+                            }
+                            setBuilderState(prev => ({
+                              ...prev,
+                              dimensions: [newDimension]
+                            }))
+                          } else {
+                            // Add attribute to the first dimension
+                            setBuilderState(prev => ({
+                              ...prev,
+                              dimensions: prev.dimensions.map((dim, idx) =>
+                                idx === 0 ? {
+                                  ...dim,
+                                  attributes: [...dim.attributes, {
+                                    name: column.name,
+                                    source_column: column.name,
+                                    data_type: column.type,
+                                    description: `${column.name} attribute`
+                                  }]
+                                } : dim
+                              )
+                            }))
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-primary/10 hover:border-primary transition-colors"
+                        title={`${column.name} (${column.type})`}
+                      >
+                        <Database className="h-3 w-3" />
+                        {column.name}
+                        <span className="text-muted-foreground">({column.type})</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="mt-4 space-y-4">
                 {builderState.dimensions.map((dimension, dimensionIndex) => (
                   <div key={`dimension-${dimensionIndex}`} className="space-y-4 rounded-md border bg-background/60 p-4">
@@ -1140,6 +1426,12 @@ export function StarSchema() {
                         </Button>
                       </div>
                       <div className="mt-3 space-y-3">
+                        <div className="grid gap-3 md:grid-cols-4 text-xs font-semibold uppercase text-muted-foreground px-1">
+                          <div>Name</div>
+                          <div>Source Column</div>
+                          <div>Data Type</div>
+                          <div>Description</div>
+                        </div>
                         {dimension.attributes.map((attribute, attributeIndex) => (
                           <div
                             key={`dimension-${dimensionIndex}-attribute-${attributeIndex}`}

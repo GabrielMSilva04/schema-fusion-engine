@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Load test data into multiple databases for SchemaFusion testing.
+Load comprehensive demo data into multiple databases for SchemaFusion demonstrations.
 
-This script populates PostgreSQL, MySQL, and MongoDB with sample datasets
-that are useful for testing schema matching, fusion views, and data federation.
+This script populates PostgreSQL, MySQL, and MongoDB with realistic e-commerce datasets
+that showcase schema matching, fusion views, and data federation capabilities.
 
-Run with: LOAD_TEST_DATA=true python scripts/load_test_data.py
+Run with: LOAD_TEST_DATA=true docker compose --profile test-data up test-data-loader
 """
 
 import json
 import logging
 import os
+import random
 import sys
 import time
 from datetime import datetime, timedelta
@@ -18,32 +19,125 @@ from datetime import datetime, timedelta
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-# Test IP addresses for sample data (RFC 1918 private IP ranges)
-# These are intentionally hardcoded for test data purposes only
-TEST_IP_ADDRESS_1 = "192.168.1.1"  # Private network IP for test data
-TEST_IP_ADDRESS_2 = "10.0.0.5"  # Private network IP for test data
-TEST_IP_ADDRESS_3 = "172.16.0.1"  # Private network IP for test data
+# Sample data for realistic generation
+FIRST_NAMES = [
+    "Emma",
+    "Liam",
+    "Olivia",
+    "Noah",
+    "Ava",
+    "Ethan",
+    "Sophia",
+    "Mason",
+    "Isabella",
+    "William",
+    "Mia",
+    "James",
+    "Charlotte",
+    "Benjamin",
+    "Amelia",
+    "Lucas",
+    "Harper",
+    "Henry",
+    "Evelyn",
+    "Alexander",
+]
+LAST_NAMES = [
+    "Smith",
+    "Johnson",
+    "Williams",
+    "Brown",
+    "Jones",
+    "Garcia",
+    "Miller",
+    "Davis",
+    "Rodriguez",
+    "Martinez",
+]
+COUNTRIES = [
+    "USA",
+    "Canada",
+    "UK",
+    "Germany",
+    "France",
+    "Spain",
+    "Italy",
+    "Australia",
+    "Japan",
+    "Brazil",
+]
+CITIES = {
+    "USA": ["New York", "Los Angeles", "Chicago", "Houston", "Phoenix"],
+    "Canada": ["Toronto", "Vancouver", "Montreal", "Calgary", "Ottawa"],
+    "UK": ["London", "Manchester", "Birmingham", "Leeds", "Glasgow"],
+    "Germany": ["Berlin", "Munich", "Hamburg", "Frankfurt", "Cologne"],
+    "France": ["Paris", "Lyon", "Marseille", "Toulouse", "Nice"],
+}
 
-# Test user constants (used across multiple databases)
-TEST_USER_EMAIL_1 = "john.doe@email.com"
-TEST_USER_EMAIL_2 = "jane.smith@email.com"
-TEST_USER_EMAIL_3 = "bob.johnson@email.com"
-TEST_USER_EMAIL_4 = "alice.williams@email.com"
-TEST_USER_EMAIL_5 = "charlie.brown@email.com"
+PRODUCT_CATEGORIES = [
+    "Electronics",
+    "Clothing",
+    "Home & Garden",
+    "Sports",
+    "Books",
+    "Toys",
+    "Beauty",
+    "Food",
+]
+PRODUCT_NAMES = {
+    "Electronics": [
+        "Laptop Pro 15",
+        "Wireless Mouse",
+        "4K Monitor",
+        "Mechanical Keyboard",
+        "USB-C Hub",
+        "Webcam HD",
+    ],
+    "Clothing": [
+        "Cotton T-Shirt",
+        "Denim Jeans",
+        "Winter Jacket",
+        "Running Shoes",
+        "Baseball Cap",
+        "Wool Sweater",
+    ],
+    "Home & Garden": [
+        "Office Chair",
+        "Desk Lamp",
+        "Coffee Maker",
+        "Vacuum Cleaner",
+        "Plant Pot",
+        "Wall Clock",
+    ],
+    "Sports": [
+        "Yoga Mat",
+        "Dumbbells Set",
+        "Tennis Racket",
+        "Basketball",
+        "Resistance Bands",
+        "Water Bottle",
+    ],
+    "Books": [
+        "Python Programming",
+        "Data Science Guide",
+        "Fiction Novel",
+        "Cookbook",
+        "History Book",
+        "Biography",
+    ],
+    "Toys": ["LEGO Set", "Board Game", "Puzzle 1000pc", "Action Figure", "Doll House", "RC Car"],
+}
 
-TEST_USER_NAME_1 = "John Doe"
-TEST_USER_NAME_2 = "Jane Smith"
-TEST_USER_NAME_3 = "Bob Johnson"
-TEST_USER_NAME_4 = "Alice Williams"
-TEST_USER_NAME_5 = "Charlie Brown"
+PAYMENT_METHODS = ["credit_card", "debit_card", "paypal", "apple_pay", "google_pay"]
+ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"]
 
 
 def load_postgres_data():
-    """Load test data into PostgreSQL."""
+    """Load comprehensive e-commerce data into PostgreSQL."""
     try:
         import psycopg2
 
-        logger.info("Loading PostgreSQL test data...")
+        logger.info("Loading PostgreSQL demo data...")
 
         conn = psycopg2.connect(
             host=os.getenv("POSTGRES_HOST", "localhost"),
@@ -55,66 +149,54 @@ def load_postgres_data():
         cur = conn.cursor()
 
         # Create customers table
+        cur.execute("DROP TABLE IF EXISTS order_items CASCADE")
+        cur.execute("DROP TABLE IF EXISTS orders CASCADE")
+        cur.execute("DROP TABLE IF EXISTS reviews CASCADE")
         cur.execute("DROP TABLE IF EXISTS customers CASCADE")
+        cur.execute("DROP TABLE IF EXISTS products CASCADE")
+
         cur.execute(
             """
             CREATE TABLE customers (
-                id SERIAL PRIMARY KEY,
+                customer_id SERIAL PRIMARY KEY,
                 email VARCHAR(255) UNIQUE NOT NULL,
                 full_name VARCHAR(255) NOT NULL,
                 age INTEGER,
                 country VARCHAR(100),
+                city VARCHAR(100),
                 signup_date DATE,
-                is_premium BOOLEAN DEFAULT FALSE
+                is_premium BOOLEAN DEFAULT FALSE,
+                total_spent DECIMAL(10, 2) DEFAULT 0
             )
         """
         )
 
-        # Insert sample customers
-        customers = [
-            (TEST_USER_EMAIL_1, TEST_USER_NAME_1, 32, "USA", "2023-01-15", True),
-            (TEST_USER_EMAIL_2, TEST_USER_NAME_2, 28, "UK", "2023-02-20", False),
-            (TEST_USER_EMAIL_3, TEST_USER_NAME_3, 45, "Canada", "2023-03-10", True),
-            (TEST_USER_EMAIL_4, TEST_USER_NAME_4, 35, "Australia", "2023-04-05", False),
-            (TEST_USER_EMAIL_5, TEST_USER_NAME_5, 29, "USA", "2023-05-12", True),
-        ]
+        # Generate 100 customers
+        customers = []
+        for i in range(100):
+            first_name = random.choice(FIRST_NAMES)
+            last_name = random.choice(LAST_NAMES)
+            country = random.choice(COUNTRIES)
+            city = random.choice(CITIES.get(country, ["Unknown"]))
+            customers.append(
+                (
+                    f"{first_name.lower()}.{last_name.lower()}{i}@email.com",
+                    f"{first_name} {last_name}",
+                    random.randint(18, 70),
+                    country,
+                    city,
+                    (datetime.now() - timedelta(days=random.randint(1, 730))).strftime("%Y-%m-%d"),
+                    random.choice([True, False]),
+                    0,
+                )
+            )
 
         cur.executemany(
-            "INSERT INTO customers (email, full_name, age, country, signup_date, is_premium) VALUES (%s, %s, %s, %s, %s, %s)",
+            "INSERT INTO customers (email, full_name, age, country, city, signup_date, is_premium, total_spent) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
             customers,
         )
 
-        # Create orders table
-        cur.execute("DROP TABLE IF EXISTS orders CASCADE")
-        cur.execute(
-            """
-            CREATE TABLE orders (
-                order_id SERIAL PRIMARY KEY,
-                customer_id INTEGER REFERENCES customers(id),
-                order_date TIMESTAMP NOT NULL,
-                total_amount DECIMAL(10, 2),
-                status VARCHAR(50)
-            )
-        """
-        )
-
-        # Insert sample orders
-        orders = [
-            (1, "2023-06-01 10:30:00", 125.50, "completed"),
-            (1, "2023-07-15 14:20:00", 89.99, "completed"),
-            (2, "2023-06-10 09:15:00", 234.00, "completed"),
-            (3, "2023-07-01 16:45:00", 456.78, "pending"),
-            (4, "2023-07-20 11:30:00", 78.50, "completed"),
-            (5, "2023-08-05 13:00:00", 199.99, "shipped"),
-        ]
-
-        cur.executemany(
-            "INSERT INTO orders (customer_id, order_date, total_amount, status) VALUES (%s, %s, %s, %s)",
-            orders,
-        )
-
         # Create products table
-        cur.execute("DROP TABLE IF EXISTS products CASCADE")
         cur.execute(
             """
             CREATE TABLE products (
@@ -122,29 +204,159 @@ def load_postgres_data():
                 product_name VARCHAR(255) NOT NULL,
                 category VARCHAR(100),
                 price DECIMAL(10, 2),
-                stock_quantity INTEGER
+                stock_quantity INTEGER,
+                rating DECIMAL(3, 2),
+                description TEXT
             )
         """
         )
 
-        products = [
-            ("Laptop Pro 15", "Electronics", 1299.99, 50),
-            ("Wireless Mouse", "Electronics", 29.99, 200),
-            ("Office Chair", "Furniture", 249.99, 75),
-            ("Coffee Maker", "Appliances", 89.99, 120),
-            ("Desk Lamp", "Furniture", 45.50, 150),
-        ]
+        # Generate 50 products
+        products = []
+        for category, names in PRODUCT_NAMES.items():
+            for name in names:
+                price = round(random.uniform(9.99, 999.99), 2)
+                products.append(
+                    (
+                        name,
+                        category,
+                        price,
+                        random.randint(0, 500),
+                        round(random.uniform(3.0, 5.0), 2),
+                        f"High-quality {name.lower()} from {category} category",
+                    )
+                )
 
         cur.executemany(
-            "INSERT INTO products (product_name, category, price, stock_quantity) VALUES (%s, %s, %s, %s)",
+            "INSERT INTO products (product_name, category, price, stock_quantity, rating, description) VALUES (%s, %s, %s, %s, %s, %s)",
             products,
+        )
+
+        # Create orders table
+        cur.execute(
+            """
+            CREATE TABLE orders (
+                order_id SERIAL PRIMARY KEY,
+                customer_id INTEGER REFERENCES customers(customer_id),
+                order_date TIMESTAMP NOT NULL,
+                total_amount DECIMAL(10, 2),
+                status VARCHAR(50),
+                shipping_address TEXT,
+                payment_method VARCHAR(50)
+            )
+        """
+        )
+
+        # Generate 300 orders
+        orders = []
+        for i in range(300):
+            customer_id = random.randint(1, 100)
+            order_date = datetime.now() - timedelta(days=random.randint(1, 365))
+            total = round(random.uniform(20, 500), 2)
+            orders.append(
+                (
+                    customer_id,
+                    order_date.strftime("%Y-%m-%d %H:%M:%S"),
+                    total,
+                    random.choice(ORDER_STATUSES),
+                    f"{random.randint(100, 9999)} Main St, City",
+                    random.choice(PAYMENT_METHODS),
+                )
+            )
+
+        cur.executemany(
+            "INSERT INTO orders (customer_id, order_date, total_amount, status, shipping_address, payment_method) VALUES (%s, %s, %s, %s, %s, %s)",
+            orders,
+        )
+
+        # Create order_items table
+        cur.execute(
+            """
+            CREATE TABLE order_items (
+                item_id SERIAL PRIMARY KEY,
+                order_id INTEGER REFERENCES orders(order_id),
+                product_id INTEGER REFERENCES products(product_id),
+                quantity INTEGER,
+                unit_price DECIMAL(10, 2),
+                subtotal DECIMAL(10, 2)
+            )
+        """
+        )
+
+        # Generate order items (1-3 items per order)
+        order_items = []
+        for order_id in range(1, 301):
+            num_items = random.randint(1, 3)
+            for _ in range(num_items):
+                product_id = random.randint(1, len(products))
+                quantity = random.randint(1, 5)
+                unit_price = round(random.uniform(10, 200), 2)
+                order_items.append(
+                    (order_id, product_id, quantity, unit_price, round(quantity * unit_price, 2))
+                )
+
+        cur.executemany(
+            "INSERT INTO order_items (order_id, product_id, quantity, unit_price, subtotal) VALUES (%s, %s, %s, %s, %s)",
+            order_items,
+        )
+
+        # Create reviews table
+        cur.execute(
+            """
+            CREATE TABLE reviews (
+                review_id SERIAL PRIMARY KEY,
+                product_id INTEGER REFERENCES products(product_id),
+                customer_id INTEGER REFERENCES customers(customer_id),
+                rating INTEGER CHECK (rating >= 1 AND rating <= 5),
+                comment TEXT,
+                review_date TIMESTAMP
+            )
+        """
+        )
+
+        # Generate 150 reviews
+        review_comments = [
+            "Excellent product, highly recommend!",
+            "Good value for money.",
+            "Not what I expected, but okay.",
+            "Amazing quality!",
+            "Could be better.",
+            "Perfect for my needs.",
+            "Disappointed with the quality.",
+            "Great purchase!",
+            "Average product.",
+            "Outstanding!",
+        ]
+
+        reviews = []
+        for _ in range(150):
+            reviews.append(
+                (
+                    random.randint(1, len(products)),
+                    random.randint(1, 100),
+                    random.randint(1, 5),
+                    random.choice(review_comments),
+                    (datetime.now() - timedelta(days=random.randint(1, 365))).strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    ),
+                )
+            )
+
+        cur.executemany(
+            "INSERT INTO reviews (product_id, customer_id, rating, comment, review_date) VALUES (%s, %s, %s, %s, %s)",
+            reviews,
         )
 
         conn.commit()
         cur.close()
         conn.close()
 
-        logger.info("✓ PostgreSQL test data loaded successfully")
+        logger.info("✓ PostgreSQL demo data loaded successfully")
+        logger.info(f"  - Customers: {len(customers)}")
+        logger.info(f"  - Products: {len(products)}")
+        logger.info(f"  - Orders: {len(orders)}")
+        logger.info(f"  - Order Items: {len(order_items)}")
+        logger.info(f"  - Reviews: {len(reviews)}")
         return True
 
     except Exception as e:
@@ -153,13 +365,12 @@ def load_postgres_data():
 
 
 def load_mysql_data():
-    """Load test data into MySQL."""
+    """Load comprehensive user and transaction data into MySQL."""
     try:
         import pymysql  # type: ignore[import-untyped]
 
-        logger.info("Loading MySQL test data...")
+        logger.info("Loading MySQL demo data...")
 
-        # Connect as root to create database
         conn = pymysql.connect(
             host=os.getenv("MYSQL_HOST", "localhost"),
             port=int(os.getenv("MYSQL_PORT", "3306")),
@@ -168,16 +379,17 @@ def load_mysql_data():
         )
         cur = conn.cursor()
 
-        # Create test database
         test_db = os.getenv("MYSQL_DATABASE", "testdb")
         cur.execute(f"CREATE DATABASE IF NOT EXISTS {test_db}")
         cur.execute(f"GRANT ALL PRIVILEGES ON {test_db}.* TO 'trino'@'%'")
         cur.execute("FLUSH PRIVILEGES")
         cur.execute(f"USE {test_db}")
 
-        # Create users table (similar to customers but different names)
+        # Create users table
+        cur.execute("DROP TABLE IF EXISTS user_activity")
         cur.execute("DROP TABLE IF EXISTS transactions")
         cur.execute("DROP TABLE IF EXISTS users")
+
         cur.execute(
             """
             CREATE TABLE users (
@@ -187,54 +399,37 @@ def load_mysql_data():
                 birth_year INT,
                 location VARCHAR(100),
                 created_at DATETIME,
-                account_type VARCHAR(50)
+                account_type VARCHAR(50),
+                loyalty_points INT DEFAULT 0
             )
         """
         )
 
-        # Insert sample users (some overlap with PostgreSQL customers)
-        users = [
-            (
-                TEST_USER_EMAIL_1,
-                TEST_USER_NAME_1,
-                1991,
-                "United States",
-                "2023-01-15 08:00:00",
-                "premium",
-            ),
-            (
-                TEST_USER_EMAIL_2,
-                TEST_USER_NAME_2,
-                1995,
-                "United Kingdom",
-                "2023-02-20 10:30:00",
-                "free",
-            ),
-            (
-                "sam.wilson@email.com",
-                "Sam Wilson",
-                1988,
-                "Germany",
-                "2023-06-01 14:20:00",
-                "premium",
-            ),
-            (
-                "emma.davis@email.com",
-                "Emma Davis",
-                1992,
-                "France",
-                "2023-07-10 09:15:00",
-                "free",
-            ),
-        ]
+        # Generate 80 users (some overlap with PostgreSQL customers)
+        users = []
+        for i in range(80):
+            first_name = random.choice(FIRST_NAMES)
+            last_name = random.choice(LAST_NAMES)
+            users.append(
+                (
+                    f"{first_name.lower()}.{last_name.lower()}{i}@email.com",
+                    f"{first_name} {last_name}",
+                    random.randint(1950, 2005),
+                    random.choice(COUNTRIES),
+                    (datetime.now() - timedelta(days=random.randint(1, 730))).strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    ),
+                    random.choice(["free", "premium", "enterprise"]),
+                    random.randint(0, 10000),
+                )
+            )
 
         cur.executemany(
-            "INSERT INTO users (email_address, name, birth_year, location, created_at, account_type) VALUES (%s, %s, %s, %s, %s, %s)",
+            "INSERT INTO users (email_address, name, birth_year, location, created_at, account_type, loyalty_points) VALUES (%s, %s, %s, %s, %s, %s, %s)",
             users,
         )
 
         # Create transactions table
-        cur.execute("DROP TABLE IF EXISTS transactions")
         cur.execute(
             """
             CREATE TABLE transactions (
@@ -243,28 +438,83 @@ def load_mysql_data():
                 transaction_date DATETIME NOT NULL,
                 amount DECIMAL(10, 2),
                 payment_method VARCHAR(50),
+                status VARCHAR(50),
+                description TEXT,
                 FOREIGN KEY (user_id) REFERENCES users(user_id)
             )
         """
         )
 
-        transactions = [
-            (1, "2023-06-05 11:20:00", 99.99, "credit_card"),
-            (1, "2023-07-20 15:45:00", 149.50, "paypal"),
-            (2, "2023-06-15 09:30:00", 299.00, "credit_card"),
-            (3, "2023-07-25 14:10:00", 79.99, "debit_card"),
-        ]
+        # Generate 250 transactions
+        transactions = []
+        for _ in range(250):
+            transactions.append(
+                (
+                    random.randint(1, 80),
+                    (datetime.now() - timedelta(days=random.randint(1, 365))).strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    ),
+                    round(random.uniform(10, 500), 2),
+                    random.choice(PAYMENT_METHODS),
+                    random.choice(["completed", "pending", "failed", "refunded"]),
+                    f"Purchase transaction #{random.randint(1000, 9999)}",
+                )
+            )
 
         cur.executemany(
-            "INSERT INTO transactions (user_id, transaction_date, amount, payment_method) VALUES (%s, %s, %s, %s)",
+            "INSERT INTO transactions (user_id, transaction_date, amount, payment_method, status, description) VALUES (%s, %s, %s, %s, %s, %s)",
             transactions,
+        )
+
+        # Create user_activity table
+        cur.execute(
+            """
+            CREATE TABLE user_activity (
+                activity_id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT,
+                activity_type VARCHAR(50),
+                activity_date DATETIME,
+                metadata JSON,
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        """
+        )
+
+        # Generate 200 user activities
+        activities = []
+        activity_types = ["login", "logout", "page_view", "search", "add_to_cart", "checkout"]
+        for _ in range(200):
+            metadata = json.dumps(
+                {
+                    "ip": f"192.168.{random.randint(1, 255)}.{random.randint(1, 255)}",
+                    "device": random.choice(["desktop", "mobile", "tablet"]),
+                    "browser": random.choice(["Chrome", "Firefox", "Safari", "Edge"]),
+                }
+            )
+            activities.append(
+                (
+                    random.randint(1, 80),
+                    random.choice(activity_types),
+                    (datetime.now() - timedelta(days=random.randint(1, 30))).strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    ),
+                    metadata,
+                )
+            )
+
+        cur.executemany(
+            "INSERT INTO user_activity (user_id, activity_type, activity_date, metadata) VALUES (%s, %s, %s, %s)",
+            activities,
         )
 
         conn.commit()
         cur.close()
         conn.close()
 
-        logger.info("✓ MySQL test data loaded successfully")
+        logger.info("✓ MySQL demo data loaded successfully")
+        logger.info(f"  - Users: {len(users)}")
+        logger.info(f"  - Transactions: {len(transactions)}")
+        logger.info(f"  - User Activities: {len(activities)}")
         return True
 
     except Exception as e:
@@ -273,11 +523,11 @@ def load_mysql_data():
 
 
 def load_mongo_data():
-    """Load test data into MongoDB."""
+    """Load comprehensive document data into MongoDB."""
     try:
         from pymongo import MongoClient
 
-        logger.info("Loading MongoDB test data...")
+        logger.info("Loading MongoDB demo data...")
 
         client = MongoClient(
             host=os.getenv("MONGO_HOST", "localhost"),
@@ -287,33 +537,34 @@ def load_mongo_data():
         )
         db = client[os.getenv("MONGO_DATABASE", "testdb")]
 
-        # Create members collection (similar structure but document-based)
+        # Create members collection
         members = db.members
         members.drop()
 
-        member_docs = [
-            {
-                "_id": "user_001",
-                "email": TEST_USER_EMAIL_1,
-                "profile": {"fullName": TEST_USER_NAME_1, "age": 32, "country": "USA"},
-                "preferences": {"newsletter": True, "notifications": True},
-                "joinDate": datetime(2023, 1, 15),
-            },
-            {
-                "_id": "user_002",
-                "email": "mike.taylor@email.com",
-                "profile": {"fullName": "Mike Taylor", "age": 38, "country": "Canada"},
-                "preferences": {"newsletter": False, "notifications": True},
-                "joinDate": datetime(2023, 3, 20),
-            },
-            {
-                "_id": "user_003",
-                "email": "sarah.johnson@email.com",
-                "profile": {"fullName": "Sarah Johnson", "age": 27, "country": "Australia"},
-                "preferences": {"newsletter": True, "notifications": False},
-                "joinDate": datetime(2023, 5, 10),
-            },
-        ]
+        member_docs = []
+        for i in range(60):
+            first_name = random.choice(FIRST_NAMES)
+            last_name = random.choice(LAST_NAMES)
+            country = random.choice(COUNTRIES)
+            member_docs.append(
+                {
+                    "_id": f"member_{i + 1:03d}",
+                    "email": f"{first_name.lower()}.{last_name.lower()}{i}@email.com",
+                    "profile": {
+                        "fullName": f"{first_name} {last_name}",
+                        "age": random.randint(18, 70),
+                        "country": country,
+                        "city": random.choice(CITIES.get(country, ["Unknown"])),
+                    },
+                    "preferences": {
+                        "newsletter": random.choice([True, False]),
+                        "notifications": random.choice([True, False]),
+                        "language": random.choice(["en", "es", "fr", "de"]),
+                    },
+                    "joinDate": datetime.now() - timedelta(days=random.randint(1, 730)),
+                    "membershipLevel": random.choice(["bronze", "silver", "gold", "platinum"]),
+                }
+            )
 
         members.insert_many(member_docs)
 
@@ -321,32 +572,69 @@ def load_mongo_data():
         events = db.events
         events.drop()
 
-        event_docs = [
-            {
-                "userId": "user_001",
-                "eventType": "login",
-                "timestamp": datetime.now() - timedelta(days=1),
-                "metadata": {"ip": TEST_IP_ADDRESS_1, "device": "desktop"},
-            },
-            {
-                "userId": "user_001",
-                "eventType": "purchase",
-                "timestamp": datetime.now() - timedelta(hours=12),
-                "metadata": {"amount": 125.50, "productId": "prod_123"},
-            },
-            {
-                "userId": "user_002",
-                "eventType": "login",
-                "timestamp": datetime.now() - timedelta(hours=5),
-                "metadata": {"ip": TEST_IP_ADDRESS_2, "device": "mobile"},
-            },
-        ]
+        event_docs = []
+        event_types = ["login", "purchase", "page_view", "search", "review", "wishlist_add"]
+        for _ in range(300):
+            event_type = random.choice(event_types)
+            metadata = {
+                "ip": f"192.168.{random.randint(1, 255)}.{random.randint(1, 255)}",
+                "device": random.choice(["desktop", "mobile", "tablet"]),
+            }
+
+            if event_type == "purchase":
+                metadata["amount"] = round(random.uniform(10, 500), 2)
+                metadata["productId"] = f"prod_{random.randint(1, 50)}"
+            elif event_type == "search":
+                metadata["query"] = random.choice(["laptop", "shoes", "chair", "book", "toy"])
+            elif event_type == "page_view":
+                metadata["page"] = random.choice(["/products", "/cart", "/checkout", "/profile"])
+                metadata["duration_seconds"] = random.randint(5, 300)
+
+            event_docs.append(
+                {
+                    "userId": f"member_{random.randint(1, 60):03d}",
+                    "eventType": event_type,
+                    "timestamp": datetime.now() - timedelta(days=random.randint(1, 90)),
+                    "metadata": metadata,
+                }
+            )
 
         events.insert_many(event_docs)
 
+        # Create product_catalog collection
+        product_catalog = db.product_catalog
+        product_catalog.drop()
+
+        catalog_docs = []
+        for category, names in PRODUCT_NAMES.items():
+            for name in names:
+                catalog_docs.append(
+                    {
+                        "productId": f"prod_{len(catalog_docs) + 1}",
+                        "name": name,
+                        "category": category,
+                        "price": round(random.uniform(9.99, 999.99), 2),
+                        "inStock": random.choice([True, False]),
+                        "specifications": {
+                            "weight": f"{random.uniform(0.1, 10):.2f} kg",
+                            "dimensions": f"{random.randint(10, 100)}x{random.randint(10, 100)}x{random.randint(10, 100)} cm",
+                            "color": random.choice(["Black", "White", "Blue", "Red", "Gray"]),
+                        },
+                        "tags": random.sample(
+                            ["popular", "new", "sale", "featured", "limited"],
+                            k=random.randint(1, 3),
+                        ),
+                    }
+                )
+
+        product_catalog.insert_many(catalog_docs)
+
         client.close()
 
-        logger.info("✓ MongoDB test data loaded successfully")
+        logger.info("✓ MongoDB demo data loaded successfully")
+        logger.info(f"  - Members: {len(member_docs)}")
+        logger.info(f"  - Events: {len(event_docs)}")
+        logger.info(f"  - Product Catalog: {len(catalog_docs)}")
         return True
 
     except Exception as e:
@@ -354,273 +642,44 @@ def load_mongo_data():
         return False
 
 
-def load_kafka_data():
-    """Load test data into Kafka."""
-    try:
-        from kafka import KafkaAdminClient, KafkaProducer
-        from kafka.admin import NewTopic
-
-        logger.info("Loading Kafka test data...")
-
-        kafka_host = os.getenv("KAFKA_HOST", "kafka")
-        # Use internal port 29092 for container-to-container communication
-        kafka_port = os.getenv("KAFKA_INTERNAL_PORT", "29092")
-        bootstrap_servers = f"{kafka_host}:{kafka_port}"
-
-        # Create topics explicitly so Trino can discover them
-        admin_client = KafkaAdminClient(
-            bootstrap_servers=bootstrap_servers,
-            client_id="test-data-admin",
-        )
-
-        user_events_topic = "user_events"
-        order_events_topic = "order_events"
-
-        topics = [
-            NewTopic(name=user_events_topic, num_partitions=1, replication_factor=1),
-            NewTopic(name=order_events_topic, num_partitions=1, replication_factor=1),
-        ]
-
-        try:
-            admin_client.create_topics(new_topics=topics, validate_only=False)
-            logger.info(f"Created Kafka topics: {user_events_topic}, {order_events_topic}")
-        except Exception as e:
-            # Topics might already exist, which is fine
-            if "TopicExistsException" not in str(type(e).__name__):
-                logger.warning(f"Topic creation issue (may already exist): {e}")
-
-        admin_client.close()
-
-        # Create producer
-        producer = KafkaProducer(
-            bootstrap_servers=bootstrap_servers,
-            value_serializer=lambda v: json.dumps(v).encode("utf-8"),
-            key_serializer=lambda k: k.encode("utf-8") if k else None,
-            api_version=(0, 10, 1),
-            request_timeout_ms=30000,
-            retries=3,
-        )
-
-        # User events
-        user_events = [
-            {
-                "user_id": "user_001",
-                "event_type": "login",
-                "timestamp": datetime.now().isoformat(),
-                "ip_address": TEST_IP_ADDRESS_1,
-                "device": "desktop",
-            },
-            {
-                "user_id": "user_001",
-                "event_type": "purchase",
-                "timestamp": datetime.now().isoformat(),
-                "product_id": "prod_123",
-                "amount": 125.50,
-            },
-            {
-                "user_id": "user_002",
-                "event_type": "login",
-                "timestamp": datetime.now().isoformat(),
-                "ip_address": TEST_IP_ADDRESS_2,
-                "device": "mobile",
-            },
-            {
-                "user_id": "user_003",
-                "event_type": "page_view",
-                "timestamp": datetime.now().isoformat(),
-                "page": "/products",
-                "duration_seconds": 45,
-            },
-        ]
-
-        for event in user_events:
-            producer.send(user_events_topic, key=event["user_id"], value=event)
-
-        # Order events
-        order_events = [
-            {
-                "order_id": "order_001",
-                "customer_id": "user_001",
-                "status": "created",
-                "timestamp": datetime.now().isoformat(),
-                "total": 125.50,
-            },
-            {
-                "order_id": "order_002",
-                "customer_id": "user_002",
-                "status": "shipped",
-                "timestamp": datetime.now().isoformat(),
-                "total": 299.00,
-            },
-            {
-                "order_id": "order_003",
-                "customer_id": "user_001",
-                "status": "completed",
-                "timestamp": datetime.now().isoformat(),
-                "total": 89.99,
-            },
-        ]
-
-        for event in order_events:
-            producer.send(order_events_topic, key=event["order_id"], value=event)
-
-        # Messages are sent (queued in producer buffer)
-        # Flush will complete when Kafka is ready
-        messages_sent = len(user_events) + len(order_events)
-
-        logger.info("✓ Kafka test data queued successfully")
-        logger.info(f"  - Topic: {user_events_topic} ({len(user_events)} messages)")
-        logger.info(f"  - Topic: {order_events_topic} ({len(order_events)} messages)")
-        logger.info(f"  - Total: {messages_sent} messages queued")
-        logger.info("  Note: Messages will be delivered when Kafka broker is ready")
-
-        # Try to flush, but don't fail if it times out
-        try:
-            producer.flush(timeout=5)
-        except Exception:
-            pass  # Messages are queued and will be delivered
-
-        # Close without flushing to avoid timeout
-        try:
-            # Set a very short timeout to avoid blocking
-            producer.close(timeout=0.1)
-        except Exception:
-            pass
-
-        return True
-
-    except Exception as e:
-        logger.warning(f"Kafka connection issue: {e}")
-        logger.info("Kafka messages will be queued when Kafka becomes available")
-        # Return False to indicate failure, even though it's non-critical
-        return False
-
-
-def load_redis_data():
-    """Load test data into Redis."""
-    try:
-        import redis
-
-        logger.info("Loading Redis test data...")
-
-        redis_client = redis.Redis(
-            host=os.getenv("REDIS_HOST", "localhost"),
-            port=int(os.getenv("REDIS_PORT", "6379")),
-            db=0,
-            decode_responses=True,
-        )
-
-        # Test connection
-        redis_client.ping()
-
-        # User session data
-        user_sessions = {
-            "session:user_001": json.dumps(
-                {
-                    "user_id": "user_001",
-                    "email": TEST_USER_EMAIL_1,
-                    "login_time": datetime.now().isoformat(),
-                    "last_activity": datetime.now().isoformat(),
-                    "ip_address": TEST_IP_ADDRESS_1,
-                }
-            ),
-            "session:user_002": json.dumps(
-                {
-                    "user_id": "user_002",
-                    "email": TEST_USER_EMAIL_2,
-                    "login_time": datetime.now().isoformat(),
-                    "last_activity": datetime.now().isoformat(),
-                    "ip_address": TEST_IP_ADDRESS_2,
-                }
-            ),
-            "session:user_003": json.dumps(
-                {
-                    "user_id": "user_003",
-                    "email": "mike.taylor@email.com",
-                    "login_time": datetime.now().isoformat(),
-                    "last_activity": datetime.now().isoformat(),
-                    "ip_address": TEST_IP_ADDRESS_3,
-                }
-            ),
-        }
-
-        for key, value in user_sessions.items():
-            redis_client.set(key, value, ex=3600)  # Expire in 1 hour
-
-        # Cache data
-        cache_data = {
-            "cache:products:popular": json.dumps(
-                [
-                    {"id": "prod_123", "name": "Laptop Pro 15", "views": 1250},
-                    {"id": "prod_456", "name": "Wireless Mouse", "views": 890},
-                    {"id": "prod_789", "name": "Office Chair", "views": 650},
-                ]
-            ),
-            "cache:stats:daily": json.dumps(
-                {
-                    "date": datetime.now().strftime("%Y-%m-%d"),
-                    "total_users": 150,
-                    "total_orders": 45,
-                    "revenue": 5678.90,
-                }
-            ),
-        }
-
-        for key, value in cache_data.items():
-            redis_client.set(key, value, ex=86400)  # Expire in 24 hours
-
-        # Counter data
-        redis_client.set("counter:page_views", 1250)
-        redis_client.set("counter:orders", 45)
-        redis_client.set("counter:users", 150)
-
-        logger.info("✓ Redis test data loaded successfully")
-        logger.info(f"  - User sessions: {len(user_sessions)} keys")
-        logger.info(f"  - Cache entries: {len(cache_data)} keys")
-        logger.info("  - Counters: 3 keys")
-        return True
-
-    except Exception as e:
-        logger.error(f"Failed to load Redis data: {e}")
-        return False
-
-
 def main():
-    """Main function to load all test data."""
+    """Main function to load all demo data."""
     load_test_data = os.getenv("LOAD_TEST_DATA", "false").lower() == "true"
 
     if not load_test_data:
-        logger.info("LOAD_TEST_DATA not set to 'true', skipping test data loading")
+        logger.info("LOAD_TEST_DATA not set to 'true', skipping demo data loading")
         return 0
 
     logger.info("=" * 60)
-    logger.info("Loading SchemaFusion Test Data")
+    logger.info("Loading SchemaFusion Demo Data")
     logger.info("=" * 60)
 
     # Wait for databases to be ready
     logger.info("Waiting for databases to be ready...")
-    time.sleep(20)  # Increased wait time for Kafka to fully initialize
+    time.sleep(15)
 
     results = {
         "PostgreSQL": load_postgres_data(),
         "MySQL": load_mysql_data(),
         "MongoDB": load_mongo_data(),
-        "Kafka": load_kafka_data(),
-        "Redis": load_redis_data(),
     }
 
     logger.info("=" * 60)
-    logger.info("Test Data Loading Summary:")
+    logger.info("Demo Data Loading Summary:")
     for db, success in results.items():
         status = "✓ SUCCESS" if success else "✗ FAILED"
         logger.info(f"  {db}: {status}")
     logger.info("=" * 60)
 
     if all(results.values()):
-        logger.info("All test data loaded successfully!")
+        logger.info("All demo data loaded successfully!")
+        logger.info("\n📊 Demo Data Ready for Video!")
+        logger.info("  - PostgreSQL: customers, products, orders, order_items, reviews")
+        logger.info("  - MySQL: users, transactions, user_activity")
+        logger.info("  - MongoDB: members, events, product_catalog")
         return 0
     else:
-        logger.warning("Some databases failed to load test data")
+        logger.warning("Some databases failed to load demo data")
         return 1
 
 

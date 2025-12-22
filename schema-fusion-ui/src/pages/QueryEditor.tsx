@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { autocompletion, type Completion, type CompletionContext } from '@codemirror/autocomplete'
 import { sql } from '@codemirror/lang-sql'
@@ -127,6 +128,7 @@ type QueryOverrides = {
 
 export function QueryEditor() {
   const { theme } = useTheme()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState(DEFAULT_QUERY)
   const [catalog, setCatalog] = useState('')
   const [schema, setSchema] = useState('')
@@ -160,6 +162,41 @@ export function QueryEditor() {
   useEffect(() => {
     setHistory(safeParseHistory())
   }, [])
+
+  // Handle URL parameters for deep linking and table clicks
+  useEffect(() => {
+    const urlQuery = searchParams.get('query')
+    const urlCatalog = searchParams.get('catalog')
+    const urlSchema = searchParams.get('schema')
+    const urlTable = searchParams.get('table')
+
+    // If table parameter is provided, generate SELECT query
+    if (urlTable && urlCatalog && urlSchema) {
+      const generatedQuery = `SELECT * FROM ${urlCatalog}.${urlSchema}.${urlTable} LIMIT 100`
+      setQuery(generatedQuery)
+      setCatalog(urlCatalog)
+      setSchema(urlSchema)
+      // Clear URL parameters after applying them
+      setSearchParams({})
+      return
+    }
+
+    // Otherwise apply individual parameters if provided
+    if (urlQuery) {
+      setQuery(urlQuery)
+    }
+    if (urlCatalog) {
+      setCatalog(urlCatalog)
+    }
+    if (urlSchema) {
+      setSchema(urlSchema)
+    }
+
+    // Clear URL parameters after applying them
+    if (urlQuery || urlCatalog || urlSchema) {
+      setSearchParams({})
+    }
+  }, [searchParams, setSearchParams])
 
   const addHistoryEntry = useCallback((entry: Omit<QueryHistoryEntry, 'id'>) => {
     setHistory((prev) => {
@@ -632,8 +669,20 @@ export function QueryEditor() {
                 {schema && !tablesLoading && !tablesError && tableOptions.length > 0 && (
                   <ul className="mt-2 max-h-40 overflow-y-auto rounded-md border bg-background/60 font-mono text-xs">
                     {tableOptions.map((table) => (
-                      <li key={table.name} className="px-3 py-1.5 border-b border-border/60 last:border-0">
-                        {table.name}
+                      <li key={table.name} className="border-b border-border/60 last:border-0">
+                        <button
+                          type="button"
+                          className="w-full px-3 py-1.5 text-left hover:bg-primary/10 hover:text-primary transition-colors"
+                          onClick={() => {
+                            const generatedQuery = `SELECT * FROM ${catalog}.${schema}.${table.name} LIMIT 100`;
+                            setQuery(generatedQuery);
+                            setServerError(null);
+                            setResult(null);
+                          }}
+                          title={`Click to query ${catalog}.${schema}.${table.name}`}
+                        >
+                          {table.name}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -645,7 +694,7 @@ export function QueryEditor() {
             </div>
           </section>
 
-          <section className="rounded-lg border bg-card p-6 flex flex-col max-h-[500px]">
+          <section className="rounded-lg border bg-card p-6 flex flex-col max-h-[400px]">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">Query History</h2>
               <Button
@@ -700,7 +749,7 @@ export function QueryEditor() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => handleHistoryLoad(entry)}
+                        onClick={() => handleHistoryRun(entry)}
                       >
                         Load
                       </Button>

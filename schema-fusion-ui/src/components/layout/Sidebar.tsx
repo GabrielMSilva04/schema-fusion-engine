@@ -156,7 +156,7 @@ export function Sidebar() {
 
         {!isCollapsed && (
           <p className="text-xs text-muted-foreground px-3">
-            SchemaFusion Engine v0.15.0
+            SchemaFusion Engine v0.16.0
           </p>
         )}
       </div>

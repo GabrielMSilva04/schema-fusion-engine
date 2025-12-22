@@ -83,6 +83,7 @@ export async function deleteView(viewName: string): Promise<ViewResponse> {
  * List all global schemas (persisted fusion views)
  */
 export async function listGlobalSchemas(): Promise<FusionViewListResponse> {
+  // Call the global-schemas endpoint which returns full metadata
   const response = await apiClient.get<FusionViewListResponse>('/fusion/global-schemas')
   return response.data
 }
