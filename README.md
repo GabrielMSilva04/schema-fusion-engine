@@ -39,59 +39,54 @@ The project uses Docker Compose to orchestrate:
 ### Prerequisites
 
 - Docker and Docker Compose
-- Python 3.11+
-- pip
 
 ### Setup
 
-1. **Start the infrastructure:**
+1.  **Configure the environment:**
 
-   ```bash
-   docker compose up -d
-   ```
+    Copy the example development environment file to `.env`. This file contains necessary configuration for the Docker services.
 
-  Once the stack is healthy, the gateway exposes the UI at `http://localhost/` and proxies all `/api/*` calls to FastAPI, so you no longer need to remember separate ports in the browser. (The UI container remains reachable on `http://localhost:3000/` if you prefer to bypass the proxy while developing.)
+    ```bash
+    cp env.example.dev .env
+    ```
 
-2. **Install Python dependencies:**
+2.  **Start the infrastructure:**
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+    ```bash
+    docker compose up -d
+    ```
 
-3. **Verify connectivity:**
+    This will start all services, including the Trino engine, databases, the **FastAPI backend**, and the UI.
 
-   ```bash
-   python scripts/check_fusion.py
-   ```
+    Once the stack is healthy:
+    * **UI:** Accessible at `http://localhost/` (via gateway) or `http://localhost:3000/` (direct).
+    * **API:** Accessible at `http://localhost/api/` (via gateway) or `http://localhost:8000/` (direct).
+    * **Interactive Docs:** `http://localhost:8000/docs`
 
-   This script connects to Trino and runs `SHOW CATALOGS` to verify that all configured connectors (PostgreSQL, MongoDB, Kafka, etc.) are visible.
+3.  **Verify connectivity:**
 
-4. **Start the FastAPI server:**
+    Run the verification script inside the API container to check connections to Trino and data sources:
 
-   ```bash
-   uvicorn src.main:app --reload
-   ```
+    ```bash
+    docker compose exec api python scripts/check_fusion.py
+    ```
 
-   The API will be available at `http://localhost:8000`
-   - Interactive API docs: `http://localhost:8000/docs`
-   - OpenAPI schema: `http://localhost:8000/openapi.json`
+4.  **Use the CLI:**
 
-5. **Use the CLI:**
+    You can run CLI commands directly inside the container:
 
-   ```bash
-   python -m src.cli check
-   python -m src.cli version
-   ```
+    ```bash
+    docker compose exec api python -m src.cli check
+    docker compose exec api python -m src.cli version
+    ```
 
-  6. **Seed demo fusion views for the Star Schema UI:**
+5.  **Seed demo fusion views for the Star Schema UI:**
 
-     The Star Schema builder expects at least one fusion view to already exist in Trino. Run the helper below after the stack is up to create `global_sales_fusion`, `global_customers_fusion`, and `global_products_fusion` inside the default `memory.default` catalog:
+    The Star Schema builder expects at least one fusion view to already exist in Trino. Run the helper below to create `global_sales_fusion`, `global_customers_fusion`, and `global_products_fusion` inside the default `memory.default` catalog:
 
-     ```bash
-     python scripts/seed_demo_star_schema_views.py
-     ```
-
-     The script uses the same configuration as the backend (`TRINO_HOST`, `TRINO_PORT`, etc.), so ensure those environment variables are set if you are not running everything on the default localhost ports.
+    ```bash
+    docker compose exec api python scripts/seed_demo_star_schema_views.py
+    ```
 
 ## Project Structure
 
