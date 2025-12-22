@@ -98,6 +98,47 @@ const getErrorMessage = (err: unknown) => {
   return 'Unexpected error'
 }
 
+// Generate Mermaid diagram for star schema visualization
+const generateStarSchemaDiagram = (schema: any): string => {
+  const factTable = schema.fact_table
+  const dimensions = schema.dimensions || []
+
+  let diagram = 'graph TD\n'
+
+  // Fact table (center)
+  const factId = 'FACT'
+  diagram += `  ${factId}["${factTable.name}\n(Fact Table)"]:::factStyle\n`
+
+  // Add measures to fact table
+  factTable.measures.forEach((measure: any, idx: number) => {
+    const measureId = `M${idx}`
+    diagram += `  ${measureId}["${measure.name}\n${measure.aggregation}"]:::measureStyle\n`
+    diagram += `  ${factId} --> ${measureId}\n`
+  })
+
+  // Add dimensions
+  dimensions.forEach((dimension: any, idx: number) => {
+    const dimId = `DIM${idx}`
+    diagram += `  ${dimId}["${dimension.name}\n(Dimension)"]:::dimStyle\n`
+    diagram += `  ${factId} -.->|${dimension.key_column}| ${dimId}\n`
+
+    // Add attributes to dimension
+    dimension.attributes.forEach((attr: any, attrIdx: number) => {
+      const attrId = `D${idx}A${attrIdx}`
+      diagram += `  ${attrId}["${attr.name}\n(${attr.data_type})"]:::attrStyle\n`
+      diagram += `  ${dimId} --> ${attrId}\n`
+    })
+  })
+
+  // Add styling
+  diagram += '\n  classDef factStyle fill:#3b82f6,stroke:#1e40af,stroke-width:3px,color:#fff\n'
+  diagram += '  classDef dimStyle fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff\n'
+  diagram += '  classDef measureStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff\n'
+  diagram += '  classDef attrStyle fill:#64748b,stroke:#475569,stroke-width:1px,color:#fff\n'
+
+  return diagram
+}
+
 export function StarSchema() {
   const { data: starSchemas, isLoading: listLoading, error: listError } = useStarSchemas()
   const [selectedSchema, setSelectedSchema] = useState<string | null>(null)
@@ -221,6 +262,44 @@ export function StarSchema() {
     setFilterKey('')
     setFilterValue('')
   }, [schemaDetail?.name])
+
+  // Initialize Mermaid for diagram rendering
+  useEffect(() => {
+    if (schemaDetail && typeof window !== 'undefined') {
+      // Load Mermaid library if not already loaded
+      if (!(window as any).mermaid) {
+        const script = document.createElement('script')
+        script.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js'
+        script.async = true
+        script.onload = () => {
+          (window as any).mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+              darkMode: true,
+              background: '#0a0a0a',
+              primaryColor: '#3b82f6',
+              primaryTextColor: '#fff',
+              primaryBorderColor: '#1e40af',
+              lineColor: '#64748b',
+              secondaryColor: '#8b5cf6',
+              tertiaryColor: '#10b981'
+            }
+          })
+          // Render diagrams
+          setTimeout(() => {
+            (window as any).mermaid.contentLoaded()
+          }, 100)
+        }
+        document.head.appendChild(script)
+      } else {
+        // Mermaid already loaded, just render
+        setTimeout(() => {
+          (window as any).mermaid.contentLoaded()
+        }, 100)
+      }
+    }
+  }, [schemaDetail])
 
   // Auto-scroll to builder when it opens
   useEffect(() => {
@@ -667,6 +746,22 @@ export function StarSchema() {
                       <div>Created: {formatTimestamp(schemaDetail.created_at)}</div>
                       <div>Updated: {formatTimestamp(schemaDetail.updated_at)}</div>
                     </div>
+                  </div>
+
+                  {/* Star Schema Diagram */}
+                  <div className="mt-6 rounded-lg border bg-background/40 p-6">
+                    <div className="mb-4 flex items-center gap-2">
+                      <Layers className="h-5 w-5 text-primary" />
+                      <h3 className="text-lg font-semibold">Schema Visualization</h3>
+                    </div>
+                    <div className="rounded-md border border-border bg-background p-4">
+                      <pre className="mermaid text-sm">
+                        {generateStarSchemaDiagram(schemaDetail)}
+                      </pre>
+                    </div>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Fact Table (blue) • Dimensions (purple) • Measures (green) • Attributes (gray)
+                    </p>
                   </div>
 
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
